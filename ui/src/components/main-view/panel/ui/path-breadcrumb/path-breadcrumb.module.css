@@ -1,0 +1,117 @@
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    background-color: var(--panel-input-bg);
+    color: var(--panel-text);
+    max-width: 100%;
+}
+
+.homeBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background-color 0.15s;
+    flex-shrink: 0;
+}
+
+.homeBtn:hover {
+    background-color: var(--panel-bg-hover);
+}
+
+.homeBtn svg {
+    width: 16px;
+    height: 16px;
+}
+
+.homeBtn svg path {
+    fill: var(--panel-text-dim);
+    transition: fill 0.15s;
+}
+
+.homeBtn:hover svg path {
+    fill: var(--panel-text-active);
+}
+
+.segment {
+    max-width: 200px;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: inherit;
+    line-height: 1;
+    transition: all 0.2s;
+}
+
+.segment:hover {
+    background-color: var(--panel-bg-hover);
+    color: var(--panel-text-active);
+}
+
+.separator {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.separator path {
+    fill: var(--panel-text-dim);
+}
+
+.dropdownWrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.dropdownTrigger {
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    color: inherit;
+    font-weight: bold;
+    line-height: 1;
+}
+
+.dropdownTrigger:hover {
+    background-color: var(--panel-bg-hover);
+    color: var(--panel-text-active);
+}
+
+.dropdownMenu {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    background-color: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    z-index: 100;
+    min-width: 180px;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.dropdownItem {
+    padding: 6px 12px;
+    cursor: pointer;
+    white-space: nowrap;
+    border-radius: 4px;
+    color: var(--panel-text);
+    transition: all 0.15s;
+}
+
+.dropdownItem:hover {
+    background-color: var(--panel-bg-hover);
+    color: var(--panel-text-active);
+}

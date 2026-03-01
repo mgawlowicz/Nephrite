@@ -1,0 +1,48 @@
+
+[package]
+name = "flux-commander-desktop"
+version = "0.0.1"
+authors = ["Office"]
+edition = "2021"
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-shell = { version = "2" }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = "0.4.42"
+sysinfo = { version = "0.30", features = ["multithread"] }
+hostname = "0.4"
+notify = "6.1"
+tauri-plugin-os = "2"
+lazy_static = "1.5.0"
+regex = "1.12.2"
+image = "0.24"
+open = "3"
+md5 = "0.7.0"
+sha2 = "0.10.8"
+trash = "5.2.5"
+tokio = { version = "1.49.0", features = ["full"] }
+async-trait = "0.1.89"
+suppaftp = { version = "8.0.2", features = ["async-secure", "tokio"] }
+dirs = "6.0.0"
+aes-gcm = "0.10.3"
+base64 = "0.22.1"
+jwalk = "0.8.1"
+rayon = "1.11.0"
+thread-priority = "3.0.0"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[[bin]]
+name = "flux-commander-desktop"
+path = "src/main.rs"
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true
+opt-level = "z"
+strip = true

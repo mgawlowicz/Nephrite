@@ -1,0 +1,153 @@
+use notify::{RecommendedWatcher, RecursiveMode, Watcher, Event};
+use std::{
+    collections::HashMap,
+    path::Path,
+    sync::Arc,
+    time::Duration,
+};
+use tauri::{AppHandle, Manager};
+use tokio::sync::{mpsc, Mutex};
+use tokio::time::sleep;
+
+use crate::models::DirectoryChangedPayload;
+use crate::core::sys::event_bus::emit_directory_changed;
+use crate::core::vfs::VfsRouter;
+
+/// Manages file system watchers for active panels.
+/// Incorporates Tokio async tasks and debouncing to prevent event flooding.
+pub struct FsWatcherManager {
+    watchers: Arc<Mutex<HashMap<String, WatcherState>>>,
+    app_handle: AppHandle,
+}
+
+struct WatcherState {
+    _watcher: RecommendedWatcher, // Kept alive to continue watching
+    path: String,
+}
+
+impl FsWatcherManager {
+    pub fn new(app_handle: AppHandle) -> Self {
+        Self {
+            watchers: Arc::new(Mutex::new(HashMap::new())),
+            app_handle,
+        }
+    }
+
+    pub async fn get_active_paths(&self) -> Vec<(String, String)> {
+        let watchers = self.watchers.lock().await;
+        watchers
+            .iter()
+            .map(|(panel_id, state)| (panel_id.clone(), state.path.clone()))
+            .collect()
+    }
+
+    pub async fn set_watcher(
+        &self, 
+        panel_id: String, 
+        path: String, 
+        sort_key: String, 
+        sort_dir: String
+    ) -> Result<(), String> {
+        
+        let mut watchers_guard = self.watchers.lock().await;
+        
+        // Remove old watcher if exists
+        watchers_guard.remove(&panel_id);
+
+        let app_handle = self.app_handle.clone();
+        
+        // Create an async channel for notify events
+        let (tx, mut rx) = mpsc::channel::<notify::Result<Event>>(32);
+        
+        // The notify crate still uses a synchronous callback, but we can bridge it to Tokio using mpsc::Sender::blocking_send
+        let tx_clone = tx.clone();
+        let mut watcher: RecommendedWatcher = notify::recommended_watcher(move |res| {
+            // Using blocking_send is safe here because the channel is bounded and rarely fills up instantly
+            let _ = tx_clone.blocking_send(res);
+        }).map_err(|e| e.to_string())?;
+
+        // Start watching the directory. Warning: this only works for local paths safely right now.
+        // We strip local:// if present, otherwise assume it's a raw path.
+        if path.starts_with("local://") || !path.contains("://") {
+            let local_path = path.replace("local://", "");
+            watcher.watch(Path::new(&local_path), RecursiveMode::NonRecursive).map_err(|e| e.to_string())?;
+        } else {
+            // For FTP/Remote, we don't support OS-level watching yet.
+            // We can later implement a Polling watcher here if needed.
+        }
+
+        let panel_id_for_task = panel_id.clone();
+        let path_for_task = path.clone();
+        let sort_key_for_task = sort_key.clone();
+        let sort_dir_for_task = sort_dir.clone();
+
+        // Spawn a Tokio task dedicated to debouncing and processing events for this specific panel
+        tokio::spawn(async move {
+            let mut pending_update = false;
+
+            loop {
+                tokio::select! {
+                    Some(event_res) = rx.recv() => {
+                        if let Ok(_event) = event_res {
+                            pending_update = true;
+                        }
+                    }
+                    _ = sleep(Duration::from_millis(150)), if pending_update => {
+                        // Debounce triggered: process the update
+                        pending_update = false;
+                        
+                        // Grab VFS from state
+                        let vfs = app_handle.state::<VfsRouter>();
+
+                        // Validate existence via VFS - skip for remote paths to avoid "path no longer exists" during lag
+                        let should_validate = path_for_task.starts_with("local://") || !path_for_task.contains("://");
+                        
+                        if should_validate && vfs.get_metadata(&path_for_task).await.is_err() {
+                            println!("Panel {} path no longer exists (Local FS): {}", panel_id_for_task, path_for_task);
+                            let payload = DirectoryChangedPayload {
+                                panel_id: panel_id_for_task.clone(),
+                                path: path_for_task.clone(),
+                                entries: vec![],
+                            };
+                            emit_directory_changed(&app_handle, payload);
+                            break; // Kill task
+                        }
+
+                        // Fetch updated directory list
+                        if let Ok(entries) = vfs.list_dir(&path_for_task, &sort_key_for_task, &sort_dir_for_task).await {
+                            let payload = DirectoryChangedPayload {
+                                panel_id: panel_id_for_task.clone(),
+                                path: path_for_task.clone(),
+                                entries,
+                            };
+                            emit_directory_changed(&app_handle, payload);
+                        }
+                    }
+                    else => {
+                        // Channel closed (watcher dropped)
+                        break;
+                    }
+                }
+            }
+        });
+
+        // Emit initial content immediately
+        let vfs = self.app_handle.state::<VfsRouter>();
+        if let Ok(entries) = vfs.list_dir(&path, &sort_key, &sort_dir).await {
+            let payload = DirectoryChangedPayload {
+                panel_id: panel_id.clone(),
+                path: path.clone(),
+                entries,
+            };
+            emit_directory_changed(&self.app_handle, payload);
+        }
+
+        // Store the watcher in the map
+        watchers_guard.insert(panel_id, WatcherState {
+            _watcher: watcher,
+            path,
+        });
+
+        Ok(())
+    }
+}

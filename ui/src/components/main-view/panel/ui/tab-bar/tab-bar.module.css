@@ -1,0 +1,137 @@
+.tabBar {
+    display: flex;
+    align-items: stretch;
+    height: 36px;
+    border-bottom: 1px solid var(--panel-border);
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Hide scrollbar for clean look */
+    background: var(--panel-dark-bg);
+}
+
+.tabBar::-webkit-scrollbar {
+    display: none;
+}
+
+.tab {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px 8px 16px;
+    min-width: 124px;
+    max-width: 180px;
+    background-color: var(--panel-bg);
+    cursor: default;
+    user-select: none;
+    font-size: 14px;
+    color: var(--panel-text-dim);
+    transition: all 0.2s;
+    position: relative;
+    border-right: 1px solid var(--panel-border);
+}
+
+.tab:active {
+    cursor: grabbing;
+}
+
+.tabContent {
+    display: flex;
+    align-items: center;
+    position: relative;
+    gap: 4px;
+    pointer-events: none;
+    flex: 1;
+    min-width: 0;
+}
+
+.tab:hover {
+    background-color: var(--panel-input-bg);
+    color: var(--panel-text-active);
+}
+
+.tab.active {
+    background-color: var(--panel-input-bg);
+    color: var(--panel-text-active);
+    box-shadow: inset 0px 2px 0px 0px var(--accent);
+}
+
+.tab.active:hover {
+    background-color: var(--panel-bg-hover);
+}
+
+.tab.dragOver {
+    background-color: var(--panel-bg-hover);
+    box-shadow: inset 2px 0 0 0 var(--accent);
+}
+
+.tabIcon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+}
+
+.tabName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 100px;
+}
+
+.closeBtn {
+    width: 16px;
+    height: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    opacity: 0;
+    transition: all 0.2s;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.closeBtn svg {
+    fill: var(--panel-icon);
+}
+
+
+.closeBtn:hover svg {
+    fill: var(--panel-icon-active);
+}
+
+.tab.active .closeBtn {
+    opacity: 0.6;
+}
+
+.addTabBtn {
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--panel-text-dim);
+    background-color: var(--panel-dark-bg);
+    border: none;
+    outline: none;
+    padding: 6px 8px;
+}
+
+.addTabBtn:hover {
+    background-color: var(--panel-bg-hover);
+    color: var(--panel-text-active);
+}
+
+.addTabBtn svg {
+    width: 18px;
+    height: 18px;
+}
+
+.tabIcon,
+.tabName {
+    pointer-events: none;
+}
+
+/* Ensure the close button still works but doesn't interfere with drag start */
+.closeBtn {
+    pointer-events: auto;
+}

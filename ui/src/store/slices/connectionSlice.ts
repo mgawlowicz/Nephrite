@@ -1,0 +1,41 @@
+import { StateCreator } from "zustand";
+import { AppState, ConnectionSlice } from "../types";
+import { getConnections, saveConnection, removeConnection as removeConn, ConnectionProfile } from "../../ipc/commands";
+
+export const createConnectionSlice: StateCreator<
+    AppState,
+    [],
+    [],
+    ConnectionSlice
+> = (set, get) => ({
+    connections: [],
+
+    loadConnections: async () => {
+        try {
+            const connections = await getConnections();
+            set({ connections });
+        } catch (e: any) {
+            get().addToast(`Failed to load connections: ${e}`, "error");
+        }
+    },
+
+    addConnection: async (profile: ConnectionProfile) => {
+        try {
+            await saveConnection(profile);
+            await get().loadConnections();
+            get().addToast(`Connection ${profile.label} saved!`, "success");
+        } catch (e: any) {
+            get().addToast(`Failed to save connection: ${e}`, "error");
+        }
+    },
+
+    removeConnection: async (id: string) => {
+        try {
+            await removeConn(id);
+            await get().loadConnections();
+            get().addToast("Connection removed", "info");
+        } catch (e: any) {
+            get().addToast(`Failed to remove connection: ${e}`, "error");
+        }
+    }
+});

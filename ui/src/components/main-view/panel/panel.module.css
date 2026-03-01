@@ -1,0 +1,387 @@
+.panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+
+    /* Variables - Light Theme (Default) */
+    --panel-bg: #fff;
+    --panel-text: #121212;
+    --panel-text-dim: #707070;
+    --panel-text-active: #000;
+    --panel-bg-active: #cce5ff;
+    --panel-bg-hover: #E4E4E4;
+    --panel-border: #cecece;
+    --panel-item-border: #cecece;
+    --panel-icon: #707070;
+    --panel-icon-active: #000;
+    --panel-icon-disabled: #bdbdbd;
+    --panel-icon-disabled-opacity: 0.4;
+    --panel-input-bg: #fff;
+    --panel-footer-bg: #f5f5f5;
+    --panel-shadow: inset 0px 0px 0px 2px #81bbf8;
+    --accent: #A3D957;
+
+    background-color: var(--panel-bg);
+    color: var(--panel-text);
+}
+
+.panel.dark {
+    /* Variables - Dark Theme */
+    --panel-dark-bg: #191919;
+    --panel-bg: #1c1c1c;
+    --panel-text: #939393;
+    --panel-text-dim: #707070;
+    --panel-text-active: #d2d2d2;
+    --panel-bg-active: #2e2e2e;
+    --panel-bg-hover: #2e2e2e;
+    --panel-border: #2E2E2E;
+    --panel-item-border: #272727;
+    --panel-icon: #939393;
+    --panel-icon-active: #d2d2d2;
+    --panel-icon-disabled: #707070;
+    --panel-icon-disabled-opacity: 0.4;
+    --panel-input-bg: #232323;
+    --panel-footer-bg: #1e1e1e;
+    --panel-shadow: inset 0px 0px 0px 2px #2e2e2e;
+    --accent: #A3D957;
+}
+
+.panel:nth-child(2) {
+    border-left: 1px solid var(--panel-border);
+}
+
+/* Breadcrumb */
+.breadcrumb {
+    padding: 16px;
+    border-bottom: 1px solid var(--panel-border);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Toolbar */
+.toolbar {
+    padding: 16px;
+    border-bottom: 1px solid var(--panel-border);
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+}
+
+/* Nagłówki kolumn */
+.headerRow {
+    display: grid;
+    grid-template-columns: 5fr 1.5fr 1.5fr 2fr;
+    border-bottom: 1px solid var(--panel-border);
+    padding: 16px;
+}
+
+.headerRow>div {
+    padding: 4px;
+    border-radius: 4px;
+}
+
+.headerRow>div:hover {
+    background-color: var(--panel-bg-hover);
+}
+
+
+/* Lista plików */
+.fileListWrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.fileList {
+    flex: 1;
+    font-size: 14px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+/* Custom scrollbars */
+.fileList::-webkit-scrollbar,
+.fileGridWrapper::-webkit-scrollbar {
+    width: 8px;
+}
+
+.fileList::-webkit-scrollbar-track,
+.fileGridWrapper::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.fileList::-webkit-scrollbar-thumb,
+.fileGridWrapper::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.1);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+    transition: background 0.2s;
+}
+
+.fileList:hover::-webkit-scrollbar-thumb,
+.fileGridWrapper:hover::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.3);
+    background-clip: content-box;
+}
+
+.fileList::-webkit-scrollbar-thumb:hover,
+.fileGridWrapper::-webkit-scrollbar-thumb:hover {
+    background: rgba(128, 128, 128, 0.5);
+    background-clip: content-box;
+}
+
+.fileListContent {
+    padding-left: 16px;
+    padding-right: 8px;
+}
+
+
+/* Wiersz pliku/folderu */
+.fileRow {
+    display: grid;
+    grid-template-columns: 5fr 1.5fr 1.5fr 2fr;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.fileRow:hover {
+    background-color: var(--panel-bg-active);
+}
+
+.fileRow:hover span {
+    color: var(--panel-text-active);
+}
+
+.fileRow:hover .fileExt,
+.fileRow:hover .fileSize,
+.fileRow:hover .fileModified {
+    color: var(--panel-text-active);
+}
+
+.fileRow:hover .upIcon {
+    fill: var(--panel-icon-active);
+}
+
+.upIcon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    fill: var(--panel-icon);
+    margin: 2px 0;
+}
+
+.fileName {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.folderIcon,
+.fileIcon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    fill: var(--panel-icon);
+    transition: fill 0.2s;
+}
+
+.fileRow:hover .folderIcon {
+    fill: var(--panel-icon-active);
+}
+
+.fileName span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    padding-right: 32px;
+    color: var(--panel-text);
+}
+
+.fileExt,
+.fileSize,
+.fileModified {
+    padding: 4px 8px;
+    color: var(--panel-text);
+}
+
+.fileExt,
+.fileSize {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+}
+
+.fileModified {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+}
+
+.selectedDetails {
+    border-top: 1px solid var(--panel-border);
+    padding: 16px;
+    background-color: var(--panel-footer-bg);
+    color: var(--panel-text);
+}
+
+.selected {
+    background-color: var(--panel-bg-active) !important;
+}
+
+.selected .fileName span,
+.selected .fileExt,
+.selected .fileSize,
+.selected .fileModified {
+    color: var(--panel-text-active) !important;
+}
+
+.selected .folderIcon,
+.selected .fileIcon {
+    fill: var(--panel-icon-active);
+}
+
+
+.inlineInput {
+    width: 100%;
+    font-size: 14px;
+    padding: 4px;
+    border-radius: 4px;
+    border: none;
+    outline: none;
+    background-color: var(--panel-input-bg);
+    color: var(--panel-text-active);
+}
+
+.editing {
+    box-shadow: var(--panel-shadow);
+}
+
+
+/* Siatka plików */
+
+
+.fileGridWrapper {
+    flex: 1;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.fileGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+    padding: 20px;
+}
+
+
+
+.gridItem {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: var(--panel-text);
+}
+
+.gridItem span {
+    width: 100%;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.gridItem:hover {
+    background-color: var(--panel-bg-active);
+    border-color: var(--panel-border);
+    transform: translateY(-2px);
+}
+
+.gridItem.selected {
+    background-color: var(--panel-bg-active) !important;
+    border-color: var(--panel-border-active);
+}
+
+.gridItemIcon {
+    width: 64px;
+    height: 64px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+}
+
+.gridFolderIcon,
+.gridFileIcon {
+    width: 64px;
+    height: 64px;
+}
+
+.gridThumbnail {
+    width: 64px;
+    height: 64px;
+    object-fit: cover;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+
+
+.smallThumbnail {
+    width: 20px;
+    height: 20px;
+    object-fit: cover;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.emptyState {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    color: var(--panel-text-dim);
+    font-style: italic;
+    text-align: center;
+}
+
+
+
+
+.contextMenu {
+    position: absolute;
+    background-color: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    padding: 4px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    z-index: 99;
+    gap: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.viewContainer {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+    position: relative;
+}

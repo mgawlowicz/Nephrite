@@ -1,0 +1,12 @@
+.window-btn {
+  outline: none;
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+  display: flex;
+  padding: 4px;
+}
+
+.window-btn img {
+  height: 16px;
+}

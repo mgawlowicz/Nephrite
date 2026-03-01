@@ -1,0 +1,29 @@
+.mainView {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+  background-color: #ffffff;
+}
+
+.mainView>div {
+  flex: 1;
+  /* Każdy panel zajmuje 50% MainView */
+  /* border-left: 1px solid #cecece; */
+  display: flex;
+  flex-direction: column;
+}
+
+/* 
+.mainView.dark>div {
+  border-left: 1px solid #29292a;
+} */
+
+.dashboard {
+  flex: 1;
+  display: flex;
+  padding: 24px;
+}
+
+.dashboard.dark {
+  background-color: #1c1c1c;
+}

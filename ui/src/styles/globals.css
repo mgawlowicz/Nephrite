@@ -1,0 +1,34 @@
+/* ✅ Globalny reset */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  user-select: none;
+  /* color: #121212; */
+}
+
+/* ✅ Czcionka Inter */
+body {
+  font-family: 'Inter', sans-serif;
+  font-size: 16px;
+  color: #333;
+  background-color: #f9f9f9;
+}
+
+/* ✅ Podstawowe style dla layoutu */
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+}
+
+/* ✅ Scrollbar (opcjonalnie) */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #dbdbdb;
+  border-radius: 4px;
+}

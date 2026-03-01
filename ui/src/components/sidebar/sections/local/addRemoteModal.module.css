@@ -1,0 +1,310 @@
+:root {
+    --remote-overlay: rgba(0, 0, 0, 0.5);
+    --remote-bg: #141414;
+    --remote-border: rgba(255, 255, 255, 0.08);
+    --remote-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+
+    --remote-text: #e0e0e0;
+    --remote-text-dim: #888888;
+    --remote-accent: #A3D957;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10000;
+    background: var(--remote-overlay);
+    animation: fadeIn 0.15s ease-out;
+}
+
+.modal {
+    width: 520px;
+    background: var(--remote-bg);
+    border: 1px solid var(--remote-border);
+    border-radius: 12px;
+    box-shadow: var(--remote-shadow);
+    overflow: hidden;
+    animation: scaleIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes scaleIn {
+    from {
+        transform: scale(0.98);
+        opacity: 0;
+    }
+
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--remote-border);
+}
+
+.title {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--remote-text);
+    flex: 1;
+}
+
+.closeButton {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.closeButton:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.closeButton img {
+    width: 14px;
+    height: 14px;
+    filter: invert(1);
+    opacity: 0.5;
+}
+
+.content {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.sectionLabel {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--remote-text-dim);
+    margin-bottom: 8px;
+}
+
+/* Grid for connection types */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.typeCard {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px;
+    background: #1a1a1a;
+    border: 1px solid var(--remote-border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.typeCard:hover {
+    background: #202020;
+    border-color: #333;
+    transform: translateY(-1px);
+}
+
+.iconWrapper {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #222;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.iconWrapper img,
+.iconWrapper svg {
+    width: 20px;
+    height: 20px;
+    opacity: 0.8;
+}
+
+.info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.typeName {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--remote-text);
+}
+
+.typeDesc {
+    font-size: 11px;
+    color: var(--remote-text-dim);
+}
+
+.footer {
+    padding: 14px 20px;
+    background: #181818;
+    border-top: 1px solid var(--remote-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.tip {
+    font-size: 11px;
+    color: var(--remote-text-dim);
+}
+
+.tip span {
+    color: var(--remote-accent);
+}
+
+/* Form Styles */
+.formContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.backHeaderButton {
+    background: transparent;
+    border: none;
+    color: var(--remote-text-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.2s;
+    margin-left: -6px;
+}
+
+.backHeaderButton:hover {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--remote-text);
+}
+
+.backHeaderButton svg {
+    width: 18px;
+    height: 18px;
+}
+
+.formHeader {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.row {
+    display: flex;
+    gap: 12px;
+}
+
+.inputGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+}
+
+.inputGroup label {
+    font-size: 11px;
+    color: var(--remote-text-dim);
+    font-weight: 500;
+}
+
+.inputGroup input {
+    background: #1a1a1a;
+    border: 1px solid var(--remote-border);
+    border-radius: 6px;
+    color: var(--remote-text);
+    padding: 10px 12px;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.inputGroup input:focus {
+    border-color: var(--remote-accent);
+}
+
+.saveButton {
+    margin-top: 12px;
+    background: var(--remote-accent);
+    color: #000;
+    border: none;
+    padding: 12px;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+.saveButton:hover {
+    opacity: 0.9;
+}
+
+.saveButton:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.testButton {
+    margin-top: 12px;
+    background: transparent;
+    color: var(--remote-text);
+    border: 1px solid var(--remote-border);
+    padding: 12px;
+    border-radius: 6px;
+    font-weight: 500;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    flex: 1;
+}
+
+.testButton:hover:not(:disabled) {
+    border-color: var(--remote-accent);
+    color: var(--remote-accent);
+}
+
+.testButton:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.testResult {
+    font-size: 12px;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 6px;
+    border: 1px solid var(--remote-border);
+}

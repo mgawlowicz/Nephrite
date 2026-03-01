@@ -1,0 +1,57 @@
+.windowBtn {
+  height: 100%;
+  outline: none;
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  transition: background-color 0.15s ease;
+}
+
+.windowBtn img {
+  height: 14px;
+  width: 14px;
+  opacity: 0.8;
+  transition: all 0.15s ease;
+}
+
+.windowBtn.darkBtn img {
+  filter: brightness(1.2);
+}
+
+.windowBtn:hover {
+  background-color: rgba(0, 0, 0, 0.05);
+}
+
+.windowBtn.darkBtn:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.windowBtn:hover img {
+  filter: brightness(0.2);
+  opacity: 1;
+}
+
+.windowBtn.darkBtn:hover img {
+  filter: brightness(1.8);
+  opacity: 1;
+}
+
+/* .closeBtn {
+  border-radius: 0 6px 0 0;
+
+} */
+
+.closeBtn:hover,
+.closeBtn.darkBtn:hover {
+  background-color: #E81123 !important;
+}
+
+.closeBtn:hover>img,
+.closeBtn.darkBtn:hover>img {
+  filter: brightness(0) invert(1) !important;
+  opacity: 1;
+}

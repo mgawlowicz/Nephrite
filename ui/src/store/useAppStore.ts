@@ -1,0 +1,35 @@
+
+import { create } from "zustand";
+import { AppState } from "./types";
+import { createUISlice } from "./slices/uiSlice";
+import { createSelectionSlice } from "./slices/selectionSlice";
+import { createPanelSlice } from "./slices/panelSlice";
+import { createNavigationSlice } from "./slices/navigationSlice";
+import { createCollectionSlice } from "./slices/collectionSlice";
+import { createTabSlice } from "./slices/tabSlice";
+import { createNotificationSlice } from "./slices/notificationSlice";
+import { createConnectionSlice } from "./slices/connectionSlice";
+import { createDashboardSlice } from "./slices/dashboardSlice";
+
+// Re-exporting types for backward compatibility with other files
+export type {
+  DirectoryEntry,
+  Tab,
+  DiskInfo,
+  PanelState,
+  CollectionEntry,
+  AppState,
+  Toast
+} from "./types";
+
+export const useAppStore = create<AppState>()((set, get, api) => ({
+  ...createUISlice(set, get, api),
+  ...createSelectionSlice(set, get, api),
+  ...createPanelSlice(set, get, api),
+  ...createNavigationSlice(set, get, api),
+  ...createCollectionSlice(set, get, api),
+  ...createTabSlice(set, get, api),
+  ...createNotificationSlice(set, get, api),
+  ...createConnectionSlice(set, get, api),
+  ...createDashboardSlice(set, get, api),
+}));

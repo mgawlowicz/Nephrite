@@ -1,0 +1,148 @@
+:root {
+    /* Base - Ultra Dark/Minimalist */
+    --modal-overlay: rgba(0, 0, 0, 0.5);
+    --modal-bg: #141414;
+    --modal-border: rgba(255, 255, 255, 0.08);
+    --modal-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+
+    /* Text */
+    --modal-text: #e0e0e0;
+    --modal-text-dim: #888888;
+}
+
+.overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    background: var(--modal-overlay);
+    animation: fadeInOverlay 0.15s ease-out;
+}
+
+.modal {
+    width: 440px;
+    background: var(--modal-bg);
+    border: 1px solid var(--modal-border);
+    border-radius: 12px;
+    box-shadow: var(--modal-shadow);
+    overflow: hidden;
+    animation: modalScale 0.2s ease-out;
+}
+
+@keyframes fadeInOverlay {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes modalScale {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--modal-border);
+}
+
+.title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--modal-text-dim);
+    letter-spacing: 0.01em;
+}
+
+.closeButton {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.closeButton:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.closeButton img {
+    width: 14px;
+    height: 14px;
+    opacity: 0.4;
+    filter: invert(1);
+}
+
+.content {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+}
+
+.message {
+    margin: 0;
+    font-size: 13px;
+    color: var(--modal-text);
+    line-height: 1.5;
+}
+
+.footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 14px 20px;
+    background: #181818;
+    border-top: 1px solid var(--modal-border);
+}
+
+.cancelButton {
+    background: transparent;
+    color: var(--modal-text-dim);
+    border: 1px solid transparent;
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.1s;
+}
+
+.cancelButton:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--modal-text);
+}
+
+.confirmButton {
+    background: #EF4444;
+    /* Destructive red */
+    color: #fff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.1s;
+}
+
+.confirmButton:hover {
+    opacity: 0.9;
+}

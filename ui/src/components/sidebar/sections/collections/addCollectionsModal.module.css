@@ -1,0 +1,362 @@
+:root {
+    /* Base - Ultra Dark/Minimalist */
+    --modal-overlay: rgba(0, 0, 0, 0.5);
+    --modal-bg: #141414;
+    --modal-border: rgba(255, 255, 255, 0.08);
+    --modal-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+
+    /* Text */
+    --modal-text: #e0e0e0;
+    --modal-text-dim: #888888;
+
+    /* Inputs */
+    --input-bg: #111111;
+    --input-border: #2a2a2a;
+    --input-focus: #3a3a3a;
+
+    /* Accent */
+    --accent: #A3D957;
+}
+
+.dark {
+    /* W tym stylu dark jest domyślny, ale zachowujemy zmienne */
+    --modal-bg: #141414;
+    --input-bg: #181818;
+    --input-border: #252525;
+}
+
+/* =========================================
+   OVERLAY & MODAL
+   ========================================= */
+.overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    background: var(--modal-overlay);
+    animation: fadeInOverlay 0.15s ease-out;
+}
+
+.modal {
+    width: 440px;
+    background: var(--modal-bg);
+    border: 1px solid var(--modal-border);
+    border-radius: 12px;
+    box-shadow: var(--modal-shadow);
+    overflow: hidden;
+    animation: modalScale 0.2s ease-out;
+}
+
+@keyframes fadeInOverlay {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes modalScale {
+    from {
+        opacity: 0;
+        transform: scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* =========================================
+   HEADER
+   ========================================= */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--modal-border);
+}
+
+.title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--modal-text-dim);
+    letter-spacing: 0.01em;
+}
+
+.closeButton {
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.1s;
+}
+
+.closeButton:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.closeButton img {
+    width: 14px;
+    height: 14px;
+    opacity: 0.4;
+    filter: invert(1);
+}
+
+/* =========================================
+   FORM CONTENT
+   ========================================= */
+.form {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: none;
+    color: var(--modal-text-dim);
+    margin-bottom: -4px;
+}
+
+/* =========================================
+   INPUTS
+   ========================================= */
+.fieldGroup {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.input {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--modal-text);
+    transition: border-color 0.1s;
+    outline: none;
+}
+
+.input:focus {
+    border-color: #444444;
+}
+
+.pathRow {
+    display: flex;
+    flex-direction: row;
+    gap: 8px;
+    width: 100%;
+}
+
+.browseButton {
+    background: #1e1e1e;
+    border: 1px solid var(--input-border);
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--modal-text);
+    width: fit-content;
+    transition: background 0.1s;
+}
+
+.browseButton:hover {
+    background: #252525;
+}
+
+.browseButton img {
+    width: 14px;
+    height: 14px;
+    filter: invert(1);
+    opacity: 0.6;
+}
+
+.pathDisplay {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    color: var(--modal-text-dim);
+    padding: 6px 10px;
+    background: #141414;
+    border: 1px solid #1e1e1e;
+    border-radius: 4px;
+    font-family: monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.pathsList {
+    list-style: none;
+    padding: 0;
+    margin: 4px 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-height: 120px;
+    overflow-y: auto;
+}
+
+.pathItem {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #141414;
+    border: 1px solid #1e1e1e;
+    border-radius: 4px;
+    padding: 6px 10px;
+}
+
+.pathText {
+    font-size: 12px;
+    color: var(--modal-text-dim);
+    font-family: monospace;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.removePathButton:hover {
+    opacity: 1 !important;
+}
+
+.removePathButton img {
+    filter: invert(1);
+}
+
+/* =========================================
+   SELECTION AREA
+   ========================================= */
+.selectionContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    background: #151515;
+    padding: 14px;
+    border-radius: 6px;
+    border: 1px solid var(--modal-border);
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.iconGrid {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 6px;
+}
+
+.iconOption {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1c1c1c;
+    border: 1px solid #252525;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.1s;
+}
+
+.iconOption:hover {
+    border-color: var(--accent);
+    background: #222222;
+}
+
+.iconOptionActive {
+    background: #252525;
+    border-color: var(--accent);
+}
+
+.colorGrid {
+    display: flex;
+    justify-content: flex-start;
+    /* Lewostronne wyrównanie */
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid #222;
+}
+
+.colorOption {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    /* Mniej zaokrąglone zgodnie ze stylem */
+    cursor: pointer;
+    border: 2px solid #707070;
+    /* Mniejsze obramowanie */
+    padding: 0;
+    transition: transform 0.1s;
+}
+
+.colorOptionActive {
+    border: 2px solid var(--accent);
+    /* Subtelne białe obramowanie dla aktywnego */
+    transform: scale(1.1);
+}
+
+.colorInner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+}
+
+/* =========================================
+   ACTIONS
+   ========================================= */
+.actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 14px 20px;
+    background: #181818;
+    border-top: 1px solid var(--modal-border);
+}
+
+.confirmButton {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: opacity 0.1s;
+}
+
+.confirmButton:hover:not(:disabled) {
+    opacity: 0.9;
+}
+
+.confirmButton:disabled {
+    background: #333;
+    color: #666;
+    cursor: not-allowed;
+}

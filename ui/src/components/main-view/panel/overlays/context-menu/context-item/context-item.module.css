@@ -1,0 +1,38 @@
+.contextItem {
+    padding: 6px 8px;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 48px;
+    color: var(--panel-text);
+}
+
+.contextItem:not(.disabled):hover {
+    background-color: var(--panel-bg-hover);
+    color: var(--panel-text-active);
+}
+
+.disabled {
+    opacity: 0.4;
+    cursor: default;
+    pointer-events: none;
+}
+
+.contextItem div {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+}
+
+.contextItem div img {
+    height: 20px;
+}
+
+
+.contextItemKey {
+    font-size: 14px;
+    color: var(--panel-text-dim);
+}

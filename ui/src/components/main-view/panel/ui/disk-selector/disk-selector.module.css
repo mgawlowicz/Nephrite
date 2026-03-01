@@ -1,0 +1,162 @@
+.selectorRow {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: relative;
+    justify-content: space-between;
+}
+
+.diskInfo {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.selectorBtn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    background: var(--panel-input-bg);
+    cursor: pointer;
+    font-size: 16px;
+    color: var(--panel-text);
+    transition: background-color 0.2s, color 0.2s;
+}
+
+.selectorBtn:hover,
+.selectorBtn.active {
+    background-color: var(--panel-bg-hover);
+    color: var(--panel-text-active) !important;
+}
+
+.name {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    flex: 1;
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.diskIcon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.arrowIcon {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    transition: transform 0.3s ease;
+}
+
+.arrowUp {
+    transform: rotate(-180deg);
+}
+
+.spaceLabel {
+    color: var(--panel-text-dim) !important;
+    font-size: 14px;
+}
+
+.dropdownMenu {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: 0;
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 4px;
+    margin: 0;
+    list-style: none;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+}
+
+.dropdownItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 6px 8px;
+    cursor: pointer;
+    border-radius: 4px;
+    color: var(--panel-text);
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.dropdownItem:hover {
+    background-color: var(--panel-bg-hover);
+    color: var(--panel-text-active) !important;
+}
+
+.dropdownItemContent {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.activeItem {
+    background-color: var(--panel-bg-active);
+}
+
+.activeItem span {
+    color: var(--panel-text-active);
+}
+
+.viewMode {
+    display: flex;
+    align-items: center;
+}
+
+.viewMode>button {
+    border: none;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
+
+.viewModeIcon {
+    width: 20px;
+    height: 20px;
+}
+
+.viewModeIcon path {
+    stroke: var(--panel-text);
+}
+
+.viewMode>button:hover:not(:disabled) .viewModeIcon path {
+    stroke: var(--panel-text-active);
+}
+
+.viewMode>button:disabled {
+    cursor: default;
+}
+
+.viewMode>button:disabled .viewModeIcon path {
+    stroke: var(--panel-text-dim);
+}
+
+.dropdownSection {
+    font-size: 11px;
+    /* text-transform: uppercase; */
+    color: var(--panel-text-dim);
+    padding: 2px 8px;
+    font-weight: 600;
+    text-align: start;
+}

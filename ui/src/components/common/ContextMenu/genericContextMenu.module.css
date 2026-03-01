@@ -1,0 +1,12 @@
+.contextMenu {
+    position: absolute;
+    background-color: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    padding: 4px;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    z-index: 10000;
+    gap: 4px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}

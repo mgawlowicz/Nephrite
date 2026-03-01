@@ -1,0 +1,124 @@
+/* ─────────── LIST SKELETON ─────────── */
+/* Matches .fileListWrapper > .fileList > .fileListContent layout */
+.listContainer {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 0 8px 0 16px;
+    gap: 1px;
+    overflow: hidden;
+}
+
+/* Matches .fileRow: grid-template-columns: 5fr 1.5fr 1.5fr 2fr */
+.listItem {
+    display: grid;
+    grid-template-columns: 5fr 1.5fr 1.5fr 2fr;
+    align-items: center;
+    gap: 0;
+    padding: 4px 8px;
+    border-radius: 4px;
+    height: 30px;
+    /* matches real row height */
+}
+
+.icon {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    background: var(--panel-bg-hover);
+    animation: pulse 1.6s infinite ease-in-out;
+    flex-shrink: 0;
+}
+
+/* Name cell — contains icon + text bar */
+.nameCell {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+}
+
+.name {
+    height: 13px;
+    width: 55%;
+    border-radius: 3px;
+    background: var(--panel-bg-hover);
+    animation: pulse 1.6s infinite ease-in-out;
+}
+
+.size {
+    height: 13px;
+    width: 45%;
+    border-radius: 3px;
+    background: var(--panel-bg-hover);
+    animation: pulse 1.6s 0.1s infinite ease-in-out;
+}
+
+.type {
+    height: 13px;
+    width: 50%;
+    border-radius: 3px;
+    background: var(--panel-bg-hover);
+    animation: pulse 1.6s 0.05s infinite ease-in-out;
+}
+
+.date {
+    height: 13px;
+    width: 70%;
+    margin-left: auto;
+    border-radius: 3px;
+    background: var(--panel-bg-hover);
+    animation: pulse 1.6s 0.15s infinite ease-in-out;
+}
+
+/* ─────────── GRID SKELETON ─────────── */
+/* Matches .fileGrid layout */
+.gridContainer {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+    padding: 20px;
+    overflow: hidden;
+}
+
+.gridItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 16px;
+    border-radius: 8px;
+    gap: 12px;
+}
+
+/* Matches .gridItemIcon 64x64 */
+.thumbnail {
+    width: 64px;
+    height: 64px;
+    border-radius: 8px;
+    background: var(--panel-bg-hover);
+    animation: pulse 1.6s infinite ease-in-out;
+}
+
+.gridName {
+    width: 70%;
+    height: 12px;
+    border-radius: 3px;
+    background: var(--panel-bg-hover);
+    animation: pulse 1.6s 0.1s infinite ease-in-out;
+}
+
+/* ─────────── ANIMATION ─────────── */
+@keyframes pulse {
+    0% {
+        opacity: 0.4;
+    }
+
+    50% {
+        opacity: 0.8;
+    }
+
+    100% {
+        opacity: 0.4;
+    }
+}

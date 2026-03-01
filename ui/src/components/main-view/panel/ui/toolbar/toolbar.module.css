@@ -1,0 +1,104 @@
+.toolbarLeft {
+    display: flex;
+    gap: 16px;
+}
+
+.actionButtons {
+    display: flex;
+    gap: 4px;
+}
+
+.toolbarButton {
+    outline: none;
+    border: none;
+    background-color: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background-color 0.2s;
+}
+
+.sortButton {
+    outline: none;
+    border: none;
+    background-color: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 8px;
+    gap: 8px;
+    transition: background-color 0.2s;
+}
+
+.sortButton span {
+    color: var(--panel-text);
+}
+
+.sortButton {
+    font-size: 16px;
+}
+
+.sortButton:hover {
+    background-color: var(--panel-bg-hover);
+}
+
+.toolbarButtonIconCut,
+.toolbarButtonIconCopy,
+.toolbarButtonIconPaste,
+.toolbarButtonIconRename,
+.toolbarButtonIconDelete,
+.sortButtonIcon {
+    height: 24px;
+    width: 24px;
+}
+
+.toolbarButtonIconCut path,
+.toolbarButtonIconDelete path,
+.sortButtonIcon path {
+    fill: var(--panel-icon);
+    transition: fill 0.2s;
+}
+
+.toolbarButtonIconCopy path,
+.toolbarButtonIconPaste path,
+.toolbarButtonIconRename path {
+    stroke: var(--panel-icon);
+    transition: stroke 0.2s;
+}
+
+.toolbarButtonIconPaste path:first-child {
+    fill: var(--panel-icon);
+    transition: fill 0.2s;
+}
+
+.toolbarButton:not(.disabled):hover .toolbarButtonIconCut path,
+.toolbarButton:not(.disabled):hover .toolbarButtonIconDelete path,
+.sortButton:not(.disabled):hover .sortButtonIcon path {
+    fill: var(--panel-icon-active);
+}
+
+
+.toolbarButton:not(.disabled):hover .toolbarButtonIconCopy path,
+.toolbarButton:not(.disabled):hover .toolbarButtonIconPaste path,
+.toolbarButton:not(.disabled):hover .toolbarButtonIconRename path {
+    stroke: var(--panel-icon-active);
+}
+
+
+.toolbarButton:not(.disabled):hover .toolbarButtonIconPaste path:first-child {
+    fill: var(--panel-icon-active);
+}
+
+.toolbarButton:disabled,
+.sortButton:disabled {
+    cursor: default;
+}
+
+.disabled {
+    opacity: 0.4;
+}

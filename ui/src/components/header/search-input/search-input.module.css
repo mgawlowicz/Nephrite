@@ -1,0 +1,249 @@
+:root {
+  --search-overlay: rgba(0, 0, 0, 0.6);
+  --search-bg: #141414;
+  --search-border: rgba(255, 255, 255, 0.08);
+  --search-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+
+  --search-text: #e0e0e0;
+  --search-text-dim: #888888;
+  --search-accent: #A3D957;
+
+  --search-input-bg: #111111;
+  --search-item-hover: #1c1c1c;
+}
+
+/* =========================================
+   TRIGGER
+   ========================================= */
+.searchTrigger {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  padding: 6px 12px;
+  border: 1px solid var(--search-border);
+  border-radius: 8px;
+  background-color: #1c1c1c;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.searchTrigger:hover {
+  border-color: #333;
+  background-color: #1e1e1e;
+}
+
+.searchTrigger__icon {
+  height: 14px;
+  margin-right: 10px;
+  opacity: 0.5;
+  filter: invert(1);
+}
+
+.searchTrigger__text {
+  font-size: 13px;
+  color: var(--search-text-dim);
+  white-space: nowrap;
+}
+
+/* =========================================
+   MODAL & BACKDROP
+   ========================================= */
+.searchModalBackdrop {
+  position: fixed;
+  inset: 0;
+  background-color: var(--search-overlay);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 10000;
+  animation: fadeIn 0.1s ease-out;
+}
+
+.searchModal {
+  background-color: var(--search-bg);
+  border: 1px solid var(--search-border);
+  border-radius: 12px;
+  width: 600px;
+  box-shadow: var(--search-shadow);
+  overflow: hidden;
+  animation: slideUp 0.15s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(10px) scale(0.99);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+/* =========================================
+   INPUT AREA
+   ========================================= */
+.searchModal__inputwrap {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  gap: 12px;
+  border-bottom: 1px solid var(--search-border);
+  background: #181818;
+}
+
+.searchModal__icon {
+  height: 16px;
+  opacity: 0.6;
+  filter: invert(1);
+}
+
+.searchModal__input {
+  flex: 1;
+  font-size: 15px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--search-text);
+  padding: 0;
+}
+
+.searchModal__input::placeholder {
+  color: #555;
+}
+
+.searchModal__shortcut {
+  font-size: 11px;
+  color: #444;
+  background: #111;
+  padding: 4px 6px;
+  border: 1px solid #222;
+  border-radius: 4px;
+  font-family: monospace;
+}
+
+/* =========================================
+   CONTENT / PLACEHOLDERS
+   ========================================= */
+.content {
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sectionLabel {
+  font-size: 11px;
+  font-weight: 500;
+  color: #555;
+  padding: 0 8px;
+  margin-bottom: 4px;
+}
+
+/* Items */
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.1s;
+}
+
+.item:hover {
+  background: var(--search-item-hover);
+}
+
+.itemIcon {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #1e1e1e;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.itemIcon img,
+.itemIcon svg {
+  width: 16px;
+  height: 16px;
+  opacity: 0.7;
+}
+
+.itemContent {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.itemName {
+  font-size: 13px;
+  color: var(--search-text);
+}
+
+.itemSub {
+  font-size: 11px;
+  color: var(--search-text-dim);
+}
+
+.itemShortcut {
+  font-size: 11px;
+  color: #444;
+  opacity: 0.8;
+}
+
+/* Tags / Pills */
+.pills {
+  display: flex;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: #1e1e1e;
+  border: 1px solid var(--search-border);
+  border-radius: 100px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.pill span {
+  color: var(--search-text-dim);
+}
+
+.pill:hover {
+  background: #252525;
+}
+
+.pillClose {
+  font-size: 14px;
+  opacity: 0.4;
+  margin-left: 2px;
+}
