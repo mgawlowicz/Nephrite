@@ -34,10 +34,28 @@ const CATEGORY_DEFAULTS: Record<StorageCategoryId, { label: string; color: strin
     others: { label: "Others", color: "#4A4A4A" },
 };
 
+/** Global frontend cache so consecutive modal opens show the chart instantly */
+const FRONTEND_CACHE: Record<string, StorageScanResultWrapper> = {};
+
 export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; onClose: () => void }) {
-    const [categories, setCategories] = useState<StorageCategory[]>([]);
-    const [lastScanned, setLastScanned] = useState<number | null>(null);
-    const [scanning, setScanning] = useState(true);
+    // Attempt to load from frontend instantaneous cache
+    const cached = useMemo(() => FRONTEND_CACHE[drive.mount_point], [drive.mount_point]);
+
+    const [categories, setCategories] = useState<StorageCategory[]>(() => {
+        if (!cached) return [];
+        return cached.categories.map((r) => ({
+            id: r.id as StorageCategoryId,
+            label: r.label,
+            size: r.size,
+            color: r.color,
+        }));
+    });
+
+    const [lastScanned, setLastScanned] = useState<number | null>(cached ? cached.last_scanned : null);
+
+    // Only show the big shimmer if we have no data at all
+    const [scanning, setScanning] = useState(!cached);
+    const [isRefreshing, setIsRefreshing] = useState(false);
 
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
         if (e.key === "Escape") onClose();
@@ -50,11 +68,18 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
 
     const performScan = useCallback((forceRefresh: boolean = false) => {
         let cancelled = false;
-        setScanning(true);
+
+        // Only trigger the big overlay if we literally have no categories to show
+        if (categories.length === 0) setScanning(true);
+        setIsRefreshing(true);
 
         scanDriveCategories(drive.mount_point, forceRefresh)
             .then((res: StorageScanResultWrapper) => {
                 if (cancelled) return;
+
+                // Update frontend cache
+                FRONTEND_CACHE[drive.mount_point] = res;
+
                 const mapped: StorageCategory[] = res.categories.map((r) => ({
                     id: r.id as StorageCategoryId,
                     label: r.label,
@@ -66,14 +91,19 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
             })
             .catch((err) => {
                 console.error("Failed to scan drive categories:", err);
-                if (!cancelled) setCategories([]);
+                if (!cancelled && categories.length === 0) {
+                    setCategories([]);
+                }
             })
             .finally(() => {
-                if (!cancelled) setScanning(false);
+                if (!cancelled) {
+                    setScanning(false);
+                    setIsRefreshing(false);
+                }
             });
 
         return () => { cancelled = true; };
-    }, [drive.mount_point]);
+    }, [drive.mount_point, categories.length]);
 
     // Fetch real category data from backend on mount (uses cache if available)
     useEffect(() => {
@@ -87,13 +117,26 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
 
     // Segments for the stacked bar (categories + free space)
     const segments = useMemo(() => {
-        const cats = categories.map((c) => ({
-            id: c.id,
-            label: c.label,
-            size: c.size,
-            color: c.color,
-            percent: drive.total_space > 0 ? (c.size / drive.total_space) * 100 : 0,
-        }));
+        let cats;
+        if (categories.length === 0) {
+            // Generate dummy segments for the legend while scanning
+            cats = Object.entries(CATEGORY_DEFAULTS).map(([key, val]) => ({
+                id: key as StorageCategoryId,
+                label: val.label,
+                size: 0,
+                color: val.color,
+                percent: 0,
+            }));
+        } else {
+            cats = categories.map((c) => ({
+                id: c.id,
+                label: c.label,
+                size: c.size,
+                color: c.color,
+                percent: drive.total_space > 0 ? (c.size / drive.total_space) * 100 : 0,
+            }));
+        }
+
         cats.push({
             id: "free" as any,
             label: "Free",
@@ -101,6 +144,7 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
             color: "#282828",
             percent: drive.total_space > 0 ? (drive.available_space / drive.total_space) * 100 : 0,
         });
+
         return cats;
     }, [categories, drive.total_space, drive.available_space]);
 
@@ -141,9 +185,9 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                                 </span>
                             )}
                             <button
-                                className={styles.storageRefreshBtn}
+                                className={`${styles.storageRefreshBtn} ${isRefreshing ? styles.refreshing : ""}`}
                                 onClick={() => performScan(true)}
-                                disabled={scanning}
+                                disabled={isRefreshing}
                                 title="Force rescan drive"
                             >
                                 <img src="/assets/outlined-icons/new-icons/arrows-clockwise.svg" alt="Refresh" />
@@ -161,45 +205,46 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                     </div>
 
                     {/* ── Stacked horizontal bar + legend ── */}
-                    {scanning ? (
+                    {scanning && categories.length === 0 ? (
                         <div className={styles.storageScanningState}>
                             <div className={styles.storageScanningBar} />
                             <span className={styles.storageScanningLabel}>Scanning drive…</span>
                         </div>
                     ) : categories.length > 0 ? (
-                        <>
-                            <div className={styles.storageBarTrack}>
-                                {segments.map((seg) => (
-                                    <div
-                                        key={seg.id}
-                                        className={styles.storageBarSegment}
-                                        style={{
-                                            width: `${Math.max(seg.percent, 0.4)}%`,
-                                            backgroundColor: seg.color,
-                                        }}
-                                        title={`${seg.label}: ${formatBytes(seg.size)} (${seg.percent.toFixed(1)}%)`}
-                                    />
-                                ))}
-                            </div>
-
-                            <div className={styles.storageLegendGrid}>
-                                {segments.map((seg) => (
-                                    <div key={seg.id} className={styles.storageLegendItem}>
-                                        <div
-                                            className={styles.storageLegendDot}
-                                            style={{ backgroundColor: seg.color }}
-                                        />
-                                        <span className={styles.storageLegendLabel}>{seg.label}</span>
-                                        <span className={styles.storageLegendSize}>{formatBytes(seg.size)}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </>
+                        <div className={styles.storageBarTrack}>
+                            {segments.filter(s => s.size > 0).map((seg) => (
+                                <div
+                                    key={seg.id}
+                                    className={styles.storageBarSegment}
+                                    style={{
+                                        width: `${Math.max(seg.percent, 0.4)}%`,
+                                        backgroundColor: seg.color,
+                                    }}
+                                    title={`${seg.label}: ${formatBytes(seg.size)} (${seg.percent.toFixed(1)}%)`}
+                                />
+                            ))}
+                        </div>
                     ) : (
                         <div className={styles.storageScanningLabel}>
                             Could not scan drive categories.
                         </div>
                     )}
+
+                    {/* Always render the Legend Grid */}
+                    <div className={styles.storageLegendGrid}>
+                        {segments.map((seg) => (
+                            <div key={seg.id} className={styles.storageLegendItem}>
+                                <div
+                                    className={styles.storageLegendDot}
+                                    style={{ backgroundColor: seg.color }}
+                                />
+                                <span className={styles.storageLegendLabel}>{seg.label}</span>
+                                <span className={styles.storageLegendSize}>
+                                    {scanning && categories.length === 0 ? "..." : formatBytes(seg.size)}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
 
                     {/* ── Details rows ── */}
                     <p className={styles.driveSectionLabel}>Details</p>

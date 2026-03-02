@@ -548,6 +548,21 @@
     width: 14px;
     height: 14px;
     filter: invert(1);
+    transition: transform 0.3s ease;
+}
+
+.storageRefreshBtn.refreshing img {
+    animation: storageSpin 1s linear infinite;
+}
+
+@keyframes storageSpin {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .storageUsageValue {
@@ -586,7 +601,7 @@
 
 .storageBarSegment {
     height: 100%;
-    min-width: 3px;
+    min-width: 4px;
     transition: opacity 0.15s, filter 0.15s;
     position: relative;
 }
