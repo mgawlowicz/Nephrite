@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "../dashboard.module.css";
 import { formatBytes } from "../../../../utils/formatters";
-import { scanDriveCategories, StorageCategoryResult } from "../../../../ipc/commands";
+import { scanDriveCategories, StorageCategoryResult, StorageScanResultWrapper } from "../../../../ipc/commands";
 
 export type StorageCategoryId = "images" | "video" | "audio" | "documents" | "archives" | "apps" | "code" | "system" | "others";
 
@@ -36,6 +36,7 @@ const CATEGORY_DEFAULTS: Record<StorageCategoryId, { label: string; color: strin
 
 export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; onClose: () => void }) {
     const [categories, setCategories] = useState<StorageCategory[]>([]);
+    const [lastScanned, setLastScanned] = useState<number | null>(null);
     const [scanning, setScanning] = useState(true);
 
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
@@ -47,21 +48,21 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
         return () => document.removeEventListener("keydown", handleKeyDown);
     }, [handleKeyDown]);
 
-    // Fetch real category data from backend on mount
-    useEffect(() => {
+    const performScan = useCallback((forceRefresh: boolean = false) => {
         let cancelled = false;
         setScanning(true);
 
-        scanDriveCategories(drive.mount_point)
-            .then((results: StorageCategoryResult[]) => {
+        scanDriveCategories(drive.mount_point, forceRefresh)
+            .then((res: StorageScanResultWrapper) => {
                 if (cancelled) return;
-                const mapped: StorageCategory[] = results.map((r) => ({
+                const mapped: StorageCategory[] = res.categories.map((r) => ({
                     id: r.id as StorageCategoryId,
                     label: r.label,
                     size: r.size,
                     color: r.color,
                 }));
                 setCategories(mapped);
+                setLastScanned(res.last_scanned);
             })
             .catch((err) => {
                 console.error("Failed to scan drive categories:", err);
@@ -73,6 +74,12 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
 
         return () => { cancelled = true; };
     }, [drive.mount_point]);
+
+    // Fetch real category data from backend on mount (uses cache if available)
+    useEffect(() => {
+        const cancel = performScan(false);
+        return cancel;
+    }, [performScan]);
 
     const usedSpace = drive.total_space - drive.available_space;
     const percentUsed = drive.total_space > 0 ? (usedSpace / drive.total_space) * 100 : 0;
@@ -125,7 +132,25 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
 
                 <div className={styles.driveModalBody}>
                     {/* ── Storage usage summary ── */}
-                    <p className={styles.driveSectionLabel}>Storage</p>
+                    <div className={styles.storageSectionHeader}>
+                        <p className={styles.driveSectionLabel}>Storage</p>
+                        <div className={styles.storageActionHeader}>
+                            {lastScanned && !scanning && (
+                                <span className={styles.storageLastScanned}>
+                                    Scanned: {new Date(lastScanned).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </span>
+                            )}
+                            <button
+                                className={styles.storageRefreshBtn}
+                                onClick={() => performScan(true)}
+                                disabled={scanning}
+                                title="Force rescan drive"
+                            >
+                                <img src="/assets/outlined-icons/new-icons/arrows-clockwise.svg" alt="Refresh" />
+                            </button>
+                        </div>
+                    </div>
+
                     <div className={styles.storageUsageSummary}>
                         <span className={styles.storageUsageValue} style={{ color: usedColor }}>
                             {formatBytes(usedSpace)}

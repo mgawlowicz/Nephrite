@@ -126,6 +126,11 @@ export interface StorageCategoryResult {
   color: string;
 }
 
-export async function scanDriveCategories(mountPoint: string): Promise<StorageCategoryResult[]> {
-  return invoke("scan_drive_categories", { mountPoint });
+export interface StorageScanResultWrapper {
+  categories: StorageCategoryResult[];
+  last_scanned: number;
+}
+
+export async function scanDriveCategories(mountPoint: string, forceRefresh: boolean = false): Promise<StorageScanResultWrapper> {
+  return invoke("scan_drive_categories", { mountPoint, forceRefresh });
 }
