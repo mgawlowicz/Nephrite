@@ -1,6 +1,16 @@
-import React, { useCallback, useEffect } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "../dashboard.module.css";
 import { formatBytes } from "../../../../utils/formatters";
+import { scanDriveCategories, StorageCategoryResult } from "../../../../ipc/commands";
+
+export type StorageCategoryId = "images" | "video" | "audio" | "documents" | "archives" | "apps" | "code" | "system" | "others";
+
+export interface StorageCategory {
+    id: StorageCategoryId;
+    label: string;
+    size: number; // bytes
+    color: string;
+}
 
 export interface DriveModalData {
     available_space: number;
@@ -8,9 +18,26 @@ export interface DriveModalData {
     mount_point: string;
     short_label: string;
     removable: boolean;
+    categories?: StorageCategory[];
 }
 
+/** Default category palette — used when backend doesn't supply colors */
+const CATEGORY_DEFAULTS: Record<StorageCategoryId, { label: string; color: string }> = {
+    images: { label: "Images", color: "#E06C9F" },
+    video: { label: "Video", color: "#D46CE0" },
+    audio: { label: "Audio", color: "#6C8BE0" },
+    documents: { label: "Documents", color: "#6CCFE0" },
+    archives: { label: "Archives", color: "#E0C86C" },
+    apps: { label: "Apps", color: "#E08A6C" },
+    code: { label: "Code", color: "#A3D957" },
+    system: { label: "System", color: "#7B8794" },
+    others: { label: "Others", color: "#4A4A4A" },
+};
+
 export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; onClose: () => void }) {
+    const [categories, setCategories] = useState<StorageCategory[]>([]);
+    const [scanning, setScanning] = useState(true);
+
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
         if (e.key === "Escape") onClose();
     }, [onClose]);
@@ -20,13 +47,55 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
         return () => document.removeEventListener("keydown", handleKeyDown);
     }, [handleKeyDown]);
 
+    // Fetch real category data from backend on mount
+    useEffect(() => {
+        let cancelled = false;
+        setScanning(true);
+
+        scanDriveCategories(drive.mount_point)
+            .then((results: StorageCategoryResult[]) => {
+                if (cancelled) return;
+                const mapped: StorageCategory[] = results.map((r) => ({
+                    id: r.id as StorageCategoryId,
+                    label: r.label,
+                    size: r.size,
+                    color: r.color,
+                }));
+                setCategories(mapped);
+            })
+            .catch((err) => {
+                console.error("Failed to scan drive categories:", err);
+                if (!cancelled) setCategories([]);
+            })
+            .finally(() => {
+                if (!cancelled) setScanning(false);
+            });
+
+        return () => { cancelled = true; };
+    }, [drive.mount_point]);
+
     const usedSpace = drive.total_space - drive.available_space;
     const percentUsed = drive.total_space > 0 ? (usedSpace / drive.total_space) * 100 : 0;
 
-    const radius = 45;
-    const circumference = 2 * Math.PI * radius;
-    const usedArc = (percentUsed / 100) * circumference;
-    const freeArc = circumference - usedArc;
+
+    // Segments for the stacked bar (categories + free space)
+    const segments = useMemo(() => {
+        const cats = categories.map((c) => ({
+            id: c.id,
+            label: c.label,
+            size: c.size,
+            color: c.color,
+            percent: drive.total_space > 0 ? (c.size / drive.total_space) * 100 : 0,
+        }));
+        cats.push({
+            id: "free" as any,
+            label: "Free",
+            size: drive.available_space,
+            color: "#282828",
+            percent: drive.total_space > 0 ? (drive.available_space / drive.total_space) * 100 : 0,
+        });
+        return cats;
+    }, [categories, drive.total_space, drive.available_space]);
 
     let usedColor = "#A3D957";
     if (percentUsed > 90) usedColor = "#f85149";
@@ -55,52 +124,60 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                 </div>
 
                 <div className={styles.driveModalBody}>
+                    {/* ── Storage usage summary ── */}
                     <p className={styles.driveSectionLabel}>Storage</p>
-                    <div className={styles.donutContainer}>
-                        <svg className={styles.donutSvg} viewBox="0 0 120 120">
-                            <circle cx="60" cy="60" r={radius} fill="none" stroke="#282828" strokeWidth="14" />
-                            <circle cx="60" cy="60" r={radius} fill="none" stroke={usedColor} strokeWidth="14"
-                                strokeDasharray={`${usedArc} ${freeArc}`} strokeLinecap="round" />
-                            <text x="60" y="56" textAnchor="middle" fill="#d4d4d4" fontSize="16" fontWeight="600"
-                                style={{ transform: "rotate(90deg)", transformOrigin: "60px 60px" }}>
-                                {percentUsed.toFixed(0)}%
-                            </text>
-                            <text x="60" y="72" textAnchor="middle" fill="#606060" fontSize="9"
-                                style={{ transform: "rotate(90deg)", transformOrigin: "60px 60px" }}>
-                                used
-                            </text>
-                        </svg>
-                        <div className={styles.donutLegend}>
-                            <div className={styles.legendItem}>
-                                <div className={styles.legendDot} style={{ backgroundColor: usedColor }} />
-                                <span>Used</span>
-                                <span className={styles.legendValue}>{formatBytes(usedSpace)}</span>
-                            </div>
-                            <div className={styles.legendItem}>
-                                <div className={styles.legendDot} style={{ backgroundColor: "#3a3a3a" }} />
-                                <span>Free</span>
-                                <span className={styles.legendValue}>{formatBytes(drive.available_space)}</span>
-                            </div>
-                        </div>
+                    <div className={styles.storageUsageSummary}>
+                        <span className={styles.storageUsageValue} style={{ color: usedColor }}>
+                            {formatBytes(usedSpace)}
+                        </span>
+                        <span className={styles.storageUsageSep}>of</span>
+                        <span className={styles.storageUsageTotal}>{formatBytes(drive.total_space)}</span>
+                        <span className={styles.storageUsagePercent}>({percentUsed.toFixed(1)}%)</span>
                     </div>
 
+                    {/* ── Stacked horizontal bar + legend ── */}
+                    {scanning ? (
+                        <div className={styles.storageScanningState}>
+                            <div className={styles.storageScanningBar} />
+                            <span className={styles.storageScanningLabel}>Scanning drive…</span>
+                        </div>
+                    ) : categories.length > 0 ? (
+                        <>
+                            <div className={styles.storageBarTrack}>
+                                {segments.map((seg) => (
+                                    <div
+                                        key={seg.id}
+                                        className={styles.storageBarSegment}
+                                        style={{
+                                            width: `${Math.max(seg.percent, 0.4)}%`,
+                                            backgroundColor: seg.color,
+                                        }}
+                                        title={`${seg.label}: ${formatBytes(seg.size)} (${seg.percent.toFixed(1)}%)`}
+                                    />
+                                ))}
+                            </div>
+
+                            <div className={styles.storageLegendGrid}>
+                                {segments.map((seg) => (
+                                    <div key={seg.id} className={styles.storageLegendItem}>
+                                        <div
+                                            className={styles.storageLegendDot}
+                                            style={{ backgroundColor: seg.color }}
+                                        />
+                                        <span className={styles.storageLegendLabel}>{seg.label}</span>
+                                        <span className={styles.storageLegendSize}>{formatBytes(seg.size)}</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </>
+                    ) : (
+                        <div className={styles.storageScanningLabel}>
+                            Could not scan drive categories.
+                        </div>
+                    )}
+
+                    {/* ── Details rows ── */}
                     <p className={styles.driveSectionLabel}>Details</p>
-                    <div className={styles.driveRow}>
-                        <span className={styles.driveRowLabel}>Total capacity</span>
-                        <span className={styles.driveRowValue}>{formatBytes(drive.total_space)}</span>
-                    </div>
-                    <div className={styles.driveRow}>
-                        <span className={styles.driveRowLabel}>Used space</span>
-                        <span className={styles.driveRowValue}>{formatBytes(usedSpace)}</span>
-                    </div>
-                    <div className={styles.driveRow}>
-                        <span className={styles.driveRowLabel}>Free space</span>
-                        <span className={`${styles.driveRowValue} ${styles.accent}`}>{formatBytes(drive.available_space)}</span>
-                    </div>
-                    <div className={styles.driveRow}>
-                        <span className={styles.driveRowLabel}>Usage</span>
-                        <span className={styles.driveRowValue}>{percentUsed.toFixed(1)}%</span>
-                    </div>
                     <div className={styles.driveRow}>
                         <span className={styles.driveRowLabel}>Mount point</span>
                         <span className={`${styles.driveRowValue} ${styles.mono}`}>{drive.mount_point}</span>
