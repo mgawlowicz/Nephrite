@@ -1,30 +1,3 @@
-:root {
-    /* Base - Ultra Dark/Minimalist */
-    --modal-overlay: rgba(0, 0, 0, 0.5);
-    --modal-bg: #141414;
-    --modal-border: rgba(255, 255, 255, 0.08);
-    --modal-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
-
-    /* Text */
-    --modal-text: #e0e0e0;
-    --modal-text-dim: #888888;
-
-    /* Inputs */
-    --input-bg: #111111;
-    --input-border: #2a2a2a;
-    --input-focus: #3a3a3a;
-
-    /* Accent */
-    --accent: #A3D957;
-}
-
-.dark {
-    /* W tym stylu dark jest domyślny, ale zachowujemy zmienne */
-    --modal-bg: #141414;
-    --input-bg: #181818;
-    --input-border: #252525;
-}
-
 /* =========================================
    OVERLAY & MODAL
    ========================================= */

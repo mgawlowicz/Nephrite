@@ -1,0 +1,168 @@
+/* ✅ Global Theme Variables ✅ */
+
+/* ============================
+   LIGHT THEME (Default)
+   ============================ */
+:root {
+    /* ── GLOBALS ── */
+    --font-family: 'Inter', sans-serif;
+    --accent: #A3D957;
+
+    /* ── APP LAYOUT ── */
+    --app-bg: #f5f5f5;
+    --divider-color: #cecece;
+
+    /* ── HEADER ── */
+    --header-bg: #f5f5f5;
+    --header-text: #121212;
+    --header-icon: #707070;
+    --header-action-bg: #dbdbdb;
+    --header-action-text: #121212;
+
+    /* Search Input */
+    --search-bg: #ffffff;
+    --search-border: #cecece;
+    --search-text: #121212;
+    --search-placeholder: #888;
+    --search-icon: #707070;
+
+    /* ── SIDEBAR ── */
+    --sidebar-bg: #f5f5f5;
+    --sidebar-text: #121212;
+    --sidebar-title: #121212;
+    --sidebar-text-dim: #707070;
+    --sidebar-icon: #707070;
+    --sidebar-hover-bg: #dbdbdb;
+    --sidebar-active-bg: #cce5ff;
+    --sidebar-active-text: #000000;
+    --sidebar-border: transparent;
+    /* Originally no border in light mode */
+
+    /* Sidebar Modals */
+    --modal-overlay: rgba(0, 0, 0, 0.4);
+    --modal-bg: #ffffff;
+    --modal-border: #e0e0e0;
+    --modal-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    --modal-text: #121212;
+    --modal-text-dim: #555555;
+    --input-bg: #f5f5f5;
+    --input-border: #cecece;
+    --input-focus: #b0b0b0;
+
+    /* Remote Overlay Modal */
+    --remote-overlay: rgba(0, 0, 0, 0.4);
+    --remote-bg: #ffffff;
+    --remote-border: #e0e0e0;
+    --remote-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    --remote-text: #121212;
+    --remote-text-dim: #555555;
+    --remote-accent: #A3D957;
+
+    /* ── MAIN VIEW DASHBOARD ── */
+    --dash-bg: #ffffff;
+    --dash-text: #121212;
+    --dash-text-dim: #707070;
+    --dash-widget-bg: #f9f9f9;
+    --dash-border: #cecece;
+    --dash-hover-bg: #E4E4E4;
+    --dash-accent: #A3D957;
+
+    /* ── PANEL (FILE MANAGER) ── */
+    --panel-dark-bg: #f5f5f5;
+    --panel-bg: #fff;
+    --panel-text: #121212;
+    --panel-text-dim: #707070;
+    --panel-text-active: #000;
+    --panel-bg-active: #cce5ff;
+    --panel-bg-hover: #E4E4E4;
+    --panel-border: #cecece;
+    --panel-item-border: #cecece;
+    --panel-icon: #707070;
+    --panel-icon-active: #000;
+    --panel-icon-disabled: #bdbdbd;
+    --panel-icon-disabled-opacity: 0.4;
+    --panel-input-bg: #fff;
+    --panel-footer-bg: #f5f5f5;
+    --panel-shadow: inset 0px 0px 0px 2px #81bbf8;
+}
+
+/* ============================
+   DARK THEME
+   ============================ */
+[data-theme="dark"] {
+    /* ── APP LAYOUT ── */
+    --app-bg: #181818;
+    --divider-color: #272727;
+
+    /* ── HEADER ── */
+    --header-bg: #181818;
+    --header-text: #E0E0E0;
+    --header-icon: #a0a0a0;
+    --header-action-bg: #2a2a2a;
+    --header-action-text: #d0d0d0;
+
+    /* Search Input */
+    --search-bg: #232323;
+    --search-border: #272727;
+    --search-text: #E0E0E0;
+    --search-placeholder: #666;
+    --search-icon: #a0a0a0;
+
+    /* ── SIDEBAR ── */
+    --sidebar-bg: #181818;
+    --sidebar-text: #939393;
+    --sidebar-title: #939393;
+    --sidebar-text-dim: #707070;
+    --sidebar-icon: #939393;
+    --sidebar-hover-bg: #343434;
+    --sidebar-active-bg: #2e2e2e;
+    --sidebar-active-text: #d2d2d2;
+    --sidebar-border: #272727;
+
+    /* Sidebar Modals */
+    --modal-overlay: rgba(0, 0, 0, 0.5);
+    --modal-bg: #141414;
+    --modal-border: rgba(255, 255, 255, 0.08);
+    --modal-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+    --modal-text: #e0e0e0;
+    --modal-text-dim: #888888;
+    --input-bg: #181818;
+    --input-border: #252525;
+    --input-focus: #3a3a3a;
+
+    /* Remote Overlay Modal */
+    --remote-overlay: rgba(0, 0, 0, 0.5);
+    --remote-bg: #141414;
+    --remote-border: rgba(255, 255, 255, 0.08);
+    --remote-shadow: 0 20px 48px rgba(0, 0, 0, 0.5);
+    --remote-text: #e0e0e0;
+    --remote-text-dim: #888888;
+    --remote-accent: #A3D957;
+
+    /* ── MAIN VIEW DASHBOARD ── */
+    --dash-bg: #1c1c1c;
+    --dash-text: #d2d2d2;
+    --dash-text-dim: #939393;
+    --dash-widget-bg: #222222;
+    --dash-border: #2E2E2E;
+    --dash-hover-bg: #2e2e2e;
+    --dash-accent: #A3D957;
+
+    /* ── PANEL (FILE MANAGER) ── */
+    --panel-dark-bg: #181818;
+    --panel-bg: #1c1c1c;
+    --panel-text: #939393;
+    --panel-text-dim: #707070;
+    --panel-text-active: #d2d2d2;
+    --panel-bg-active: #2e2e2e;
+    --panel-bg-hover: #2e2e2e;
+    --panel-border: #2E2E2E;
+    --panel-item-border: #272727;
+    --panel-icon: #939393;
+    --panel-icon-active: #d2d2d2;
+    --panel-icon-disabled: #707070;
+    --panel-icon-disabled-opacity: 0.4;
+    --panel-input-bg: #232323;
+    --panel-footer-bg: #1e1e1e;
+    --panel-shadow: inset 0px 0px 0px 2px #2e2e2e;
+}

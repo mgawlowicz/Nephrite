@@ -18,7 +18,7 @@
   transition: all 0.15s ease;
 }
 
-.windowBtn.darkBtn img {
+:global([data-theme="dark"]) .windowBtn img {
   filter: brightness(1.2);
 }
 
@@ -26,7 +26,7 @@
   background-color: rgba(0, 0, 0, 0.05);
 }
 
-.windowBtn.darkBtn:hover {
+:global([data-theme="dark"]) .windowBtn:hover {
   background-color: rgba(255, 255, 255, 0.06);
 }
 
@@ -35,23 +35,18 @@
   opacity: 1;
 }
 
-.windowBtn.darkBtn:hover img {
+:global([data-theme="dark"]) .windowBtn:hover img {
   filter: brightness(1.8);
   opacity: 1;
 }
 
-/* .closeBtn {
-  border-radius: 0 6px 0 0;
-
-} */
-
 .closeBtn:hover,
-.closeBtn.darkBtn:hover {
+:global([data-theme="dark"]) .closeBtn:hover {
   background-color: #E81123 !important;
 }
 
 .closeBtn:hover>img,
-.closeBtn.darkBtn:hover>img {
+:global([data-theme="dark"]) .closeBtn:hover>img {
   filter: brightness(0) invert(1) !important;
   opacity: 1;
 }

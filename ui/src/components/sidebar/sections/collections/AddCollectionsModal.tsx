@@ -74,10 +74,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
     const [selectedIconId, setSelectedIconId] = useState(COLLECTION_ICONS[0].id);
     const [selectedColor, setSelectedColor] = useState(COLORS[0].value);
 
-    const theme = useAppStore((state) => state.theme);
     const addToCollections = useAppStore((state) => state.addToCollections);
-
-    const isDark = theme === "dark";
 
     React.useEffect(() => {
         if (open) {
@@ -155,7 +152,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
     const canSubmit = label.trim().length > 0 && paths.length > 0;
 
     return (
-        <div className={`${styles.overlay} ${isDark ? styles.dark : ""}`} onClick={handleClose}>
+        <div className={styles.overlay} onClick={handleClose}>
             <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
                 <div className={styles.header}>
                     <p className={styles.title}>{initialData ? "Edit Collection" : "New Collection Item"}</p>

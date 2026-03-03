@@ -5,20 +5,16 @@ import type {
 } from "../config/sidebarFooterActions";
 
 interface SidebarFooterProps {
-    theme: "dark" | "light";
     mainActions: SidebarFooterActionConfig[];
     secondaryAction: SidebarFooterActionConfig;
 }
 
 export const SidebarFooter: React.FC<SidebarFooterProps> = ({
-    theme,
     mainActions,
     secondaryAction,
 }) => {
-    const themeClass = theme === "dark" ? styles.dark : styles.light;
-
     return (
-        <div className={`${styles.sidebarFooter} ${themeClass}`}>
+        <div className={styles.sidebarFooter}>
             <div>
                 {mainActions.map((action) => (
                     <span

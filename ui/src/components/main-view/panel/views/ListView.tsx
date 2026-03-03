@@ -13,7 +13,6 @@ interface ListViewProps {
     editingPath: string | null;
     isRoot: boolean;
     isEmpty: boolean;
-    theme: string;
     panelId: "left" | "right";
     onSelect: (e: React.MouseEvent, path: string) => void;
     onOpen: (entry: DirectoryEntry | { path: string; is_dir: boolean }) => void;
@@ -29,7 +28,6 @@ export const ListView = ({
     editingPath,
     isRoot,
     isEmpty,
-    theme,
     onSelect,
     onOpen,
     onGoUp,
@@ -90,7 +88,6 @@ export const ListView = ({
                 isSelected={selectedPaths.includes(entry.path)}
                 isEditing={editingPath === entry.path}
                 displayMode="list"
-                theme={theme}
                 isScrolling={isScrolling}
                 onSelect={(e) => onSelect(e, entry.path)}
                 onOpen={() => onOpen(entry)}
@@ -99,7 +96,7 @@ export const ListView = ({
                 onRename={onRename}
             />
         );
-    }, [entries, selectedPaths, editingPath, isRoot, isEmpty, hasGoUp, theme, onSelect, onOpen, onGoUp, onContextMenu, onAuxClick, onRename, isScrolling]);
+    }, [entries, selectedPaths, editingPath, isRoot, isEmpty, hasGoUp, onSelect, onOpen, onGoUp, onContextMenu, onAuxClick, onRename, isScrolling]);
 
     return (
         <Virtuoso

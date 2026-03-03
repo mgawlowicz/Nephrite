@@ -10,6 +10,7 @@ import { useAppStore } from "./store/useAppStore";
 import { ToastContainer } from "./components/common/toast/ToastContainer";
 
 export default function App() {
+    const theme = useAppStore((state) => state.theme);
     const loadCollections = useAppStore((state) => state.loadCollections);
     const loadConnections = useAppStore((state) => state.loadConnections);
 
@@ -24,6 +25,10 @@ export default function App() {
         e.preventDefault();
     };
 
+
+    useEffect(() => {
+        document.documentElement.setAttribute("data-theme", theme);
+    }, [theme]);
 
     useEffect(() => {
         const handleWindowDragOver = (e: DragEvent) => {

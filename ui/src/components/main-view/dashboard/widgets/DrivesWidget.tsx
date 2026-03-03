@@ -31,8 +31,6 @@ export default function DrivesWidget() {
     const connections = useAppStore((state) => state.connections);
     const setDashboardModal = useAppStore((state) => state.setDashboardModal);
     const removeConnection = useAppStore((state) => state.removeConnection);
-    const theme = useAppStore((state) => state.theme);
-    const isDark = theme === "dark";
 
     const [remoteModalOpen, setRemoteModalOpen] = useState(false);
     const [confirmModalData, setConfirmModalData] = useState<{ open: boolean, id: string, name: string }>({ open: false, id: "", name: "" });
@@ -163,7 +161,7 @@ export default function DrivesWidget() {
                     <div className={cardStyles.addCard} onClick={() => setRemoteModalOpen(true)}>
                         <img
                             src="/assets/outlined-icons/new-icons/plus.svg"
-                            className={!isDark ? cardStyles.iconDark : ""}
+                            className={cardStyles.autoInvert}
                             alt="Add"
                         />
                         <span>Add remote disk</span>

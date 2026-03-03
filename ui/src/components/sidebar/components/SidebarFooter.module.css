@@ -16,7 +16,7 @@
     height: 24px;
 }
 
-.sidebarFooter.dark img {
+:global([data-theme="dark"]) .sidebarFooter img {
     filter: invert(0.75);
 }
 
@@ -28,9 +28,5 @@
 }
 
 .sidebarFooter span:hover {
-    background-color: #dbdbdb;
-}
-
-.sidebarFooter.dark span:hover {
-    background-color: #343434;
+    background-color: var(--sidebar-hover-bg);
 }

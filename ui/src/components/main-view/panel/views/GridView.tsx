@@ -9,7 +9,6 @@ interface GridViewProps {
     entries: DirectoryEntry[];
     selectedPaths: string[];
     editingPath: string | null;
-    theme: string;
     onSelect: (e: React.MouseEvent, path: string) => void;
     onOpen: (entry: DirectoryEntry) => void;
     onContextMenu: (e: React.MouseEvent, entry: DirectoryEntry) => void;
@@ -21,7 +20,6 @@ export const GridView = ({
     entries,
     selectedPaths,
     editingPath,
-    theme,
     onSelect,
     onOpen,
     onContextMenu,
@@ -38,7 +36,6 @@ export const GridView = ({
                         isSelected={selectedPaths.includes(entry.path)}
                         isEditing={editingPath === entry.path}
                         displayMode="grid"
-                        theme={theme}
                         onSelect={(e) => onSelect(e, entry.path)}
                         onOpen={() => onOpen(entry)}
                         onContextMenu={(e) => onContextMenu(e, entry)}

@@ -1,9 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import styles from "./search-input.module.css";
-import { useAppStore } from "../../../store/useAppStore";
 
 export const SearchInput: React.FC = () => {
-  const theme = useAppStore((state) => state.theme);
   const [modalOpen, setModalOpen] = useState(false);
 
   const toggleModal = useCallback(() => setModalOpen((prev) => !prev), []);

@@ -83,7 +83,7 @@
     object-fit: contain;
 }
 
-.iconDark {
+:global(:root:not([data-theme="dark"])) .autoInvert {
     filter: invert(1);
 }
 
