@@ -118,3 +118,19 @@ export interface CollectionScanPayload {
 export async function scanCollection(id: string, paths: string[]): Promise<void> {
   return invoke("scan_collection", { id, paths });
 }
+
+export interface StorageCategoryResult {
+  id: string;
+  label: string;
+  size: number;
+  color: string;
+}
+
+export interface StorageScanResultWrapper {
+  categories: StorageCategoryResult[];
+  last_scanned: number;
+}
+
+export async function scanDriveCategories(mountPoint: string, forceRefresh: boolean = false): Promise<StorageScanResultWrapper> {
+  return invoke("scan_drive_categories", { mountPoint, forceRefresh });
+}

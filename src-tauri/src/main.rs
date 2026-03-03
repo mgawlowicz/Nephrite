@@ -232,6 +232,7 @@ use tauri::Manager;
 use commands::fs::directory::{open_directory, set_panel_path, AppState, list_directory};
 use commands::fs::file_ops::{create_folder, create_file, rename_file, delete_file, get_extended_metadata, calculate_folder_size, calculate_file_hash, get_parent_path};
 use commands::fs::clipboard::{set_clipboard, paste_clipboard};
+use commands::fs::storage::scan_drive_categories;
 use commands::ui::thumbnails::{get_thumbnail};
 use commands::ui::system_shell::{reveal_in_explorer, open_file, open_with_dialog};
 use commands::collections::{load_collections, save_collections, add_collection, remove_collection, scan_collection};
@@ -276,7 +277,8 @@ fn main() {
             get_connections,
             save_connection,
             remove_connection,
-            test_ftp_connection
+            test_ftp_connection,
+            scan_drive_categories
         ])
         // Inicjalizacja globalnego stanu aplikacji
         .setup(|app| {
