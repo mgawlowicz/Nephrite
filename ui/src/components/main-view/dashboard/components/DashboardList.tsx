@@ -1,6 +1,6 @@
 
 import React from "react";
-import styles from "../dashboard.module.css";
+import styles from "./DashboardList.module.css";
 
 export interface DashboardListItemProps {
     title: string;
