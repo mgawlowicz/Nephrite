@@ -14,6 +14,8 @@ pub struct DiskInfo {
     pub total_space: u64,
     pub available_space: u64,
     pub removable: bool,
+    pub file_system: String,
+    pub is_read_only: bool,
 }
 
 #[derive(serde::Serialize, Clone)]
