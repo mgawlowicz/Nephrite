@@ -2,7 +2,9 @@
 import React from "react";
 import { DirectoryEntry } from "../../../../store/useAppStore";
 import { EntryIcon } from "./EntryIcon";
-import styles from "../panel.module.css";
+import baseStyles from "../panel.module.css";
+import listStyles from "../views/ListView.module.css";
+import gridStyles from "../views/GridView.module.css";
 
 interface FileEntryProps {
     entry: DirectoryEntry;
@@ -57,8 +59,8 @@ export const FileEntry = React.memo(({
     }, [onAuxClick]);
 
     const itemClassName = displayMode === "list"
-        ? `${styles.fileRow} ${isSelected ? styles.selected : ""} ${isEditing ? styles.editing : ""}`
-        : `${styles.gridItem} ${isSelected ? styles.selected : ""} ${isEditing ? styles.editing : ""}`;
+        ? `${listStyles.fileRow} ${isSelected ? baseStyles.selected : ""} ${isEditing ? baseStyles.editing : ""}`
+        : `${gridStyles.gridItem} ${isSelected ? baseStyles.selected : ""} ${isEditing ? baseStyles.editing : ""}`;
 
     return (
         <div
@@ -71,7 +73,7 @@ export const FileEntry = React.memo(({
         >
             {displayMode === "list" ? (
                 <>
-                    <div className={styles.fileName}>
+                    <div className={listStyles.fileName}>
                         <EntryIcon entry={entry} theme={theme} isScrolling={isScrolling} />
                         {isEditing ? (
                             <input
@@ -80,19 +82,19 @@ export const FileEntry = React.memo(({
                                 onFocus={(e) => e.target.select()}
                                 onBlur={(e) => onRename(entry.path, e.target.value)}
                                 onKeyDown={(e) => { if (e.key === "Enter") onRename(entry.path, e.currentTarget.value); }}
-                                className={styles.inlineInput}
+                                className={baseStyles.inlineInput}
                             />
                         ) : (
                             <span>{entry.name_no_ext}</span>
                         )}
                     </div>
-                    <div className={styles.fileExt}>{entry.ext}</div>
-                    <div className={styles.fileSize}>{entry.formatted_size}</div>
-                    <div className={styles.fileModified}>{entry.formatted_date}</div>
+                    <div className={listStyles.fileExt}>{entry.ext}</div>
+                    <div className={listStyles.fileSize}>{entry.formatted_size}</div>
+                    <div className={listStyles.fileModified}>{entry.formatted_date}</div>
                 </>
             ) : (
                 <>
-                    <div className={styles.gridItemIcon}>
+                    <div className={gridStyles.gridItemIcon}>
                         <EntryIcon entry={entry} theme={theme} variant="large" isScrolling={isScrolling} />
                     </div>
                     {isEditing ? (
@@ -102,7 +104,7 @@ export const FileEntry = React.memo(({
                             onFocus={(e) => e.target.select()}
                             onBlur={(e) => onRename(entry.path, e.target.value)}
                             onKeyDown={(e) => { if (e.key === "Enter") onRename(entry.path, e.currentTarget.value); }}
-                            className={styles.inlineInput}
+                            className={baseStyles.inlineInput}
                         />
                     ) : (
                         <span>{entry.name_no_ext}</span>

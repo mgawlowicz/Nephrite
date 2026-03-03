@@ -1,7 +1,9 @@
 
 import React from "react";
 import { useAppStore, DirectoryEntry, AppState } from "../../../../store/useAppStore";
-import styles from "../panel.module.css";
+import baseStyles from "../panel.module.css";
+import listStyles from "../views/ListView.module.css";
+import gridStyles from "../views/GridView.module.css";
 import { getThumbnail } from "../../../../ipc/commands";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import FolderFillIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
@@ -54,7 +56,7 @@ export const EntryIcon = React.memo(({ entry, theme, variant = "small", isScroll
     }, [entry.path, entry.is_dir, entry.ext, cachedThumbnail, setThumbnailCache, isScrolling]);
 
     if (entry.is_dir) {
-        const iconClass = variant === "large" ? styles.gridFolderIcon : styles.folderIcon;
+        const iconClass = variant === "large" ? gridStyles.gridFolderIcon : listStyles.folderIcon;
         // Zgodnie z wytycznymi: Czerwony folder z kłódką dla systemowych
         if (entry.is_system) {
             return <FolderLockFillIcon style={{ fill: "#BE4545" }} className={iconClass} />;
@@ -71,13 +73,13 @@ export const EntryIcon = React.memo(({ entry, theme, variant = "small", isScroll
             <img
                 src={convertFileSrc(thumbnail)}
                 alt="thumbnail"
-                className={variant === "large" ? styles.gridThumbnail : styles.smallThumbnail}
+                className={variant === "large" ? gridStyles.gridThumbnail : gridStyles.smallThumbnail}
             />
         );
     }
 
     const ext = (entry.ext || "").toLowerCase();
-    const iconClass = variant === "large" ? styles.gridFileIcon : styles.fileIcon;
+    const iconClass = variant === "large" ? gridStyles.gridFileIcon : listStyles.fileIcon;
 
     const colorMap: Record<string, string> = {
         exe: "#e06c75", bat: "#e06c75", cmd: "#e06c75", sh: "#e06c75", ps1: "#e06c75", msix: "#e06c75", msi: "#e06c75",

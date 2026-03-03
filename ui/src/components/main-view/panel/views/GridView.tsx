@@ -2,7 +2,8 @@
 import React from "react";
 import { DirectoryEntry } from "../../../../store/useAppStore";
 import { FileEntry } from "../components/FileEntry";
-import styles from "../panel.module.css";
+import baseStyles from "../panel.module.css";
+import gridStyles from "./GridView.module.css";
 
 interface GridViewProps {
     entries: DirectoryEntry[];
@@ -28,8 +29,8 @@ export const GridView = ({
     onRename,
 }: GridViewProps) => {
     return (
-        <div className={styles.fileGridWrapper}>
-            <div className={styles.fileGrid}>
+        <div className={gridStyles.fileGridWrapper}>
+            <div className={gridStyles.fileGrid}>
                 {entries.map((entry) => (
                     <FileEntry
                         key={entry.path}

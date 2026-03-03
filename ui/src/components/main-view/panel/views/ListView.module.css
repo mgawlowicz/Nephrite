@@ -1,0 +1,134 @@
+/* Lista plików */
+.fileListWrapper {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.fileList {
+    flex: 1;
+    font-size: 14px;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+/* Custom scrollbars */
+.fileList::-webkit-scrollbar {
+    width: 8px;
+}
+
+.fileList::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.fileList::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.1);
+    border-radius: 10px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+    transition: background 0.2s;
+}
+
+.fileList:hover::-webkit-scrollbar-thumb {
+    background: rgba(128, 128, 128, 0.3);
+    background-clip: content-box;
+}
+
+.fileList::-webkit-scrollbar-thumb:hover {
+    background: rgba(128, 128, 128, 0.5);
+    background-clip: content-box;
+}
+
+.fileListContent {
+    padding-left: 16px;
+    padding-right: 8px;
+}
+
+
+/* Wiersz pliku/folderu */
+.fileRow {
+    display: grid;
+    grid-template-columns: 5fr 1.5fr 1.5fr 2fr;
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.fileRow:hover {
+    background-color: var(--panel-bg-active);
+}
+
+.fileRow:hover span {
+    color: var(--panel-text-active);
+}
+
+.fileRow:hover .fileExt,
+.fileRow:hover .fileSize,
+.fileRow:hover .fileModified {
+    color: var(--panel-text-active);
+}
+
+.fileRow:hover .upIcon {
+    fill: var(--panel-icon-active);
+}
+
+.upIcon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    fill: var(--panel-icon);
+    margin: 2px 0;
+}
+
+.fileName {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.folderIcon,
+.fileIcon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    fill: var(--panel-icon);
+    transition: fill 0.2s;
+}
+
+.fileRow:hover .folderIcon {
+    fill: var(--panel-icon-active);
+}
+
+.fileName span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    padding-right: 32px;
+    color: var(--panel-text);
+}
+
+.fileExt,
+.fileSize,
+.fileModified {
+    padding: 4px 8px;
+    color: var(--panel-text);
+}
+
+.fileExt,
+.fileSize {
+    display: flex;
+    align-items: center;
+    justify-content: start;
+}
+
+.fileModified {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+}
