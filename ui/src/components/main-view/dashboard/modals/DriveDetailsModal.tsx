@@ -300,7 +300,26 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                     )}
 
                     {activeTab === "largest_files" && (
-                        <div className={styles.largestFilesSection}>
+                        <>
+                            <div className={styles.storageSectionHeader}>
+                                <p className={styles.driveSectionLabel}>Largest Files</p>
+                                <div className={styles.storageActionHeader}>
+                                    {lastScanned && !scanning && (
+                                        <span className={styles.storageLastScanned}>
+                                            Scanned: {new Date(lastScanned).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                        </span>
+                                    )}
+                                    <button
+                                        className={`${styles.storageRefreshBtn} ${isRefreshing ? styles.refreshing : ""}`}
+                                        onClick={() => performScan(true)}
+                                        disabled={isRefreshing}
+                                        title="Force rescan drive"
+                                    >
+                                        <img src="/assets/outlined-icons/new-icons/arrows-clockwise.svg" alt="Refresh" />
+                                    </button>
+                                </div>
+                            </div>
+
                             {scanning && topFiles.length === 0 ? (
                                 <div className={styles.storageScanningState}>
                                     <div className={styles.storageScanningBar} />
@@ -333,7 +352,7 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                                     No significant large files found.
                                 </div>
                             )}
-                        </div>
+                        </>
                     )}
                 </div>
 
