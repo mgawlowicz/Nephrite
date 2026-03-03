@@ -128,21 +128,25 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                 percent: 0,
             }));
         } else {
-            cats = categories.map((c) => ({
-                id: c.id,
-                label: c.label,
-                size: c.size,
-                color: c.color,
-                percent: drive.total_space > 0 ? (c.size / drive.total_space) * 100 : 0,
-            }));
+            cats = categories.map((c) => {
+                const p = drive.total_space > 0 ? (c.size / drive.total_space) * 100 : 0;
+                return {
+                    id: c.id,
+                    label: c.label,
+                    size: c.size,
+                    color: c.color,
+                    percent: Number(p.toFixed(3)),
+                };
+            });
         }
 
+        const freeP = drive.total_space > 0 ? (drive.available_space / drive.total_space) * 100 : 0;
         cats.push({
             id: "free" as any,
             label: "Free",
             size: drive.available_space,
             color: "#282828",
-            percent: drive.total_space > 0 ? (drive.available_space / drive.total_space) * 100 : 0,
+            percent: Number(freeP.toFixed(3)),
         });
 
         return cats;
