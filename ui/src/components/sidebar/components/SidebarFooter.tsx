@@ -1,5 +1,5 @@
 import React from "react";
-import styles from "../sidebar.module.css";
+import styles from "./SidebarFooter.module.css";
 import type {
     SidebarFooterActionConfig,
 } from "../config/sidebarFooterActions";
