@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import styles from "../dashboard.module.css";
+import styles from "./DriveDetailsModal.module.css";
 import { formatBytes } from "../../../../utils/formatters";
 import { scanDriveCategories, setPanelPath, StorageCategoryResult, StorageScanResultWrapper, TopFileEntry } from "../../../../ipc/commands";
 import { useAppStore } from "../../../../store/useAppStore";

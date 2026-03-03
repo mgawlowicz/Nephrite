@@ -1,0 +1,155 @@
+/* Karta */
+.card {
+    background-color: var(--dash-widget-bg);
+    border: 1px solid var(--dash-border);
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: all 0.15s ease-in-out;
+    user-select: none;
+    align-items: flex-start;
+    position: relative;
+}
+
+.card:hover {
+    background-color: var(--dash-hover-bg);
+    border-color: var(--dash-accent);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* Karta "Dodaj" */
+.addCard {
+    background-color: transparent;
+    border: 1px dashed var(--dash-border);
+    border-radius: 8px;
+    padding: 16px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    transition: all 0.15s ease-in-out;
+    user-select: none;
+    min-height: 56px;
+}
+
+.addCard:hover {
+    background-color: var(--dash-hover-bg);
+    border-color: var(--dash-accent);
+    border-style: solid;
+}
+
+.addCard img {
+    width: 24px;
+    height: 24px;
+    opacity: 0.5;
+    transition: all 0.15s ease-in-out;
+}
+
+.addCard:hover img {
+    opacity: 1;
+    filter: none !important;
+}
+
+.addCard span {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--dash-text-dim);
+    transition: color 0.15s;
+}
+
+.addCard:hover span {
+    color: var(--dash-accent);
+}
+
+.cardHeader {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--dash-text);
+    width: 100%;
+}
+
+.icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.iconDark {
+    filter: invert(1);
+}
+
+.cardSub {
+    font-size: 12px;
+    color: var(--dash-text-dim);
+}
+
+.cardSubAccent {
+    font-size: 12px;
+    color: var(--dash-accent);
+}
+
+/* ───── Pasek postępu (dyski) ───── */
+.progressTrack {
+    height: 4px;
+    border-radius: 2px;
+    width: 100%;
+    background-color: rgba(128, 128, 128, 0.25);
+    overflow: hidden;
+    margin-top: 4px;
+}
+
+.progressFill {
+    height: 100%;
+    border-radius: 2px;
+}
+
+.progressFill.normal {
+    background-color: var(--dash-accent);
+}
+
+.progressFill.warning {
+    background-color: #d29922;
+}
+
+.progressFill.danger {
+    background-color: #f85149;
+}
+
+/* ───── Details ikona w prawym górnym rogu karty ───── */
+.detailsIcon {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 18px;
+    height: 18px;
+    -webkit-mask-image: url('/assets/outlined-icons/new-icons/info.svg');
+    mask-image: url('/assets/outlined-icons/new-icons/info.svg');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    background-color: var(--dash-text-dim);
+    cursor: pointer;
+    transition: background-color 0.15s, transform 0.15s;
+    opacity: 0;
+}
+
+.card:hover .detailsIcon {
+    opacity: 1;
+}
+
+.detailsIcon:hover {
+    background-color: var(--dash-accent);
+    transform: scale(1.15);
+}

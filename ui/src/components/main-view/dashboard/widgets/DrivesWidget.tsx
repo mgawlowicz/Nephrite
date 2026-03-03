@@ -5,6 +5,7 @@ import { setPanelPath, ConnectionProfile } from "../../../../ipc/commands";
 import { formatBytes } from "../../../../utils/formatters";
 import SectionWrapper from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
+import cardStyles from "../components/DashboardCard.module.css";
 import { AddRemoteModal } from "../../../sidebar/sections/local/AddRemoteModal";
 import { useContextMenu } from "../../../../hooks/useContextMenu";
 import { GenericContextMenu, ContextMenuConfig } from "../../../common/ContextMenu/GenericContextMenu";
@@ -158,10 +159,10 @@ export default function DrivesWidget() {
                         status="coming-soon"
                     />
 
-                    <div className={styles.addCard} onClick={() => setRemoteModalOpen(true)}>
+                    <div className={cardStyles.addCard} onClick={() => setRemoteModalOpen(true)}>
                         <img
                             src="/assets/outlined-icons/new-icons/plus.svg"
-                            className={!isDark ? styles.iconDark : ""}
+                            className={!isDark ? cardStyles.iconDark : ""}
                             alt="Add"
                         />
                         <span>Add remote disk</span>

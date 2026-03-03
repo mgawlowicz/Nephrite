@@ -6,6 +6,7 @@ import { setPanelPath } from "../../../../ipc/commands";
 import { scanCollection, CollectionScanPayload } from "../../../../ipc/commands";
 import SectionWrapper from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
+import cardStyles from "../components/DashboardCard.module.css";
 import { AddCollectionsModal } from "../../../sidebar/sections/collections/AddCollectionsModal";
 
 function formatBytes(bytes: bigint): string {
@@ -145,10 +146,10 @@ export default function CollectionsWidget() {
                     })}
 
                     {collections.length < 10 && (
-                        <div className={styles.addCard} onClick={() => setModalOpen(true)}>
+                        <div className={cardStyles.addCard} onClick={() => setModalOpen(true)}>
                             <img
                                 src="/assets/outlined-icons/new-icons/plus.svg"
-                                className={!isDark ? styles.iconDark : ""}
+                                className={!isDark ? cardStyles.iconDark : ""}
                                 alt="Add"
                             />
                             <span>Add item</span>

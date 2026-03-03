@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect } from "react";
-import styles from "../dashboard.module.css";
+import styles from "./DriveDetailsModal.module.css";
 import { ConnectionProfile } from "../../../../ipc/commands";
 
 export interface FtpModalData {
