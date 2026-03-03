@@ -4,7 +4,8 @@ import { Virtuoso } from "react-virtuoso";
 import { DirectoryEntry } from "../../../../store/useAppStore";
 import { FileEntry } from "../components/FileEntry";
 import ArrowBendLeftUpIcon from "/assets/outlined-icons/arrow-bend-left-up.svg?react";
-import styles from "../panel.module.css";
+import baseStyles from "../panel.module.css";
+import listStyles from "./ListView.module.css";
 
 interface ListViewProps {
     entries: DirectoryEntry[];
@@ -47,7 +48,7 @@ export const ListView = ({
             return (
                 <div
                     key="go-up"
-                    className={styles.fileRow}
+                    className={listStyles.fileRow}
                     onMouseDown={(e) => {
                         e.stopPropagation();
                         if (e.button === 0 && e.detail === 2) {
@@ -58,13 +59,13 @@ export const ListView = ({
                     onClick={(e) => e.stopPropagation()}
                     style={{ fontWeight: "bold" }}
                 >
-                    <div className={styles.fileName}>
-                        <ArrowBendLeftUpIcon className={styles.upIcon} />
+                    <div className={listStyles.fileName}>
+                        <ArrowBendLeftUpIcon className={listStyles.upIcon} />
                         <span>..</span>
                     </div>
-                    <div className={styles.fileExt}></div>
-                    <div className={styles.fileSize}></div>
-                    <div className={styles.fileModified}></div>
+                    <div className={listStyles.fileExt}></div>
+                    <div className={listStyles.fileSize}></div>
+                    <div className={listStyles.fileModified}></div>
                 </div>
             );
         }
@@ -72,7 +73,7 @@ export const ListView = ({
         // Empty state row — shown right after GoUp (or at top if isRoot)
         if (isEmpty && index === (hasGoUp ? 1 : 0)) {
             return (
-                <div key="empty" className={styles.emptyState}>
+                <div key="empty" className={baseStyles.emptyState}>
                     Folder is empty
                 </div>
             );
@@ -102,7 +103,7 @@ export const ListView = ({
 
     return (
         <Virtuoso
-            className={styles.fileList}
+            className={listStyles.fileList}
             style={{ height: "100%" }}
             totalCount={totalCount}
             isScrolling={setIsScrolling}
@@ -112,7 +113,7 @@ export const ListView = ({
                 Header: () => <div style={{ height: "16px" }} />,
                 Footer: () => <div style={{ height: "16px" }} />,
                 List: React.forwardRef<HTMLDivElement, any>(({ style, children }, ref) => (
-                    <div ref={ref} style={style} className={styles.fileListContent}>
+                    <div ref={ref} style={style} className={listStyles.fileListContent}>
                         {children}
                     </div>
                 )),
