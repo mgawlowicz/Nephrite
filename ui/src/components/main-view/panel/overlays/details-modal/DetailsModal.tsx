@@ -73,7 +73,6 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
     }, [handleKeyDown]);
 
     const [extMeta, setExtMeta] = useState<ExtendedMetadata | null>(null);
-
     const [activeTab, setActiveTab] = useState<TabType>("overview");
 
     const [folderSize, setFolderSize] = useState<FolderSizeResult | null>(cached ? cached.folderSize : null);
@@ -105,7 +104,6 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         onClose();
         try {
             await setPanelPath(panelId, parentDir, sortKey, sortDir);
-            // Small delay to let the panel load before selecting
             setTimeout(() => {
                 useAppStore.getState().selectSingle(panelId, file.path);
             }, 200);
@@ -130,7 +128,6 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 setLastScanned(res.last_scanned);
                 setTopFiles(res.top_files);
 
-                // Update cache
                 if (!FRONTEND_CACHE[entry.path]) {
                     FRONTEND_CACHE[entry.path] = {} as any;
                 }
@@ -148,20 +145,16 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
 
     useEffect(() => {
         let mounted = true;
-
-        // Fetch small extended metadata immediately
         getExtendedMetadata(entry.path).then((meta) => {
             if (mounted) setExtMeta(meta);
         }).catch(console.error);
 
-        // Fetch folder size async if it's a directory
         if (entry.is_dir) {
             if (!cached) setFolderSizeLoading(true);
             calculateFolderSize(entry.path)
                 .then((res) => {
                     if (mounted) {
                         setFolderSize(res);
-                        // Update cache
                         if (!FRONTEND_CACHE[entry.path]) {
                             FRONTEND_CACHE[entry.path] = {} as any;
                         }
@@ -247,17 +240,12 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                         )}
                     </div>
                     <div className={styles.headerText}>
-                        <p className={styles.headerName}>
+                        <div className={styles.headerName}>
                             {fileName}{ext && <span style={{ color: "#555" }}>{ext}</span>}
-                        </p>
-                        <p className={styles.headerSub}>{entry.path}</p>
+                        </div>
+                        <div className={styles.headerSub}>{entry.path}</div>
                     </div>
-                    <button className={styles.closeBtn} onClick={onClose} title="Close (Esc)">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-                            <line x1="18" y1="6" x2="6" y2="18" />
-                            <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                    </button>
+                    <button className={styles.closeBtn} onClick={onClose} title="Close (Esc)">✕</button>
                 </div>
 
                 {entry.is_dir && (
@@ -281,43 +269,6 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 <div className={styles.body}>
                     {activeTab === "overview" && (
                         <>
-                            <p className={styles.sectionLabel}>General</p>
-
-                            <div className={styles.row}>
-                                <span className={styles.rowLabel}>Type</span>
-                                <span className={styles.rowValue}>
-                                    <span className={`${styles.badge} ${entry.is_dir ? styles.badgeFolder : styles.badgeFile}`}>
-                                        {entry.is_dir ? "Folder" : "File"}
-                                    </span>
-                                    {entry.restricted && (
-                                        <span className={`${styles.badge} ${styles.badgeRestricted}`} style={{ marginLeft: 6 }}>
-                                            Restricted
-                                        </span>
-                                    )}
-                                    {extMeta?.is_readonly && (
-                                        <span className={`${styles.badge} ${styles.badgeReadOnly}`} style={{ marginLeft: 6 }}>
-                                            Read-Only
-                                        </span>
-                                    )}
-                                </span>
-                            </div>
-
-                            {!entry.is_dir && ext && (
-                                <div className={styles.row}>
-                                    <span className={styles.rowLabel}>Extension</span>
-                                    <span className={`${styles.rowValue} ${styles.mono}`}>{ext}</span>
-                                </div>
-                            )}
-
-                            {!entry.is_dir && (
-                                <div className={styles.row}>
-                                    <span className={styles.rowLabel}>Size</span>
-                                    <span className={`${styles.rowValue} ${styles.accent}`}>
-                                        {entry.formatted_size || formatBytes(entry.size)}
-                                    </span>
-                                </div>
-                            )}
-
                             {entry.is_dir && (
                                 <>
                                     <div className={styles.storageSectionHeader}>
@@ -338,12 +289,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                                 disabled={isScanning}
                                                 title="Force rescan folder"
                                             >
-                                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                                    <path d="M3 3v5h5" />
-                                                    <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                                                    <path d="M16 16h5v5" />
-                                                </svg>
+                                                <img src="/assets/outlined-icons/new-icons/arrows-clockwise.svg" alt="Refresh" />
                                             </button>
                                         </div>
                                     </div>
@@ -396,6 +342,48 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                         ))}
                                     </div>
                                 </>
+                            )}
+
+                            <p className={styles.sectionLabel}>General</p>
+
+                            <div className={styles.row}>
+                                <span className={styles.rowLabel}>Full Path</span>
+                                <span className={`${styles.rowValue} ${styles.mono}`}>{entry.path}</span>
+                            </div>
+
+                            <div className={styles.row}>
+                                <span className={styles.rowLabel}>Type</span>
+                                <span className={styles.rowValue}>
+                                    <span className={`${styles.badge} ${entry.is_dir ? styles.badgeFolder : styles.badgeFile}`}>
+                                        {entry.is_dir ? "Folder" : "File"}
+                                    </span>
+                                    {entry.restricted && (
+                                        <span className={`${styles.badge} ${styles.badgeRestricted}`} style={{ marginLeft: 6 }}>
+                                            Restricted
+                                        </span>
+                                    )}
+                                    {extMeta?.is_readonly && (
+                                        <span className={`${styles.badge} ${styles.badgeReadOnly}`} style={{ marginLeft: 6 }}>
+                                            Read-Only
+                                        </span>
+                                    )}
+                                </span>
+                            </div>
+
+                            {!entry.is_dir && ext && (
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>Extension</span>
+                                    <span className={`${styles.rowValue} ${styles.mono}`}>{ext}</span>
+                                </div>
+                            )}
+
+                            {!entry.is_dir && (
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>Size</span>
+                                    <span className={`${styles.rowValue} ${styles.accent}`}>
+                                        {entry.formatted_size || formatBytes(entry.size)}
+                                    </span>
+                                </div>
                             )}
 
                             <p className={styles.sectionLabel}>Dates</p>
@@ -509,12 +497,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                         disabled={isScanning}
                                         title="Force rescan folder"
                                     >
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                                            <path d="M3 3v5h5" />
-                                            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                                            <path d="M16 16h5v5" />
-                                        </svg>
+                                        <img src="/assets/outlined-icons/new-icons/arrows-clockwise.svg" alt="Refresh" />
                                     </button>
                                 </div>
                             </div>
@@ -551,20 +534,23 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
 
                 {/* Footer */}
                 <div className={styles.footer}>
+                    {entry.is_dir === false ? (
+                        <button
+                            className={styles.footerBtn}
+                            onClick={() => handleRevealInExplorer(entry.path)}
+                        >
+                            Reveal in Explorer
+                        </button>
+                    ) : (
+                        <div style={{ flex: 1 }} />
+                    )}
                     <button
                         className={styles.footerBtn}
-                        onClick={() => handleRevealInExplorer(entry.path)}
-                    >
-                        Reveal in Explorer
-                    </button>
-                    <button
-                        className={`${styles.footerBtn} ${styles.footerBtnAccent}`}
                         onClick={onClose}
                     >
                         Close
                     </button>
                 </div>
-
             </div>
         </div>
     );

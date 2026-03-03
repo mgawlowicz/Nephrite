@@ -1,10 +1,10 @@
 .overlay {
     position: fixed;
     inset: 0;
+    z-index: 9999;
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 9999;
     background: rgba(0, 0, 0, 0.55);
     animation: fadeIn 0.15s ease-out;
 }
@@ -12,15 +12,18 @@
 @keyframes fadeIn {
     from {
         opacity: 0;
+        transform: translateY(4px);
     }
 
     to {
         opacity: 1;
+        transform: translateY(0);
     }
 }
 
 .modal {
     width: 480px;
+    max-width: 92vw;
     background: #141414;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 12px;
@@ -49,6 +52,7 @@
     align-items: center;
     gap: 12px;
     padding: 16px 20px;
+    background: #111;
     border-bottom: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -66,8 +70,8 @@
 }
 
 .headerIcon svg {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
 }
 
 .headerText {
@@ -82,14 +86,13 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    margin: 0 0 2px;
 }
 
 .headerSub {
     font-size: 11px;
     color: #606060;
-    margin: 0;
     font-family: monospace;
+    margin-top: 2px;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -108,16 +111,12 @@
     cursor: pointer;
     transition: background 0.12s, color 0.12s;
     flex-shrink: 0;
+    font-size: 14px;
 }
 
 .closeBtn:hover {
     background: rgba(255, 255, 255, 0.06);
     color: #aaa;
-}
-
-.closeBtn svg {
-    width: 14px;
-    height: 14px;
 }
 
 /* ── Body ── */
@@ -126,6 +125,8 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
+    min-height: 393px;
+    flex: 1;
 }
 
 /* ── Section label ── */
@@ -161,13 +162,12 @@
     font-size: 12px;
     color: #555;
     white-space: nowrap;
-    flex-shrink: 0;
 }
 
 .rowValue {
     font-size: 12px;
     color: #c0c0c0;
-    word-break: break-all;
+    font-weight: 400;
 }
 
 .rowValue.mono {
@@ -181,11 +181,11 @@
     font-weight: 500;
 }
 
+/* ── Badge ── */
 .badge {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 2px 7px;
+    padding: 4px 7px;
     border-radius: 4px;
     font-size: 11px;
     font-weight: 500;
@@ -213,9 +213,9 @@
 }
 
 .badgeReadOnly {
-    color: #e0b37f;
-    background: rgba(224, 179, 127, 0.08);
-    border-color: rgba(224, 179, 127, 0.15);
+    color: #ff8e8e;
+    background: #442a2a;
+    border-color: #632d2d;
 }
 
 .actionBtn {
@@ -242,7 +242,6 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    margin-top: 4px;
 }
 
 .storageActionHeader {
@@ -285,24 +284,30 @@
     align-items: center;
     justify-content: center;
     transition: all 0.2s ease;
-    color: #666;
 }
 
 .storageRefreshBtn:hover:not(:disabled) {
     background: rgba(255, 255, 255, 0.1);
-    color: #fff;
 }
 
-.storageRefreshBtn.refreshing {
-    color: #A3D957;
-}
-
-.storageRefreshBtn svg {
+.storageRefreshBtn img {
     width: 14px;
     height: 14px;
+    filter: invert(82%) sepia(21%) saturate(1021%) hue-rotate(43deg) brightness(97%) contrast(89%);
+    /* Matches #A3D957 */
+    transition: transform 0.3s ease, filter 0.2s ease;
 }
 
-.storageRefreshBtn.refreshing svg {
+.storageRefreshBtn:not(.refreshing):not(:hover) img {
+    filter: invert(0.6);
+    /* Grayish by default for better premium feel, or white if user prefers */
+}
+
+.storageRefreshBtn:hover img {
+    filter: invert(82%) sepia(21%) saturate(1021%) hue-rotate(43deg) brightness(97%) contrast(89%);
+}
+
+.storageRefreshBtn.refreshing img {
     animation: storageSpin 1s linear infinite;
 }
 
@@ -448,7 +453,7 @@
     border: none;
     color: #888;
     padding: 10px 16px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s ease;
@@ -508,7 +513,7 @@
 }
 
 .largestFileName {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 500;
     color: #eee;
     white-space: nowrap;
@@ -518,8 +523,8 @@
 }
 
 .largestFilePath {
-    font-size: 10.5px;
-    color: #666;
+    font-size: 11px;
+    color: #777;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -530,7 +535,7 @@
 
 .largestFileSize {
     font-family: 'JetBrains Mono', 'Fira Code', monospace;
-    font-size: 11px;
+    font-size: 12px;
     color: #A3D957;
     font-weight: 600;
     white-space: nowrap;
@@ -543,7 +548,7 @@
     justify-content: flex-end;
     padding: 12px 20px;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
-    background: #111;
+    background: #141414;
     gap: 8px;
 }
 
