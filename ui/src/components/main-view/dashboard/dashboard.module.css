@@ -873,6 +873,7 @@
     gap: 12px;
     border-bottom: 1px solid #222;
     transition: background 0.2s ease;
+    cursor: pointer;
 }
 
 .largestFileItem:last-child {

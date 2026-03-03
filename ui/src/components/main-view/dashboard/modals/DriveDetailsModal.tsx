@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "../dashboard.module.css";
 import { formatBytes } from "../../../../utils/formatters";
-import { scanDriveCategories, StorageCategoryResult, StorageScanResultWrapper, TopFileEntry } from "../../../../ipc/commands";
+import { scanDriveCategories, setPanelPath, StorageCategoryResult, StorageScanResultWrapper, TopFileEntry } from "../../../../ipc/commands";
+import { useAppStore } from "../../../../store/useAppStore";
 
 export type StorageCategoryId = "images" | "video" | "audio" | "documents" | "archives" | "apps" | "code" | "system" | "others";
 
@@ -56,6 +57,30 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
     const [lastScanned, setLastScanned] = useState<number | null>(cached ? cached.last_scanned : null);
     const [topFiles, setTopFiles] = useState<TopFileEntry[]>(cached ? cached.top_files : []);
     const [activeTab, setActiveTab] = useState<"overview" | "largest_files">("overview");
+
+    const leftSortKey = useAppStore((s) => s.leftPanel.sortKey);
+    const leftSortDir = useAppStore((s) => s.leftPanel.sortDir);
+    const rightSortKey = useAppStore((s) => s.rightPanel.sortKey);
+    const rightSortDir = useAppStore((s) => s.rightPanel.sortDir);
+
+    const handleFileClick = async (e: React.MouseEvent, file: TopFileEntry) => {
+        const lastSep = Math.max(file.path.lastIndexOf("/"), file.path.lastIndexOf("\\"));
+        if (lastSep <= 0) return;
+        const parentDir = file.path.substring(0, lastSep);
+        const panelId = e.ctrlKey || e.metaKey ? "right" : "left";
+        const sortKey = panelId === "right" ? rightSortKey : leftSortKey;
+        const sortDir = panelId === "right" ? rightSortDir : leftSortDir;
+        onClose();
+        try {
+            await setPanelPath(panelId, parentDir, sortKey, sortDir);
+            // Small delay to let the panel load before selecting
+            setTimeout(() => {
+                useAppStore.getState().selectSingle(panelId, file.path);
+            }, 200);
+        } catch (err) {
+            console.error("Failed to navigate to file location:", err);
+        }
+    };
 
     // Only show the big shimmer if we have no data at all
     const [scanning, setScanning] = useState(!cached);
@@ -335,7 +360,12 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                                     )}
                                     <div className={styles.largestFilesList}>
                                         {topFiles.map((file, idx) => (
-                                            <div key={idx} className={styles.largestFileItem}>
+                                            <div
+                                                key={idx}
+                                                className={styles.largestFileItem}
+                                                onClick={(e) => handleFileClick(e, file)}
+                                                title={`Click to open in left panel\nCtrl+Click to open in right panel`}
+                                            >
                                                 <div className={styles.largestFileInfo}>
                                                     <span className={styles.largestFileName} title={file.path}>
                                                         {file.name}
