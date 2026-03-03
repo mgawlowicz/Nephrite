@@ -4,6 +4,7 @@ import { useAppStore } from "../../../../store/useAppStore";
 import { setPanelPath, ConnectionProfile } from "../../../../ipc/commands";
 import { formatBytes } from "../../../../utils/formatters";
 import SectionWrapper from "../components/SectionWrapper";
+import sectionStyles from "../components/SectionWrapper.module.css";
 import DashboardCard from "../components/DashboardCard";
 import cardStyles from "../components/DashboardCard.module.css";
 import { AddRemoteModal } from "../../../sidebar/sections/local/AddRemoteModal";
@@ -106,7 +107,7 @@ export default function DrivesWidget() {
             <SectionWrapper color="#ff7445" title="Local">
                 {fixedDisks.length > 0 && (
                     <>
-                        <p className={styles.subsectionLabel}>Fixed</p>
+                        <p className={sectionStyles.subsectionLabel}>Fixed</p>
                         <div className={styles.cardsGrid}>
                             {fixedDisks.map((d) => (
                                 <DashboardCard
@@ -121,7 +122,7 @@ export default function DrivesWidget() {
                 )}
                 {removableDisks.length > 0 && (
                     <>
-                        <p className={styles.subsectionLabel}>Removable</p>
+                        <p className={sectionStyles.subsectionLabel}>Removable</p>
                         <div className={styles.cardsGrid}>
                             {removableDisks.map((d) => (
                                 <DashboardCard
@@ -134,7 +135,7 @@ export default function DrivesWidget() {
                         </div>
                     </>
                 )}
-                <p className={styles.subsectionLabel}>Network</p>
+                <p className={sectionStyles.subsectionLabel}>Network</p>
                 <div className={styles.cardsGrid}>
                     {ftpConnections.map((d) => (
                         <DashboardCard
