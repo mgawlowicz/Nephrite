@@ -231,11 +231,15 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                             <div className={styles.storageSectionHeader}>
                                 <p className={styles.driveSectionLabel}>Storage</p>
                                 <div className={styles.storageActionHeader}>
-                                    {lastScanned && !scanning && (
+                                    {isRefreshing ? (
+                                        <span className={styles.storageScanningStatus}>
+                                            {categories.length > 0 ? "Updating…" : "Scanning…"}
+                                        </span>
+                                    ) : lastScanned ? (
                                         <span className={styles.storageLastScanned}>
                                             Scanned: {new Date(lastScanned).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                         </span>
-                                    )}
+                                    ) : null}
                                     <button
                                         className={`${styles.storageRefreshBtn} ${isRefreshing ? styles.refreshing : ""}`}
                                         onClick={() => performScan(true)}
@@ -257,10 +261,9 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                             </div>
 
                             {/* ── Stacked horizontal bar + legend ── */}
-                            {scanning && categories.length === 0 ? (
+                            {isRefreshing && categories.length === 0 ? (
                                 <div className={styles.storageScanningState}>
                                     <div className={styles.storageScanningBar} />
-                                    <span className={styles.storageScanningLabel}>Scanning drive…</span>
                                 </div>
                             ) : categories.length > 0 ? (
                                 <div className={styles.storageBarTrack}>
@@ -277,8 +280,10 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                                     ))}
                                 </div>
                             ) : (
-                                <div className={styles.storageScanningLabel}>
-                                    Could not scan drive categories.
+                                <div className={styles.storageScanningState}>
+                                    <div className={styles.storageScanningLabel} style={{ padding: 0 }}>
+                                        Could not scan drive categories.
+                                    </div>
                                 </div>
                             )}
 
@@ -329,11 +334,15 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                             <div className={styles.storageSectionHeader}>
                                 <p className={styles.driveSectionLabel}>Largest Files</p>
                                 <div className={styles.storageActionHeader}>
-                                    {lastScanned && !scanning && (
+                                    {isRefreshing ? (
+                                        <span className={styles.storageScanningStatus}>
+                                            {topFiles.length > 0 ? "Updating…" : "Scanning…"}
+                                        </span>
+                                    ) : lastScanned ? (
                                         <span className={styles.storageLastScanned}>
                                             Scanned: {new Date(lastScanned).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                                         </span>
-                                    )}
+                                    ) : null}
                                     <button
                                         className={`${styles.storageRefreshBtn} ${isRefreshing ? styles.refreshing : ""}`}
                                         onClick={() => performScan(true)}
@@ -345,19 +354,12 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                                 </div>
                             </div>
 
-                            {scanning && topFiles.length === 0 ? (
-                                <div className={styles.storageScanningState}>
+                            {isRefreshing && topFiles.length === 0 ? (
+                                <div className={styles.storageScanningState} style={{ marginTop: '12px' }}>
                                     <div className={styles.storageScanningBar} />
-                                    <span className={styles.storageScanningLabel}>Scanning for large files…</span>
                                 </div>
                             ) : topFiles.length > 0 ? (
                                 <>
-                                    {scanning && (
-                                        <div className={styles.storageScanningState}>
-                                            <div className={styles.storageScanningBar} />
-                                            <span className={styles.storageScanningLabel}>Updating…</span>
-                                        </div>
-                                    )}
                                     <div className={styles.largestFilesList}>
                                         {topFiles.map((file, idx) => (
                                             <div
