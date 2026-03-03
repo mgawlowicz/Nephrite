@@ -1,0 +1,36 @@
+.sidebarFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding: 16px 20px;
+}
+
+.sidebarFooter>div {
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+}
+
+.sidebarFooter img {
+    height: 24px;
+}
+
+.sidebarFooter.dark img {
+    filter: invert(0.75);
+}
+
+.sidebarFooter span {
+    display: flex;
+    align-items: center;
+    padding: 4px;
+    border-radius: 4px;
+}
+
+.sidebarFooter span:hover {
+    background-color: #dbdbdb;
+}
+
+.sidebarFooter.dark span:hover {
+    background-color: #343434;
+}
