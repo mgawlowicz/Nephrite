@@ -9,8 +9,8 @@ use thread_priority::{set_current_thread_priority, ThreadPriority};
 /// Global scanner thread pool for parallel directory I/O optimized for CPU cores
 static STORAGE_SCANNER_POOL: OnceLock<rayon::ThreadPool> = OnceLock::new();
 
-/// Cached scan results: Mount point -> (Instant of scan, UNIX timestamp ms, Categories)
-type ScanCacheType = HashMap<String, (Instant, u64, Vec<StorageCategory>)>;
+/// Cached scan results: Mount point -> (Instant of scan, UNIX timestamp ms, Categories, Top5Files)
+type ScanCacheType = HashMap<String, (Instant, u64, Vec<StorageCategory>, Vec<TopFileEntry>)>;
 static SCAN_CACHE: OnceLock<RwLock<ScanCacheType>> = OnceLock::new();
 const CACHE_TTL: Duration = Duration::from_secs(300); // 5 minutes cache
 
@@ -38,9 +38,17 @@ pub struct StorageCategory {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct TopFileEntry {
+    pub name: String,
+    pub path: String,
+    pub size: u64,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct StorageScanResult {
     pub categories: Vec<StorageCategory>,
     pub last_scanned: u64, // UNIX timestamp in milliseconds
+    pub top_files: Vec<TopFileEntry>,
 }
 
 /// Zero-allocation extension classifier using byte slice matching
@@ -138,11 +146,12 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
     let cache = SCAN_CACHE.get_or_init(|| RwLock::new(HashMap::new()));
     if !force_refresh {
         if let Ok(read_guard) = cache.read() {
-            if let Some((saved_at, timestamp_ms, categories)) = read_guard.get(root) {
+            if let Some((saved_at, timestamp_ms, categories, top_files)) = read_guard.get(root) {
                 if saved_at.elapsed() < CACHE_TTL {
                     return Ok(StorageScanResult {
                         categories: categories.clone(),
                         last_scanned: *timestamp_ms,
+                        top_files: top_files.clone(),
                     });
                 }
             }
@@ -186,8 +195,9 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
     let path_buf = root_path.to_path_buf();
 
     // 2. Run the scan inside the custom pool
-    let totals = pool.install(move || {
+    let (totals, top_files) = pool.install(move || {
         let mut t: HashMap<CategoryId, u64> = HashMap::with_capacity(9);
+        let mut top_files: Vec<TopFileEntry> = Vec::with_capacity(6);
         
         // Ensure all categories exist with 0 bytes if empty
         let all_categories = [
@@ -211,6 +221,17 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
             if entry_res.file_type().is_file() {
                 let size = entry_res.metadata().map(|m| m.len()).unwrap_or(0);
                 
+                // Track top 5 files Space Hogs
+                if top_files.len() < 6 || size > top_files.last().map(|f| f.size).unwrap_or(0) {
+                    let name = entry_res.file_name().to_string_lossy().into_owned();
+                    let path = entry_res.path().to_string_lossy().into_owned();
+                    top_files.push(TopFileEntry { name, path, size });
+                    top_files.sort_by(|a, b| b.size.cmp(&a.size));
+                    if top_files.len() > 6 {
+                        top_files.pop();
+                    }
+                }
+
                 // Zero-allocation path checking
                 let cat = if let Some(ext) = Path::new(&entry_res.file_name()).extension() {
                     classify_osstr(ext)
@@ -222,7 +243,7 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
             }
         }
         
-        t
+        (t, top_files)
     });
 
     // 3. Build the result in a stable order
@@ -252,11 +273,12 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
         .as_millis() as u64;
 
     if let Ok(mut write_guard) = cache.write() {
-        write_guard.insert(root.to_string(), (Instant::now(), now_unix_ms, categories.clone()));
+        write_guard.insert(root.to_string(), (Instant::now(), now_unix_ms, categories.clone(), top_files.clone()));
     }
 
     Ok(StorageScanResult {
         categories,
         last_scanned: now_unix_ms,
+        top_files,
     })
 }

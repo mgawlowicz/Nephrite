@@ -10,6 +10,8 @@ interface DiskInfo {
   total_space: number;
   available_space: number;
   removable: boolean;
+  file_system: string;
+  is_read_only: boolean;
 }
 
 interface DirectoryEntry {

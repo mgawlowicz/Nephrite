@@ -17,6 +17,8 @@ interface DriveItem {
     short_label: string;
     isNet: boolean;
     removable: boolean;
+    file_system: string;
+    is_read_only: boolean;
     connection?: ConnectionProfile;
 }
 
@@ -61,6 +63,8 @@ export default function DrivesWidget() {
             short_label: c.label || c.host,
             isNet: true,
             removable: false,
+            file_system: "FTP",
+            is_read_only: false,
             connection: c
         }))
     ];

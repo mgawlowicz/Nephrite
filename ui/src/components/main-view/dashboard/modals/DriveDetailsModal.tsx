@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import styles from "../dashboard.module.css";
 import { formatBytes } from "../../../../utils/formatters";
-import { scanDriveCategories, StorageCategoryResult, StorageScanResultWrapper } from "../../../../ipc/commands";
+import { scanDriveCategories, StorageCategoryResult, StorageScanResultWrapper, TopFileEntry } from "../../../../ipc/commands";
 
 export type StorageCategoryId = "images" | "video" | "audio" | "documents" | "archives" | "apps" | "code" | "system" | "others";
 
@@ -18,6 +18,8 @@ export interface DriveModalData {
     mount_point: string;
     short_label: string;
     removable: boolean;
+    file_system: string;
+    is_read_only: boolean;
     categories?: StorageCategory[];
 }
 
@@ -52,6 +54,8 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
     });
 
     const [lastScanned, setLastScanned] = useState<number | null>(cached ? cached.last_scanned : null);
+    const [topFiles, setTopFiles] = useState<TopFileEntry[]>(cached ? cached.top_files : []);
+    const [activeTab, setActiveTab] = useState<"overview" | "largest_files">("overview");
 
     // Only show the big shimmer if we have no data at all
     const [scanning, setScanning] = useState(!cached);
@@ -88,6 +92,7 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                 }));
                 setCategories(mapped);
                 setLastScanned(res.last_scanned);
+                setTopFiles(res.top_files);
             })
             .catch((err) => {
                 console.error("Failed to scan drive categories:", err);
@@ -178,92 +183,158 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
                     </button>
                 </div>
 
+                {/* ── Tabs ── */}
+                <div className={styles.driveModalTabs}>
+                    <button
+                        className={`${styles.driveModalTab} ${activeTab === "overview" ? styles.active : ""}`}
+                        onClick={() => setActiveTab("overview")}
+                    >
+                        Overview
+                    </button>
+                    <button
+                        className={`${styles.driveModalTab} ${activeTab === "largest_files" ? styles.active : ""}`}
+                        onClick={() => setActiveTab("largest_files")}
+                    >
+                        Largest Files
+                    </button>
+                </div>
+
                 <div className={styles.driveModalBody}>
-                    {/* ── Storage usage summary ── */}
-                    <div className={styles.storageSectionHeader}>
-                        <p className={styles.driveSectionLabel}>Storage</p>
-                        <div className={styles.storageActionHeader}>
-                            {lastScanned && !scanning && (
-                                <span className={styles.storageLastScanned}>
-                                    Scanned: {new Date(lastScanned).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {activeTab === "overview" && (
+                        <>
+                            {/* ── Storage usage summary ── */}
+                            <div className={styles.storageSectionHeader}>
+                                <p className={styles.driveSectionLabel}>Storage</p>
+                                <div className={styles.storageActionHeader}>
+                                    {lastScanned && !scanning && (
+                                        <span className={styles.storageLastScanned}>
+                                            Scanned: {new Date(lastScanned).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                        </span>
+                                    )}
+                                    <button
+                                        className={`${styles.storageRefreshBtn} ${isRefreshing ? styles.refreshing : ""}`}
+                                        onClick={() => performScan(true)}
+                                        disabled={isRefreshing}
+                                        title="Force rescan drive"
+                                    >
+                                        <img src="/assets/outlined-icons/new-icons/arrows-clockwise.svg" alt="Refresh" />
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div className={styles.storageUsageSummary}>
+                                <span className={styles.storageUsageValue} style={{ color: usedColor }}>
+                                    {formatBytes(usedSpace)}
                                 </span>
+                                <span className={styles.storageUsageSep}>of</span>
+                                <span className={styles.storageUsageTotal}>{formatBytes(drive.total_space)}</span>
+                                <span className={styles.storageUsagePercent}>({percentUsed.toFixed(1)}%)</span>
+                            </div>
+
+                            {/* ── Stacked horizontal bar + legend ── */}
+                            {scanning && categories.length === 0 ? (
+                                <div className={styles.storageScanningState}>
+                                    <div className={styles.storageScanningBar} />
+                                    <span className={styles.storageScanningLabel}>Scanning drive…</span>
+                                </div>
+                            ) : categories.length > 0 ? (
+                                <div className={styles.storageBarTrack}>
+                                    {segments.filter(s => s.size > 0).map((seg) => (
+                                        <div
+                                            key={seg.id}
+                                            className={styles.storageBarSegment}
+                                            style={{
+                                                width: `${Math.max(seg.percent, 0.4)}%`,
+                                                backgroundColor: seg.color,
+                                            }}
+                                            title={`${seg.label}: ${formatBytes(seg.size)} (${seg.percent.toFixed(1)}%)`}
+                                        />
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className={styles.storageScanningLabel}>
+                                    Could not scan drive categories.
+                                </div>
                             )}
-                            <button
-                                className={`${styles.storageRefreshBtn} ${isRefreshing ? styles.refreshing : ""}`}
-                                onClick={() => performScan(true)}
-                                disabled={isRefreshing}
-                                title="Force rescan drive"
-                            >
-                                <img src="/assets/outlined-icons/new-icons/arrows-clockwise.svg" alt="Refresh" />
-                            </button>
-                        </div>
-                    </div>
 
-                    <div className={styles.storageUsageSummary}>
-                        <span className={styles.storageUsageValue} style={{ color: usedColor }}>
-                            {formatBytes(usedSpace)}
-                        </span>
-                        <span className={styles.storageUsageSep}>of</span>
-                        <span className={styles.storageUsageTotal}>{formatBytes(drive.total_space)}</span>
-                        <span className={styles.storageUsagePercent}>({percentUsed.toFixed(1)}%)</span>
-                    </div>
+                            {/* Always render the Legend Grid */}
+                            <div className={styles.storageLegendGrid}>
+                                {segments.map((seg) => (
+                                    <div key={seg.id} className={styles.storageLegendItem}>
+                                        <div
+                                            className={styles.storageLegendDot}
+                                            style={{ backgroundColor: seg.color }}
+                                        />
+                                        <span className={styles.storageLegendLabel}>{seg.label}</span>
+                                        <span className={styles.storageLegendSize}>
+                                            {scanning && categories.length === 0 ? "..." : formatBytes(seg.size)}
+                                        </span>
+                                    </div>
+                                ))}
+                            </div>
 
-                    {/* ── Stacked horizontal bar + legend ── */}
-                    {scanning && categories.length === 0 ? (
-                        <div className={styles.storageScanningState}>
-                            <div className={styles.storageScanningBar} />
-                            <span className={styles.storageScanningLabel}>Scanning drive…</span>
-                        </div>
-                    ) : categories.length > 0 ? (
-                        <div className={styles.storageBarTrack}>
-                            {segments.filter(s => s.size > 0).map((seg) => (
-                                <div
-                                    key={seg.id}
-                                    className={styles.storageBarSegment}
-                                    style={{
-                                        width: `${Math.max(seg.percent, 0.4)}%`,
-                                        backgroundColor: seg.color,
-                                    }}
-                                    title={`${seg.label}: ${formatBytes(seg.size)} (${seg.percent.toFixed(1)}%)`}
-                                />
-                            ))}
-                        </div>
-                    ) : (
-                        <div className={styles.storageScanningLabel}>
-                            Could not scan drive categories.
-                        </div>
-                    )}
-
-                    {/* Always render the Legend Grid */}
-                    <div className={styles.storageLegendGrid}>
-                        {segments.map((seg) => (
-                            <div key={seg.id} className={styles.storageLegendItem}>
-                                <div
-                                    className={styles.storageLegendDot}
-                                    style={{ backgroundColor: seg.color }}
-                                />
-                                <span className={styles.storageLegendLabel}>{seg.label}</span>
-                                <span className={styles.storageLegendSize}>
-                                    {scanning && categories.length === 0 ? "..." : formatBytes(seg.size)}
+                            {/* ── Details rows ── */}
+                            <p className={styles.driveSectionLabel}>Details</p>
+                            <div className={styles.driveRow}>
+                                <span className={styles.driveRowLabel}>Mount point</span>
+                                <span className={`${styles.driveRowValue} ${styles.mono}`}>{drive.mount_point}</span>
+                            </div>
+                            <div className={styles.driveRow}>
+                                <span className={styles.driveRowLabel}>File system</span>
+                                <span className={styles.driveRowValue}>{drive.file_system}</span>
+                            </div>
+                            <div className={styles.driveRow}>
+                                <span className={styles.driveRowLabel}>Type</span>
+                                <span className={styles.driveRowValue}>
+                                    <span className={`${styles.driveBadge} ${drive.removable ? styles.removable : styles.fixed}`}>
+                                        {drive.removable ? "Removable" : "Fixed"}
+                                    </span>
+                                    {drive.is_read_only && (
+                                        <span className={`${styles.driveBadge} ${styles.readOnly}`}>
+                                            Read-only
+                                        </span>
+                                    )}
                                 </span>
                             </div>
-                        ))}
-                    </div>
+                        </>
+                    )}
 
-                    {/* ── Details rows ── */}
-                    <p className={styles.driveSectionLabel}>Details</p>
-                    <div className={styles.driveRow}>
-                        <span className={styles.driveRowLabel}>Mount point</span>
-                        <span className={`${styles.driveRowValue} ${styles.mono}`}>{drive.mount_point}</span>
-                    </div>
-                    <div className={styles.driveRow}>
-                        <span className={styles.driveRowLabel}>Type</span>
-                        <span className={styles.driveRowValue}>
-                            <span className={`${styles.driveBadge} ${drive.removable ? styles.removable : styles.fixed}`}>
-                                {drive.removable ? "Removable" : "Fixed"}
-                            </span>
-                        </span>
-                    </div>
+                    {activeTab === "largest_files" && (
+                        <div className={styles.largestFilesSection}>
+                            {scanning && topFiles.length === 0 ? (
+                                <div className={styles.storageScanningState}>
+                                    <div className={styles.storageScanningBar} />
+                                    <span className={styles.storageScanningLabel}>Scanning for large files…</span>
+                                </div>
+                            ) : topFiles.length > 0 ? (
+                                <>
+                                    {scanning && (
+                                        <div className={styles.storageScanningState}>
+                                            <div className={styles.storageScanningBar} />
+                                            <span className={styles.storageScanningLabel}>Updating…</span>
+                                        </div>
+                                    )}
+                                    <div className={styles.largestFilesList}>
+                                        {topFiles.map((file, idx) => (
+                                            <div key={idx} className={styles.largestFileItem}>
+                                                <div className={styles.largestFileInfo}>
+                                                    <span className={styles.largestFileName} title={file.path}>
+                                                        {file.name}
+                                                    </span>
+                                                    <span className={styles.largestFilePath}>{file.path}</span>
+                                                </div>
+                                                <span className={styles.largestFileSize}>{formatBytes(file.size)}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
+                            ) : (
+                                <div className={styles.storageScanningLabel}>
+                                    No significant large files found.
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 <div className={styles.driveModalFooter}>

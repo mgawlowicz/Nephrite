@@ -126,9 +126,16 @@ export interface StorageCategoryResult {
   color: string;
 }
 
+export interface TopFileEntry {
+  name: string;
+  path: string;
+  size: number;
+}
+
 export interface StorageScanResultWrapper {
   categories: StorageCategoryResult[];
   last_scanned: number;
+  top_files: TopFileEntry[];
 }
 
 export async function scanDriveCategories(mountPoint: string, forceRefresh: boolean = false): Promise<StorageScanResultWrapper> {
