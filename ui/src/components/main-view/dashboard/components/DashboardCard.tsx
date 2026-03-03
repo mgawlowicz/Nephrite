@@ -1,5 +1,5 @@
 import React from "react";
-import styles from "../dashboard.module.css";
+import styles from "./DashboardCard.module.css";
 import { useAppStore } from "../../../../store/useAppStore";
 
 export type CardStatus = "active" | "connected" | "coming-soon" | "disabled";

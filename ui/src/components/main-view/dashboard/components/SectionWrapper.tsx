@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import styles from "../dashboard.module.css";
+import styles from "./SectionWrapper.module.css";
 
 interface SectionWrapperProps {
     color?: string;

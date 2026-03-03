@@ -1,0 +1,62 @@
+/* ───── Lista (Ostatnie pliki) ───── */
+.list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.listItem {
+    background-color: transparent;
+    border-bottom: 1px solid var(--dash-border);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: all 0.1s ease-in-out;
+}
+
+.listItem:last-child {
+    border-bottom: none;
+}
+
+.listItem:hover {
+    background-color: var(--dash-widget-bg);
+    border-color: var(--dash-border);
+}
+
+.listItemName {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--dash-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 150px;
+}
+
+.listItemPath {
+    font-size: 12px;
+    color: var(--dash-text-dim);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+}
+
+.listItemDate {
+    font-size: 12px;
+    color: var(--dash-text-dim);
+    white-space: nowrap;
+}
+
+.icon {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.cardSub {
+    font-size: 12px;
+    color: var(--dash-text-dim);
+}

@@ -1,0 +1,139 @@
+/* ───── Sekcje ───── */
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+}
+
+/* ───── Section Header ───── */
+.sectionHeader {
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--dash-text);
+    padding-bottom: 4px;
+    user-select: none;
+}
+
+.sectionHeaderIcon {
+    width: 14px;
+    height: 14px;
+    -webkit-mask-image: url('/assets/outlined-icons/new-icons/circle-fill-orange.svg');
+    mask-image: url('/assets/outlined-icons/new-icons/circle-fill-orange.svg');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+}
+
+.sectionHeaderLabel {
+    flex: 1;
+    cursor: pointer;
+}
+
+.subsectionLabel {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--dash-text-dim);
+    padding: 16px 0 8px;
+    margin: 0;
+}
+
+.subsectionLabel:first-child {
+    padding-top: 4px;
+}
+
+/* Prawa strona nagłówka: drag handle + chevron */
+.sectionHeaderActions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+}
+
+.dragHandle {
+    width: 16px;
+    height: 16px;
+    cursor: grab;
+    -webkit-mask-image: url('/assets/outlined-icons/new-icons/dots-six-vertical.svg');
+    mask-image: url('/assets/outlined-icons/new-icons/dots-six-vertical.svg');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    background-color: var(--dash-text-dim);
+    transition: background-color 0.15s;
+}
+
+.sectionHeader:hover .dragHandle {
+    background-color: var(--dash-text);
+}
+
+.chevronBtn {
+    background: none;
+    border: none;
+    padding: 2px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
+    transition: background-color 0.15s;
+}
+
+.chevronBtn:hover {
+    background-color: var(--dash-hover-bg);
+}
+
+.chevronIcon {
+    width: 14px;
+    height: 14px;
+    -webkit-mask-image: url('/assets/outlined-icons/new-icons/caret-down-fill.svg');
+    mask-image: url('/assets/outlined-icons/new-icons/caret-down-fill.svg');
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    background-color: var(--dash-text-dim);
+    transition: transform 0.2s ease, background-color 0.15s;
+}
+
+.chevronBtn:hover .chevronIcon {
+    background-color: var(--dash-text);
+}
+
+.chevronIcon.rotated {
+    transform: rotate(-90deg);
+}
+
+/* Zawartość sekcji (zwijana) – grid row trick dla płynnej animacji */
+.sectionContent {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition: grid-template-rows 0.25s ease;
+}
+
+.sectionContent.hidden {
+    grid-template-rows: 0fr;
+}
+
+.sectionContentInner {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding-top: 8px;
+}
+
+.sectionContent.hidden .sectionContentInner {
+    padding-top: 0;
+}
