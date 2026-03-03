@@ -435,6 +435,107 @@
     }
 }
 
+/* ── Tabs ── */
+.tabs {
+    display: flex;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: #111;
+}
+
+.tab {
+    flex: 1;
+    background: none;
+    border: none;
+    color: #888;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-top: 2px solid transparent;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.tab:hover {
+    background: #151515;
+    color: #ccc;
+}
+
+.tab.active {
+    color: #A3D957;
+    border-top-color: #A3D957;
+    background: #151515;
+}
+
+/* ── Largest Files Content ── */
+.largestFilesList {
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 4px;
+    margin-top: 8px;
+    overflow: hidden;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.largestFileItem {
+    display: flex;
+    align-items: center;
+    padding: 10px 14px;
+    gap: 12px;
+    border-bottom: 1px solid #222;
+    transition: background 0.2s ease;
+    cursor: pointer;
+}
+
+.largestFileItem:last-child {
+    border-bottom: none;
+}
+
+.largestFileItem:hover {
+    background: #1a1a1a;
+}
+
+.largestFileInfo {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.largestFileName {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: #eee;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+}
+
+.largestFilePath {
+    font-size: 10.5px;
+    color: #666;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    direction: rtl;
+    text-align: left;
+    margin: 0;
+}
+
+.largestFileSize {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 11px;
+    color: #A3D957;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 /* ── Footer ── */
 .footer {
     display: flex;
