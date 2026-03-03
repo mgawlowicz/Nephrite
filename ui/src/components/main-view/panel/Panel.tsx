@@ -26,8 +26,6 @@ interface PanelProps {
 
 export default function Panel({ panelId }: PanelProps) {
   const panel = useAppStore((state) => (panelId === "left" ? state.leftPanel : state.rightPanel));
-  const theme = useAppStore((state) => state.theme);
-  const isDark = theme === "dark";
   const {
     clearSelection,
     setActivePanel,
@@ -155,7 +153,7 @@ export default function Panel({ panelId }: PanelProps) {
 
   return (
     <div
-      className={`${styles.panel} ${isDark ? styles.dark : ""}`}
+      className={styles.panel}
       onClick={() => setActivePanel(panelId)}
       onContextMenu={(e) => e.preventDefault()}
     >
@@ -186,7 +184,6 @@ export default function Panel({ panelId }: PanelProps) {
                     editingPath={editingPath}
                     isRoot={isRoot}
                     isEmpty={panel.entries.length === 0}
-                    theme={theme}
                     panelId={panelId}
                     onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
                     onOpen={openEntry}
@@ -200,7 +197,6 @@ export default function Panel({ panelId }: PanelProps) {
                     entries={sortedEntries}
                     selectedPaths={panel.selected}
                     editingPath={editingPath}
-                    theme={theme}
                     onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
                     onOpen={openEntry}
                     onContextMenu={handleContextMenu}

@@ -13,12 +13,11 @@ import FileTextIcon from "/assets/outlined-icons/new-icons/file-text-fill.svg?re
 
 interface EntryIconProps {
     entry: DirectoryEntry;
-    theme: string;
     variant?: "small" | "large";
     isScrolling?: boolean;
 }
 
-export const EntryIcon = React.memo(({ entry, theme, variant = "small", isScrolling = false }: EntryIconProps) => {
+export const EntryIcon = React.memo(({ entry, variant = "small", isScrolling = false }: EntryIconProps) => {
     const cachedThumbnail = useAppStore((state: AppState) => state.thumbnailCache[entry.path]);
     const setThumbnailCache = useAppStore((state: AppState) => state.setThumbnailCache);
     const [localThumbnail, setLocalThumbnail] = React.useState<string | null>(null);

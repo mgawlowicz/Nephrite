@@ -16,9 +16,8 @@ const Header: React.FC = () => {
   };
 
   return (
-
     <header
-      className={`${styles.header} ${theme === "dark" ? styles.dark : styles.light}`}
+      className={styles.header}
       data-tauri-drag-region
     >
       <div className={styles.headerLeft} data-tauri-drag-region>
@@ -47,7 +46,7 @@ const Header: React.FC = () => {
         <div className={styles.headerActions}>
           <button
             onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            className={`${styles.actionBtn} ${theme === "dark" ? styles.dark : styles.light}`}
+            className={styles.actionBtn}
             title="Toggle theme"
           >
             <img

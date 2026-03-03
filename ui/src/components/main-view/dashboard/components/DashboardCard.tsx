@@ -73,9 +73,6 @@ export default function DashboardCard({
     sizeStr,
     isScanning,
 }: DashboardCardProps) {
-    const theme = useAppStore((state) => state.theme);
-    const isDark = theme === "dark";
-
     const isDisabled = status === "coming-soon" || status === "disabled";
     const cardStyle: React.CSSProperties = isDisabled
         ? { opacity: 0.5, cursor: "not-allowed" }
@@ -127,7 +124,7 @@ export default function DashboardCard({
                 ) : (
                     <img
                         src={icon}
-                        className={`${styles.icon} ${!isDark ? styles.iconDark : ""}`}
+                        className={`${styles.icon} ${styles.autoInvert}`}
                         alt=""
                     />
                 )}

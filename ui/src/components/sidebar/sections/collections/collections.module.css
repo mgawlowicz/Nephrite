@@ -11,12 +11,9 @@
     margin-bottom: 8px;
 }
 
-.label.dark span {
-    color: #939393;
-}
-
 .label span {
     font-size: 20px;
+    color: var(--sidebar-title);
 }
 
 .label img {
@@ -71,10 +68,6 @@
     font-size: 16px;
     color: #939393;
     /* #000 */
-}
-
-.sidebarSectionItemLabel.dark {
-    color: #939393;
 }
 
 .sidebarAddItemContainer {

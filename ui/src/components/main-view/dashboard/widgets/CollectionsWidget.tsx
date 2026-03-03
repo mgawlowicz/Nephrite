@@ -10,8 +10,8 @@ import cardStyles from "../components/DashboardCard.module.css";
 import { AddCollectionsModal } from "../../../sidebar/sections/collections/AddCollectionsModal";
 
 function formatBytes(bytes: bigint): string {
-    if (bytes === 0n) return "0 B";
-    const k = 1024n;
+    if (bytes === BigInt(0)) return "0 B";
+    const k = BigInt(1024);
     const sizes = ["B", "KB", "MB", "GB", "TB", "PB"];
     let i = 0;
     let b = bytes;
@@ -28,8 +28,6 @@ function formatBytes(bytes: bigint): string {
 
 export default function CollectionsWidget() {
     const collections = useAppStore((state) => state.collections);
-    const theme = useAppStore((state) => state.theme);
-    const isDark = theme === "dark";
 
     const [modalOpen, setModalOpen] = useState(false);
 
@@ -113,7 +111,7 @@ export default function CollectionsWidget() {
                 <div className={styles.cardsGrid}>
                     {collections.map((c) => {
                         const iconSrc = c.icon || "/assets/outlined-icons/new-icons/folder-simple-fill.svg";
-                        const iconColor = c.color || (isDark ? "#d2d2d2" : "#121212");
+                        const iconColor = c.color || "var(--dash-text)";
 
                         const stats = scannedData[c.id];
                         const isScanning = scanningIds.has(c.id);
@@ -149,7 +147,7 @@ export default function CollectionsWidget() {
                         <div className={cardStyles.addCard} onClick={() => setModalOpen(true)}>
                             <img
                                 src="/assets/outlined-icons/new-icons/plus.svg"
-                                className={!isDark ? cardStyles.iconDark : ""}
+                                className={cardStyles.autoInvert}
                                 alt="Add"
                             />
                             <span>Add item</span>

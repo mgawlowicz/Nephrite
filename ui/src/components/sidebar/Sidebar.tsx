@@ -10,10 +10,7 @@ import {
 import { useSidebarWidth } from "../../hooks/useSidebarWidth";
 
 export default function Sidebar() {
-  const theme = useAppStore((state) => state.theme);
   const isPinned = useAppStore((state) => state.isSidebarPinned);
-
-  const themeClass = theme === "dark" ? styles.dark : styles.light;
 
   // Lokalna widoczność tylko dla auto-hide
   const [isVisible, setIsVisible] = useState(true);
@@ -57,7 +54,6 @@ export default function Sidebar() {
       <div
         className={`
           ${styles.sidebar}
-          ${themeClass}
           ${!isPinned ? styles.autoHideMode : ""}
           ${!isPinned ? (isVisible ? styles.visible : styles.hidden) : ""}
         `}
@@ -73,14 +69,12 @@ export default function Sidebar() {
         </div>
 
         {/* <SidebarFooter
-            theme={theme}
             mainActions={sidebarFooterActionsMain}
             secondaryAction={sidebarFooterActionSecondary}
-          /> */}
+        /> */}
 
         <div
-          className={`${styles.sidebarResizer} ${isResizing ? styles.sidebarResizerActive : ""
-            }`}
+          className={`${styles.sidebarResizer} ${isResizing ? styles.sidebarResizerActive : ""}`}
           onMouseDown={onResizeStart}
           onDoubleClick={onResizerDoubleClick}
         />

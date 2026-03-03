@@ -11,7 +11,6 @@ interface FileEntryProps {
     isSelected: boolean;
     isEditing: boolean;
     displayMode: "list" | "grid";
-    theme: string;
     isScrolling?: boolean;
     onSelect: (e: React.MouseEvent) => void;
     onOpen: (e: React.MouseEvent) => void;
@@ -25,7 +24,6 @@ export const FileEntry = React.memo(({
     isSelected,
     isEditing,
     displayMode,
-    theme,
     isScrolling,
     onSelect,
     onOpen,
@@ -74,7 +72,7 @@ export const FileEntry = React.memo(({
             {displayMode === "list" ? (
                 <>
                     <div className={listStyles.fileName}>
-                        <EntryIcon entry={entry} theme={theme} isScrolling={isScrolling} />
+                        <EntryIcon entry={entry} isScrolling={isScrolling} />
                         {isEditing ? (
                             <input
                                 autoFocus
@@ -95,7 +93,7 @@ export const FileEntry = React.memo(({
             ) : (
                 <>
                     <div className={gridStyles.gridItemIcon}>
-                        <EntryIcon entry={entry} theme={theme} variant="large" isScrolling={isScrolling} />
+                        <EntryIcon entry={entry} variant="large" isScrolling={isScrolling} />
                     </div>
                     {isEditing ? (
                         <input

@@ -18,9 +18,6 @@ interface DirectoryEntry {
 }
 
 export const Collections: React.FC = () => {
-    const theme = useAppStore((state) => state.theme);
-    const isDark = theme === "dark";
-
     const { leftPanel, rightPanel, activePanel, addTab } = useAppStore();
 
     // ⭐ NEW: trwałe kolekcje z backendu zamiast lokalnego useState
@@ -188,7 +185,7 @@ export const Collections: React.FC = () => {
 
     return (
         <div className={styles.sidebarSection}>
-            <div className={`${styles.label} ${isDark ? styles.dark : ""}`}>
+            <div className={styles.label}>
                 <img
                     src="/assets/outlined-icons/new-icons/circle-fill-purple.svg"
                 />
@@ -317,12 +314,12 @@ export const Collections: React.FC = () => {
             {contextMenu && (
                 <div
                     ref={contextMenuRef}
-                    style={{ position: "fixed", top: contextMenu.y, left: contextMenu.x, zIndex: 1000, background: isDark ? "#2a2a2a" : "#fff", border: "1px solid #444", borderRadius: "6px", padding: "4px", boxShadow: "0 4px 6px rgba(0,0,0,0.3)", width: "160px" }}
+                    style={{ position: "fixed", top: contextMenu.y, left: contextMenu.x, zIndex: 1000, background: "var(--panel-bg)", border: "1px solid var(--panel-border)", borderRadius: "6px", padding: "4px", boxShadow: "0 4px 6px rgba(0,0,0,0.3)", width: "160px" }}
                     onClick={(e) => e.stopPropagation()}
                 >
                     <div
-                        style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: isDark ? "#eee" : "#111", borderRadius: "4px" }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = isDark ? "#444" : "#f0f0f0"}
+                        style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: "var(--panel-text)", borderRadius: "4px" }}
+                        onMouseEnter={(e) => e.currentTarget.style.background = "var(--panel-bg-hover)"}
                         onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                         onClick={() => {
                             const c = collections.find(x => x.id === contextMenu.collectionId);
@@ -343,7 +340,7 @@ export const Collections: React.FC = () => {
                     </div>
                     <div
                         style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: "#f44336", borderRadius: "4px" }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = isDark ? "#444" : "#f0f0f0"}
+                        onMouseEnter={(e) => e.currentTarget.style.background = "var(--panel-bg-hover)"}
                         onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
                         onClick={() => {
                             removeFromCollections(contextMenu.collectionId);

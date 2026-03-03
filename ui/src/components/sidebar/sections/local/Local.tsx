@@ -22,8 +22,6 @@ interface DirectoryEntry {
 
 export const Local: React.FC = () => {
     const [remoteModalOpen, setRemoteModalOpen] = useState(false);
-    const theme = useAppStore((state) => state.theme);
-    const isDark = theme === "dark";
 
     const disks = useAppStore((state) => state.disks);
     const connections = useAppStore((state) => state.connections);
@@ -168,7 +166,7 @@ export const Local: React.FC = () => {
 
     return (
         <div className={styles.sidebarSection}>
-            <div className={`${styles.label} ${isDark ? styles.dark : ""}`}>
+            <div className={styles.label}>
                 <img
                     src="/assets/outlined-icons/new-icons/circle-fill-orange.svg"
                 />

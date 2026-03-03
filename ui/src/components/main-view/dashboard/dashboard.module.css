@@ -8,26 +8,9 @@
     font-family: var(--font-family, 'Inter', sans-serif);
     padding: 16px;
     box-sizing: border-box;
-    /* Domyślne zmienne z motywu Light */
-    --dash-bg: #ffffff;
-    --dash-text: #121212;
-    --dash-text-dim: #707070;
-    --dash-widget-bg: #f9f9f9;
-    --dash-border: #cecece;
-    --dash-hover-bg: #E4E4E4;
-    --dash-accent: #A3D957;
 
     background-color: var(--dash-bg);
     color: var(--dash-text);
-}
-
-.dashboardContainer.dark {
-    --dash-bg: #1c1c1c;
-    --dash-text: #d2d2d2;
-    --dash-text-dim: #939393;
-    --dash-widget-bg: #222222;
-    --dash-border: #2E2E2E;
-    --dash-hover-bg: #2e2e2e;
 }
 
 /* Custom scrollbars */

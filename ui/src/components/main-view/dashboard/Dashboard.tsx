@@ -11,12 +11,11 @@ import { DriveDetailsModal } from "./modals/DriveDetailsModal";
 import { FtpDetailsModal } from "./modals/FtpDetailsModal";
 
 export default function Dashboard() {
-    const theme = useAppStore((state) => state.theme);
     const { type: modalType, data: modalData } = useAppStore((state) => state.dashboardModal);
     const setDashboardModal = useAppStore((state) => state.setDashboardModal);
 
     return (
-        <div className={`${styles.dashboardContainer} ${theme === "dark" ? styles.dark : styles.light}`}>
+        <div className={styles.dashboardContainer}>
             <div className={styles.content}>
                 <CollectionsWidget />
                 <DrivesWidget />
