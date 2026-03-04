@@ -128,6 +128,12 @@ export interface CollectionSlice {
     removeFromCollections: (id: string) => Promise<void>;
 }
 
+export interface RecentSlice {
+    recentItems: DirectoryEntry[];
+    loadRecentItems: () => Promise<void>;
+    logRecentActivity: (path: string, is_dir: boolean) => Promise<void>;
+}
+
 export interface TabSlice {
     addTab: (panelId: "left" | "right", path?: string) => void;
     closeTab: (panelId: "left" | "right", index: number) => void;
@@ -152,4 +158,4 @@ export interface DashboardSlice {
     setDashboardModal: (type: "drive" | "ftp" | null, data?: any) => void;
 }
 
-export interface AppState extends UISlice, SelectionSlice, PanelSlice, NavigationSlice, CollectionSlice, TabSlice, NotificationSlice, ConnectionSlice, DashboardSlice { }
+export interface AppState extends UISlice, SelectionSlice, PanelSlice, NavigationSlice, CollectionSlice, TabSlice, NotificationSlice, ConnectionSlice, DashboardSlice, RecentSlice { }

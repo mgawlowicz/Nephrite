@@ -230,6 +230,11 @@ impl VfsProvider for LocalProvider {
         }).await.map_err(|e| e.to_string())?
     }
 
+    async fn get_entry(&self, path: &str) -> Result<DirectoryEntry, String> {
+        let p = PathBuf::from(path);
+        DirectoryEntry::from_path(&p)
+    }
+
     async fn download_file(&self, path: &str) -> Result<Vec<u8>, String> {
         let clean_path = path.replace("local://", "");
         tokio::fs::read(&clean_path).await.map_err(|e| e.to_string())

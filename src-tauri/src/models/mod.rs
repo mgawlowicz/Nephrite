@@ -38,9 +38,15 @@ pub struct DirectoryEntry {
 impl DirectoryEntry {
     pub fn from_path(path: &std::path::Path) -> Result<Self, String> {
         let metadata = fs::metadata(path).map_err(|e| e.to_string())?;
-        let file_name = path.file_name()
+        let mut file_name = path.file_name()
             .map(|n| n.to_string_lossy().to_string())
             .unwrap_or_default();
+        
+        // Root directories (e.g. "C:\") return None for file_name(), 
+        // so we use the path itself as a fallback.
+        if file_name.is_empty() {
+            file_name = path.to_string_lossy().to_string();
+        }
         
         let ext = path.extension()
             .map(|e| e.to_string_lossy().to_string())

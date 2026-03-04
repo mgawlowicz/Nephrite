@@ -9,6 +9,7 @@ use commands::fs::directory::{open_directory, set_panel_path, AppState, list_dir
 use commands::fs::file_ops::{create_folder, create_file, rename_file, delete_file, get_extended_metadata, calculate_folder_size, calculate_file_hash, get_parent_path};
 use commands::fs::clipboard::{set_clipboard, paste_clipboard};
 use commands::fs::storage::scan_drive_categories;
+use commands::fs::recent::{log_recent_activity, get_recent_activity};
 use commands::ui::thumbnails::{get_thumbnail};
 use commands::ui::system_shell::{reveal_in_explorer, open_file, open_with_dialog};
 use commands::collections::{load_collections, save_collections, add_collection, remove_collection, scan_collection};
@@ -54,10 +55,13 @@ fn main() {
             save_connection,
             remove_connection,
             test_ftp_connection,
-            scan_drive_categories
+            scan_drive_categories,
+            log_recent_activity,
+            get_recent_activity
         ])
         // Inicjalizacja globalnego stanu aplikacji
         .setup(|app| {
+            crate::core::recent::load_state();
             let app_handle = app.handle().clone();
             let window = app.get_webview_window("main").unwrap();
             window.open_devtools();

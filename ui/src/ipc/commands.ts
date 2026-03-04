@@ -4,10 +4,12 @@ import { useAppStore } from "../store/useAppStore";
 
 export async function setPanelPath(panelId: "left" | "right", path: string, sortKey: string, sortDir: string) {
   useAppStore.getState().setPanel(panelId, { loading: true });
+  useAppStore.getState().logRecentActivity?.(path, true);
   return invoke("set_panel_path", { panelId, path, sortKey, sortDir });
 }
 
 export async function openDirectory(panelId: "left" | "right", path: string, sortKey: string, sortDir: string) {
+  useAppStore.getState().logRecentActivity?.(path, true);
   return invoke("open_directory", { panelId, path, sortKey, sortDir });
 }
 
@@ -37,6 +39,7 @@ export const handleRevealInExplorer = async (path: string) => {
 
 
 export const handleOpenFileDefault = async (path: string) => {
+  useAppStore.getState().logRecentActivity?.(path, false);
   await invoke("open_file", { path });
 };
 
