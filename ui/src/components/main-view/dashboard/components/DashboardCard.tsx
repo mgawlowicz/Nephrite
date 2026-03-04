@@ -74,14 +74,10 @@ export default function DashboardCard({
     isScanning,
 }: DashboardCardProps) {
     const isDisabled = status === "coming-soon" || status === "disabled";
-    const cardStyle: React.CSSProperties = isDisabled
-        ? { opacity: 0.5, cursor: "not-allowed" }
-        : {};
 
     return (
         <div
-            className={styles.card}
-            style={cardStyle}
+            className={`${styles.card} ${isDisabled ? styles.disabled : ""}`}
             onClick={isDisabled ? undefined : onClick}
             onContextMenu={isDisabled ? undefined : onContextMenu}
             title={tooltip}

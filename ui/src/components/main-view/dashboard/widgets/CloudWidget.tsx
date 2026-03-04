@@ -3,9 +3,14 @@ import styles from "../dashboard.module.css";
 import SectionWrapper from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
 
-export default function CloudWidget() {
+interface WrapperProps {
+    id: string;
+    isDragOverlay?: boolean;
+}
+
+export default function CloudWidget(props: WrapperProps) {
     return (
-        <SectionWrapper color="#00bcd4" title="Cloud">
+        <SectionWrapper color="#00bcd4" title="Cloud" {...props}>
             <div className={styles.cardsGrid}>
                 <DashboardCard
                     title="Google Drive"

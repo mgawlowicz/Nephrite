@@ -6,7 +6,7 @@
     display: flex;
     flex-direction: column;
     font-family: var(--font-family, 'Inter', sans-serif);
-    padding: 16px;
+    /* padding: 16px; usunięte zgodnie z prośbą - przeniesione do sekcji */
     box-sizing: border-box;
 
     background-color: var(--dash-bg);
@@ -40,7 +40,9 @@
     margin: 0 auto;
     display: flex;
     flex-direction: column;
-    gap: 24px;
+    /* gap: 4px; */
+    /* padding: 16px 0; */
+    /* Górny i dolny margines dla całej listy */
     animation: fadeIn 0.3s ease-out;
 }
 

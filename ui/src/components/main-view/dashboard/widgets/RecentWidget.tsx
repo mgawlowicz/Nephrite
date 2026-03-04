@@ -5,7 +5,14 @@ import { useAppStore } from "../../../../store/useAppStore";
 import { setPanelPath, handleOpenFileDefault as openFile } from "../../../../ipc/commands";
 import { DirectoryEntry } from "../../../../store/types";
 
-export default function RecentWidget() {
+interface WrapperProps {
+    id: string;
+    onPointerDown?: (e: React.PointerEvent<HTMLDivElement>, id: string) => void;
+    isDraggedOver?: boolean;
+    isDragging?: boolean;
+}
+
+export default function RecentWidget(props: WrapperProps) {
     const { recentItems, loadRecentItems, logRecentActivity } = useAppStore();
     const { activePanel, setActivePanel, leftPanel, rightPanel } = useAppStore();
     const disks = useAppStore((state) => state.disks);
@@ -58,7 +65,7 @@ export default function RecentWidget() {
     ];
 
     return (
-        <SectionWrapper title="Recent Activity" flex={1}>
+        <SectionWrapper title="Recent Activity" flex={1} {...props}>
             <DashboardList items={displayItems} />
         </SectionWrapper>
     );

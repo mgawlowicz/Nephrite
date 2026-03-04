@@ -26,14 +26,19 @@ function formatBytes(bytes: bigint): string {
     return `${i === 0 ? exactNum : exactNum.toFixed(2)} ${sizes[i]}`;
 }
 
-export default function CollectionsWidget() {
+interface WrapperProps {
+    id: string;
+    isDragOverlay?: boolean;
+}
+
+export default function CollectionsWidget(props: WrapperProps) {
     const collections = useAppStore((state) => state.collections);
+    const scannedData = useAppStore((state) => state.collectionStats);
+    const scanningIds = useAppStore((state) => state.scanningCollectionIds);
+    const updateCollectionStats = useAppStore((state) => state.updateCollectionStats);
+    const setCollectionScanning = useAppStore((state) => state.setCollectionScanning);
 
     const [modalOpen, setModalOpen] = useState(false);
-
-    // States for scanning
-    const [scannedData, setScannedData] = useState<Record<string, CollectionScanPayload>>({});
-    const [scanningIds, setScanningIds] = useState<Set<string>>(new Set());
 
     const leftSortKey = useAppStore((state) => state.leftPanel.sortKey);
     const leftSortDir = useAppStore((state) => state.leftPanel.sortDir);
@@ -42,41 +47,26 @@ export default function CollectionsWidget() {
 
     // Initial trigger and collection listener
     useEffect(() => {
-        const idsToScan = collections.map(c => c.id);
-
         // Find which ids we haven't scanned (or are new)
-        const unScanned = collections.filter(c => !scannedData[c.id] && !scanningIds.has(c.id));
+        const unScanned = collections.filter(c => !scannedData[c.id] && !scanningIds.includes(c.id));
 
         if (unScanned.length > 0) {
-            setScanningIds(prev => {
-                const next = new Set(prev);
-                unScanned.forEach(c => next.add(c.id));
-                return next;
-            });
-
             unScanned.forEach(c => {
+                setCollectionScanning(c.id, true);
                 scanCollection(c.id, c.paths).catch(err => {
                     console.error("Failed to start scan for collection:", c.id, err);
+                    setCollectionScanning(c.id, false);
                 });
             });
         }
-    }, [collections]);
+    }, [collections, scannedData, scanningIds]);
 
     // Tauri Event Listener for completions
     useEffect(() => {
         const unlistenPromise = listen<CollectionScanPayload>("collection-scan-complete", (event) => {
             const payload = event.payload;
-
-            setScannedData(prev => ({
-                ...prev,
-                [payload.id]: payload
-            }));
-
-            setScanningIds(prev => {
-                const next = new Set(prev);
-                next.delete(payload.id);
-                return next;
-            });
+            updateCollectionStats(payload.id, payload);
+            setCollectionScanning(payload.id, false);
         });
 
         return () => {
@@ -107,14 +97,14 @@ export default function CollectionsWidget() {
 
     return (
         <>
-            <SectionWrapper color="#b86dff" title="Collections">
+            <SectionWrapper color="#b86dff" title="Collections" {...props}>
                 <div className={styles.cardsGrid}>
                     {collections.map((c) => {
                         const iconSrc = c.icon || "/assets/outlined-icons/new-icons/folder-simple-fill.svg";
                         const iconColor = c.color || "var(--dash-text)";
 
                         const stats = scannedData[c.id];
-                        const isScanning = scanningIds.has(c.id);
+                        const isScanning = scanningIds.includes(c.id);
 
                         // Parse String bytes coming from Rust u128 safe transfer
                         let sizeStr: string | undefined;
