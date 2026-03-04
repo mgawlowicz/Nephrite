@@ -46,10 +46,12 @@ export default function DrivesWidget(props: WrapperProps) {
     const leftSortDir = useAppStore((state) => state.leftPanel.sortDir);
     const rightSortKey = useAppStore((state) => state.rightPanel.sortKey);
     const rightSortDir = useAppStore((state) => state.rightPanel.sortDir);
+    const activePanel = useAppStore((state) => state.activePanel);
 
     const handleDriveClick = async (e: React.MouseEvent, mountPoint: string) => {
         try {
-            if (e.ctrlKey) {
+            const panelId = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
+            if (panelId === "right") {
                 await setPanelPath("right", mountPoint, rightSortKey, rightSortDir);
             } else {
                 await setPanelPath("left", mountPoint, leftSortKey, leftSortDir);

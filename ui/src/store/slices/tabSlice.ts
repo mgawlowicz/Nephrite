@@ -7,13 +7,34 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
         set((state) => {
             const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
             const panel = state[panelKey];
-            const newPath = path ?? panel.path;
+            const newPath = path ?? "";
 
-            // Jeśli mamy tylko jedną kartę i jest ona pusta, zastępujemy ją nową ścieżką
-            if (panel.tabs.length === 1 && panel.tabs[0].path === "") {
+            // 1. Jeśli panel jest całkiem pusty (zamknięty prawy panel) - dodajemy pierwszą kartę
+            if (panel.tabs.length === 0) {
+                const newTab: Tab = {
+                    id: Math.random().toString(),
+                    path: newPath,
+                    entries: [],
+                    selected: []
+                };
+                return {
+                    [panelKey]: {
+                        ...panel,
+                        tabs: [newTab],
+                        activeTabIndex: 0,
+                        path: newPath,
+                        entries: [],
+                        selected: []
+                    }
+                };
+            }
+
+            // 2. Jeśli mamy tylko JEDNĄ kartę, jest ona pusta (Home) ORAZ otwieramy konkretny folder
+            // To zamiast dodawać nową kartę, nawigujemy w tej aktualnej (jak w Chrome/Edge)
+            if (panel.tabs.length === 1 && panel.tabs[0].path === "" && path && path !== "") {
                 const updatedTab: Tab = {
                     ...panel.tabs[0],
-                    path: newPath,
+                    path: path,
                     entries: [],
                     selected: []
                 };
@@ -22,11 +43,14 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                         ...panel,
                         tabs: [updatedTab],
                         activeTabIndex: 0,
-                        path: newPath,
+                        path: path,
+                        entries: [],
+                        selected: []
                     }
                 };
             }
 
+            // 3. W każdym innym przypadku dodajemy NOWĄ kartę
             const newTab: Tab = {
                 id: Math.random().toString(),
                 path: newPath,
@@ -40,8 +64,8 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     tabs: newTabs,
                     activeTabIndex: newTabs.length - 1,
                     path: newTab.path,
-                    entries: newTab.entries,
-                    selected: newTab.selected
+                    entries: [],
+                    selected: []
                 }
             };
         }),
@@ -51,8 +75,8 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
             const panel = state[panelKey];
 
-            // Jeśli to ostatnia karta, "zamykamy" panel ustawiając ścieżkę na pustą
-            if (panel.tabs.length <= 1) {
+            // Jeśli to ostatnia karta w LEWYM panelu - zostawiamy jedną pustą kartę (zawsze musi być jeden panel)
+            if (panel.tabs.length <= 1 && panelId === "left") {
                 return {
                     [panelKey]: {
                         ...panel,
@@ -60,6 +84,20 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                         entries: [],
                         selected: [],
                         tabs: [{ id: Math.random().toString(), path: "", entries: [], selected: [] }],
+                        activeTabIndex: 0
+                    }
+                };
+            }
+
+            // Jeśli to ostatnia karta w PRAWYM panelu - czyścimy go do zera (spowoduje to zamknięcie w MainView)
+            if (panel.tabs.length <= 1 && panelId === "right") {
+                return {
+                    [panelKey]: {
+                        ...panel,
+                        path: "",
+                        entries: [],
+                        selected: [],
+                        tabs: [],
                         activeTabIndex: 0
                     }
                 };

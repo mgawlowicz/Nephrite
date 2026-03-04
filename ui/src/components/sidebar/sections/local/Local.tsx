@@ -52,6 +52,11 @@ export const Local: React.FC = () => {
             return;
         }
 
+        // If panel has no tabs (e.g. right panel is closed), create one first
+        if (panel.tabs.length === 0) {
+            addTab(panelId, path);
+        }
+
         await setPanelPath(panelId, path, panel.sortKey, panel.sortDir);
     };
 
