@@ -78,6 +78,10 @@ impl VfsRouter {
         self.get_provider(path)?.get_metadata(path).await
     }
 
+    pub async fn get_entry(&self, path: &str) -> Result<DirectoryEntry, String> {
+        self.get_provider(path)?.get_entry(path).await
+    }
+
     pub async fn calculate_folder_size(&self, path: &str) -> Result<FolderSizeResult, String> {
         self.get_provider(path)?.calculate_folder_size(path).await
     }

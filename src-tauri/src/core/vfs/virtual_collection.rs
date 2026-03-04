@@ -78,7 +78,7 @@ impl VfsProvider for VirtualCollectionProvider {
 
     async fn get_metadata(&self, _path: &str) -> Result<ExtendedMetadata, String> {
         // Zwracamy puste dla głównego widoku
-        Ok(ExtendedMetadata { created: None, accessed: None, is_readonly: true })
+            Ok(ExtendedMetadata { created: None, accessed: None, is_readonly: true })
     }
 
     async fn calculate_folder_size(&self, _path: &str) -> Result<FolderSizeResult, String> {
@@ -87,6 +87,31 @@ impl VfsProvider for VirtualCollectionProvider {
 
     async fn calculate_file_hash(&self, _path: &str, _algo: &str) -> Result<String, String> {
         Err("Cannot calculate hash of a virtual collection.".to_string())
+    }
+
+    async fn get_entry(&self, path: &str) -> Result<DirectoryEntry, String> {
+        let id_opt = self.extract_id(path);
+        if let Some(target_id) = id_opt {
+            let collections = read_collections_from_disk(&self.app)?;
+            let col = collections.iter().find(|c| &c.id == &target_id)
+                .ok_or_else(|| format!("Collection not found: {}", target_id))?;
+            
+            return Ok(DirectoryEntry {
+                name: col.label.clone(),
+                name_no_ext: col.label.clone(),
+                ext: "collection".to_string(),
+                path: path.to_string(),
+                is_dir: true,
+                size: 0,
+                formatted_size: "".to_string(),
+                modified: 0,
+                formatted_date: "".to_string(),
+                is_system: false,
+                restricted: false,
+                has_subdirs: true,
+            });
+        }
+        Err("Invalid virtual collection path".to_string())
     }
 
     async fn download_file(&self, _path: &str) -> Result<Vec<u8>, String> {

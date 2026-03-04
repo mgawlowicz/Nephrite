@@ -10,6 +10,8 @@ import FolderFillIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.
 import FolderLockFillIcon from "/assets/outlined-icons/new-icons/folder-lock-fill.svg?react";
 import FileFillIcon from "/assets/outlined-icons/new-icons/file-fill.svg?react";
 import FileTextIcon from "/assets/outlined-icons/new-icons/file-text-fill.svg?react";
+import HardDriveFillIcon from "/assets/outlined-icons/new-icons/hard-drive-fill.svg?react";
+import CloudFillIcon from "/assets/outlined-icons/new-icons/cloud-fill.svg?react";
 
 interface EntryIconProps {
     entry: DirectoryEntry;
@@ -56,6 +58,31 @@ export const EntryIcon = React.memo(({ entry, variant = "small", isScrolling = f
 
     if (entry.is_dir) {
         const iconClass = variant === "large" ? gridStyles.gridFolderIcon : listStyles.folderIcon;
+        const pathLower = entry.path.toLowerCase();
+
+        // 1. Highest Priority: Disks / Network Roots
+        const isDiskRoot = pathLower.endsWith(":\\") ||
+            pathLower.endsWith(":/") ||
+            pathLower === "/" ||
+            (pathLower.startsWith("local://") && !pathLower.includes("/", 10)) ||
+            (pathLower.length === 2 && pathLower.endsWith(":")) ||
+            (pathLower.length === 3 && pathLower.endsWith(":\\")) ||
+            (pathLower.length === 3 && pathLower.endsWith(":/"));
+
+        if (isDiskRoot) {
+            return <HardDriveFillIcon className={iconClass} style={{ fill: "var(--dash-text-dim)" }} />;
+        }
+
+        if (entry.ext === "collection") {
+            // For virtual collections, use a purple-ish theme or a specific icon
+            return <FolderFillIcon className={iconClass} style={{ fill: "#b86dff" }} />;
+        }
+
+        if (entry.path.includes("://") && !entry.path.startsWith("local://")) {
+            return <CloudFillIcon className={iconClass} style={{ fill: "#61afef" }} />;
+        }
+
+        // 2. Secondary: System / Restricted
         // Zgodnie z wytycznymi: Czerwony folder z kłódką dla systemowych
         if (entry.is_system) {
             return <FolderLockFillIcon style={{ fill: "#BE4545" }} className={iconClass} />;
@@ -64,6 +91,8 @@ export const EntryIcon = React.memo(({ entry, variant = "small", isScrolling = f
         if (entry.restricted) {
             return <FolderFillIcon style={{ fill: "#cd6a2c" }} className={iconClass} />;
         }
+
+        // 3. Default
         return <FolderFillIcon className={iconClass} />;
     }
 

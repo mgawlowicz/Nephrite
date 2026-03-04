@@ -10,6 +10,7 @@ import { createTabSlice } from "./slices/tabSlice";
 import { createNotificationSlice } from "./slices/notificationSlice";
 import { createConnectionSlice } from "./slices/connectionSlice";
 import { createDashboardSlice } from "./slices/dashboardSlice";
+import { createRecentSlice } from "./slices/recentSlice";
 
 // Re-exporting types for backward compatibility with other files
 export type {
@@ -32,4 +33,5 @@ export const useAppStore = create<AppState>()((set, get, api) => ({
   ...createNotificationSlice(set, get, api),
   ...createConnectionSlice(set, get, api),
   ...createDashboardSlice(set, get, api),
+  ...createRecentSlice(set, get, api),
 }));

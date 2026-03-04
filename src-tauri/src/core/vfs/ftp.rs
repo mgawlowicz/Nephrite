@@ -267,6 +267,73 @@ impl VfsProvider for FtpProvider {
         Ok(ExtendedMetadata { created: None, accessed: None, is_readonly: false })
     }
 
+    async fn get_entry(&self, path: &str) -> Result<DirectoryEntry, String> {
+        let (conn_id, remote_path) = FtpPool::parse_path(path);
+        
+        // If it's a root of connection (e.g. ftp://id/)
+        if remote_path == "/" || remote_path.is_empty() {
+            let mut name = conn_id.clone();
+            
+            // Try to get the friendly label from ConnectionManager
+            use crate::core::net::connections::ConnectionManager;
+            if let Ok(conns) = ConnectionManager::load_connections() {
+                if let Some(c) = conns.into_iter().find(|c| c.id == conn_id) {
+                    name = c.label.clone();
+                }
+            }
+            
+            return Ok(DirectoryEntry {
+                name,
+                name_no_ext: conn_id.clone(),
+                ext: "ftp".to_string(),
+                path: path.to_string(),
+                is_dir: true,
+                size: 0,
+                formatted_size: "".to_string(),
+                modified: 0,
+                formatted_date: "".to_string(),
+                is_system: false,
+                restricted: false,
+                has_subdirs: true,
+            });
+        }
+
+        // Try to find in parent's cached listing
+        let parent_path = if let Some(idx) = path.rfind('/') {
+            if idx == (path.find("://").unwrap_or(0) + 2) {
+                // It's a top-level file/folder in root
+                &path[..(idx+1)]
+            } else {
+                &path[..idx]
+            }
+        } else {
+            path
+        };
+        
+        if let Some(entries) = self.pool.get_cached_listing(parent_path).await {
+            if let Some(entry) = entries.iter().find(|e| e.path == path) {
+                return Ok(entry.clone());
+            }
+        }
+        
+        // Fallback: simplified entry if not cached (to keep Recent Activity fast)
+        let name = path.split('/').last().unwrap_or("unknown").to_string();
+        Ok(DirectoryEntry {
+            name: name.clone(),
+            name_no_ext: name.clone(),
+            ext: "".to_string(),
+            path: path.to_string(),
+            is_dir: true, // assume dir if unknown for now
+            size: 0,
+            formatted_size: "".to_string(),
+            modified: 0,
+            formatted_date: "".to_string(),
+            is_system: false,
+            restricted: false,
+            has_subdirs: true,
+        })
+    }
+
     async fn calculate_folder_size(&self, _path: &str) -> Result<FolderSizeResult, String> {
         Err("Not implemented for FTP".to_string())
     }

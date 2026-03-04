@@ -31,6 +31,9 @@ pub trait VfsProvider: Send + Sync {
     /// Calculate a hash (e.g., "md5", "sha256") for a file.
     async fn calculate_file_hash(&self, path: &str, algo: &str) -> Result<String, String>;
 
+    /// Get a single DirectoryEntry for the given path.
+    async fn get_entry(&self, path: &str) -> Result<DirectoryEntry, String>;
+
     /// Download a file and return its contents as a buffer.
     async fn download_file(&self, path: &str) -> Result<Vec<u8>, String>;
 
