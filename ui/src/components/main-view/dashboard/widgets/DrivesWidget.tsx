@@ -26,7 +26,12 @@ interface DriveItem {
 
 const FTP_ICON_FILTER = "invert(63%) sepia(87%) saturate(2227%) hue-rotate(301deg) brightness(97%) contrast(92%)";
 
-export default function DrivesWidget() {
+interface WrapperProps {
+    id: string;
+    isDragOverlay?: boolean;
+}
+
+export default function DrivesWidget(props: WrapperProps) {
     const disks = useAppStore((state) => state.disks);
     const connections = useAppStore((state) => state.connections);
     const setDashboardModal = useAppStore((state) => state.setDashboardModal);
@@ -102,7 +107,7 @@ export default function DrivesWidget() {
 
     return (
         <>
-            <SectionWrapper color="#ff7445" title="Local">
+            <SectionWrapper color="#ff7445" title="Local" {...props}>
                 {fixedDisks.length > 0 && (
                     <>
                         <p className={sectionStyles.subsectionLabel}>Fixed</p>

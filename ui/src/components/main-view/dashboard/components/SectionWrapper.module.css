@@ -3,6 +3,24 @@
     display: flex;
     flex-direction: column;
     gap: 0;
+    transition: transform 0.2s;
+    border: 1px solid transparent;
+    /* do zapobiegania skokom układu */
+    border-radius: 8px;
+    /* dopasowanie do Dashy Widgets */
+    padding: 16px 16px;
+    /* Przeniesione z kontenera głównego + dodany góra/dół */
+}
+
+.dragOverlay {
+    z-index: 9999;
+    background-color: var(--dash-bg);
+    /* Przywrócone tło dla ducha */
+    opacity: 1 !important;
+}
+
+.dragOverlay .dragHandle {
+    cursor: grabbing !important;
 }
 
 /* ───── Section Header ───── */
@@ -72,7 +90,7 @@
     transition: background-color 0.15s;
 }
 
-.sectionHeader:hover .dragHandle {
+.dragHandle:hover {
     background-color: var(--dash-text);
 }
 
@@ -124,6 +142,9 @@
 
 .sectionContent.hidden {
     grid-template-rows: 0fr;
+    visibility: hidden;
+    overflow: hidden;
+    display: none;
 }
 
 .sectionContentInner {

@@ -3,9 +3,14 @@ import styles from "../dashboard.module.css";
 import SectionWrapper from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
 
-export default function DevicesWidget() {
+interface WrapperProps {
+    id: string;
+    isDragOverlay?: boolean;
+}
+
+export default function DevicesWidget(props: WrapperProps) {
     return (
-        <SectionWrapper color="#2196f3" title="Devices">
+        <SectionWrapper color="#2196f3" title="Devices" {...props}>
             <div className={styles.cardsGrid}>
                 <DashboardCard
                     title="Home PC"

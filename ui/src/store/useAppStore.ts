@@ -1,5 +1,6 @@
 
 import { create } from "zustand";
+import { persist } from "zustand/middleware";
 import { AppState } from "./types";
 import { createUISlice } from "./slices/uiSlice";
 import { createSelectionSlice } from "./slices/selectionSlice";
@@ -23,15 +24,28 @@ export type {
   Toast
 } from "./types";
 
-export const useAppStore = create<AppState>()((set, get, api) => ({
-  ...createUISlice(set, get, api),
-  ...createSelectionSlice(set, get, api),
-  ...createPanelSlice(set, get, api),
-  ...createNavigationSlice(set, get, api),
-  ...createCollectionSlice(set, get, api),
-  ...createTabSlice(set, get, api),
-  ...createNotificationSlice(set, get, api),
-  ...createConnectionSlice(set, get, api),
-  ...createDashboardSlice(set, get, api),
-  ...createRecentSlice(set, get, api),
-}));
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get, api) => ({
+      ...createUISlice(set, get, api),
+      ...createSelectionSlice(set, get, api),
+      ...createPanelSlice(set, get, api),
+      ...createNavigationSlice(set, get, api),
+      ...createCollectionSlice(set, get, api),
+      ...createTabSlice(set, get, api),
+      ...createNotificationSlice(set, get, api),
+      ...createConnectionSlice(set, get, api),
+      ...createDashboardSlice(set, get, api),
+      ...createRecentSlice(set, get, api),
+    }),
+    {
+      name: "flux-commander-storage",
+      partialize: (state) => ({
+        theme: state.theme,
+        isSidebarPinned: state.isSidebarPinned,
+        widgetOrder: state.widgetOrder,
+        collapsedWidgets: state.collapsedWidgets,
+      }),
+    }
+  )
+);

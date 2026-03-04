@@ -3,9 +3,16 @@ import styles from "../dashboard.module.css";
 import SectionWrapper from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
 
-export default function SmartCollectionsWidget() {
+interface WrapperProps {
+    id: string;
+    onPointerDown?: (e: React.PointerEvent<HTMLDivElement>, id: string) => void;
+    isDraggedOver?: boolean;
+    isDragging?: boolean;
+}
+
+export default function SmartCollectionsWidget(props: WrapperProps) {
     return (
-        <SectionWrapper title="Smart Collections">
+        <SectionWrapper title="Smart Collections" {...props}>
             <div className={styles.cardsGrid}>
                 <DashboardCard
                     title="Large Videos"

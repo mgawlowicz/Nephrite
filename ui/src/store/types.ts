@@ -155,7 +155,15 @@ export interface DashboardSlice {
         type: "drive" | "ftp" | null;
         data: any;
     };
+    widgetOrder: string[];
+    collapsedWidgets: Record<string, boolean>;
+    collectionStats: Record<string, any>; // Using any for scan payload to simplify
+    scanningCollectionIds: string[];
     setDashboardModal: (type: "drive" | "ftp" | null, data?: any) => void;
+    setWidgetOrder: (newOrder: string[]) => void;
+    toggleWidgetCollapsed: (id: string) => void;
+    updateCollectionStats: (id: string, stats: any) => void;
+    setCollectionScanning: (id: string, isScanning: boolean) => void;
 }
 
 export interface AppState extends UISlice, SelectionSlice, PanelSlice, NavigationSlice, CollectionSlice, TabSlice, NotificationSlice, ConnectionSlice, DashboardSlice, RecentSlice { }
