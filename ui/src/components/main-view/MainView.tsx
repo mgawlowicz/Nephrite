@@ -8,7 +8,7 @@ export default function MainView() {
   return (
     <div className={styles.mainView}>
       <Panel panelId="left" />
-      {rightPanel.path && (
+      {rightPanel.tabs.length > 0 && (
         <Panel panelId="right" />
       )}
     </div>

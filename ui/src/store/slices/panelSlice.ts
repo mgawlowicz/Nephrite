@@ -21,7 +21,7 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
         viewMode: "list",
         sortKey: "type",
         sortDir: "asc",
-        tabs: [{ id: "init-right", path: "", entries: [], selected: [] }],
+        tabs: [],
         activeTabIndex: 0,
         loading: false
     },
@@ -44,10 +44,16 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             const newTabs = [...panel.tabs];
             const activeIdx = panel.activeTabIndex;
 
-            newTabs[activeIdx] = {
-                ...newTabs[activeIdx],
-                ...data,
-            };
+            // Only update the active tab if it exists
+            if (newTabs[activeIdx]) {
+                newTabs[activeIdx] = {
+                    ...newTabs[activeIdx],
+                    // Only spread tab-relevant properties from data
+                    ...(data.path !== undefined && { path: data.path }),
+                    ...(data.entries !== undefined && { entries: data.entries }),
+                    ...(data.selected !== undefined && { selected: data.selected }),
+                };
+            }
 
             return {
                 [panelKey]: {

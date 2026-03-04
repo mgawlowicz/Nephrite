@@ -11,7 +11,7 @@ export interface DashboardListItemProps {
     entry?: DirectoryEntry;
     subtitle?: string;
     status?: "active" | "coming-soon";
-    onClick?: () => void;
+    onClick?: (e: React.MouseEvent) => void;
 }
 
 export default function DashboardList({ items }: { items: DashboardListItemProps[] }) {
@@ -33,7 +33,7 @@ export default function DashboardList({ items }: { items: DashboardListItemProps
                         key={i}
                         className={styles.listItem}
                         style={isComingSoon ? { opacity: 0.5, cursor: "not-allowed" } : {}}
-                        onClick={isComingSoon ? undefined : item.onClick}
+                        onClick={isComingSoon ? undefined : (e) => item.onClick?.(e)}
                     >
                         <div className={styles.iconWrapper}>
                             {item.entry ? (

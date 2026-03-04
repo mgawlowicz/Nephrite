@@ -7,6 +7,8 @@
 
 .mainView>div {
   flex: 1;
+  min-width: 0;
+  /* Zapobiega wypychaniu panelu przez zawartość flex (np. TabBar) */
   /* Każdy panel zajmuje 50% MainView */
   /* border-left: 1px solid #cecece; */
   display: flex;

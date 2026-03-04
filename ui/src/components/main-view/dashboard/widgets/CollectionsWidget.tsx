@@ -44,6 +44,7 @@ export default function CollectionsWidget(props: WrapperProps) {
     const leftSortDir = useAppStore((state) => state.leftPanel.sortDir);
     const rightSortKey = useAppStore((state) => state.rightPanel.sortKey);
     const rightSortDir = useAppStore((state) => state.rightPanel.sortDir);
+    const activePanel = useAppStore((state) => state.activePanel);
 
     // Initial trigger and collection listener
     useEffect(() => {
@@ -85,7 +86,8 @@ export default function CollectionsWidget(props: WrapperProps) {
                 ? collection.paths[0]
                 : `vfs://collection/${collection.id}`;
 
-            if (e.ctrlKey) {
+            const panelId = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
+            if (panelId === "right") {
                 await setPanelPath("right", targetPath, rightSortKey, rightSortDir);
             } else {
                 await setPanelPath("left", targetPath, leftSortKey, leftSortDir);

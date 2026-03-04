@@ -21,11 +21,12 @@ export default function RecentWidget(props: WrapperProps) {
         loadRecentItems();
     }, [loadRecentItems]);
 
-    const handleItemClick = async (item: DirectoryEntry) => {
+    const handleItemClick = async (e: React.MouseEvent, item: DirectoryEntry) => {
         if (item.is_dir) {
-            setActivePanel(activePanel);
-            const panel = activePanel === "left" ? leftPanel : rightPanel;
-            await setPanelPath(activePanel, item.path, panel.sortKey, panel.sortDir);
+            const panelId = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
+            setActivePanel(panelId);
+            const panel = panelId === "left" ? leftPanel : rightPanel;
+            await setPanelPath(panelId, item.path, panel.sortKey, panel.sortDir);
         } else {
             await openFile(item.path);
         }
@@ -52,7 +53,7 @@ export default function RecentWidget(props: WrapperProps) {
             path: item.path,
             entry: item,
             subtitle: item.formatted_date || "Frequent",
-            onClick: () => handleItemClick(item)
+            onClick: (e: React.MouseEvent) => handleItemClick(e, item)
         };
     });
 
