@@ -1,16 +1,48 @@
 .tabBar {
-    display: flex;
-    align-items: stretch;
     height: 36px;
     border-bottom: 1px solid var(--panel-border);
-    overflow-x: auto;
-    scrollbar-width: none;
-    /* Hide scrollbar for clean look */
     background: var(--panel-dark-bg);
+    min-width: 0;
+    position: relative;
+    width: 100%;
 }
 
-.tabBar::-webkit-scrollbar {
+.scrollArea {
+    display: flex;
+    align-items: stretch;
+    height: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    width: 100%;
+}
+
+.scrollArea::-webkit-scrollbar {
     display: none;
+}
+
+.stickyContainer {
+    position: sticky;
+    right: 0;
+    display: flex;
+    align-items: center;
+    background: var(--panel-dark-bg);
+    z-index: 100;
+    flex-shrink: 0;
+    border-left: 1px solid var(--panel-border);
+    padding-left: 1px;
+    /* Tiny spacing */
+}
+
+/* Optional: add a subtle shadow when stuck to indicate overlap */
+.stickyContainer::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    top: 0;
+    bottom: 0;
+    width: 10px;
+    background: linear-gradient(to right, transparent, rgba(0, 0, 0, 0.1));
+    pointer-events: none;
 }
 
 .tab {
@@ -28,6 +60,12 @@
     transition: all 0.2s;
     position: relative;
     border-right: 1px solid var(--panel-border);
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.dragging .tab {
+    transition: none !important;
 }
 
 .tab:active {
@@ -49,19 +87,29 @@
     color: var(--panel-text-active);
 }
 
+.dragging .tab:hover {
+    background-color: var(--panel-bg);
+    color: var(--panel-text-dim);
+}
+
 .tab.active {
     background-color: var(--panel-input-bg);
     color: var(--panel-text-active);
     box-shadow: inset 0px 2px 0px 0px var(--accent);
 }
 
-.tab.active:hover {
+/* No hover on active tab as requested */
+
+
+.tab.dragOverlay {
     background-color: var(--panel-bg-hover);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    opacity: 1 !important;
+    z-index: 9999;
 }
 
-.tab.dragOver {
-    background-color: var(--panel-bg-hover);
-    box-shadow: inset 2px 0 0 0 var(--accent);
+.tab.dragOverlay.active {
+    box-shadow: inset 0px 2px 0px 0px var(--accent), 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .tabIcon {
@@ -114,6 +162,7 @@
     border: none;
     outline: none;
     padding: 6px 8px;
+    flex-shrink: 0;
 }
 
 .addTabBtn:hover {
