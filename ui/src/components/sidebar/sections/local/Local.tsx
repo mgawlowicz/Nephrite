@@ -30,6 +30,7 @@ interface DirectoryEntry {
 
 export const Local: React.FC = () => {
     const [remoteModalOpen, setRemoteModalOpen] = useState(false);
+    const [isCollapsed, setIsCollapsed] = useState(false);
 
     const disks = useAppStore((state) => state.disks);
     const connections = useAppStore((state) => state.connections);
@@ -95,178 +96,192 @@ export const Local: React.FC = () => {
 
     return (
         <div className={styles.sidebarSection}>
-            <div className={styles.label}>
-                <OrangeCircleIcon />
-                <span>Local</span>
+            <div
+                className={styles.sectionHeader}
+                onClick={() => setIsCollapsed(!isCollapsed)}
+            >
+                <div className={styles.label}>
+                    <OrangeCircleIcon />
+                    <span>Local</span>
+                </div>
+                <div className={styles.collapseButton}>
+                    <CaretIcon
+                        className={`${styles.collapseIcon} ${isCollapsed ? styles.collapsed : ""}`}
+                    />
+                </div>
             </div>
 
-            <ul className={styles.sidebarSectionList}>
-                {/* Fixed Disks */}
-                {disks.filter(d => !d.removable).length > 0 && (
-                    <div className={styles.subsectionLabel}>Fixed</div>
-                )}
-                {disks.filter(d => !d.removable).map((d) => {
-                    const children = directoryTree[d.mount_point];
-                    const isActive = isSamePath(leftPanel.path, d.mount_point) || isSamePath(rightPanel.path, d.mount_point);
-                    const canExpand = true;
+            <div className={`${styles.collapsibleWrapper} ${isCollapsed ? styles.collapsed : ""}`}>
+                <div className={styles.collapsibleInner}>
+                    <ul className={styles.sidebarSectionList}>
+                        {/* Fixed Disks */}
+                        {disks.filter(d => !d.removable).length > 0 && (
+                            <div className={styles.subsectionLabel}>Fixed</div>
+                        )}
+                        {disks.filter(d => !d.removable).map((d) => {
+                            const children = directoryTree[d.mount_point];
+                            const isActive = isSamePath(leftPanel.path, d.mount_point) || isSamePath(rightPanel.path, d.mount_point);
+                            const canExpand = true;
 
-                    return (
-                        <li key={d.mount_point} className={styles.sidebarSectionItemWrapper}>
-                            <div
-                                className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
-                                onClick={(e) => handleClick(d.mount_point, e)}
-                            >
-                                {canExpand && (
-                                    <CaretIcon
-                                        className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[d.mount_point] ? styles.arrowDown : ""}`}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleExpand(d.mount_point);
-                                        }}
-                                    />
-                                )}
-                                <HardDriveIcon className={styles.sidebarSectionItemIcon} />
-                                <span className={styles.sidebarSectionItemLabel}>
-                                    {`Disk (${d.short_label})`}
-                                </span>
-                                {getDiskLabel(d.mount_point) && (
-                                    <span className={styles.selectionLabel}>
-                                        {getDiskLabel(d.mount_point)}
-                                    </span>
-                                )}
-                            </div>
-                            {expandedPaths[d.mount_point] && children && (
-                                <div className={styles.expandedContent}>
-                                    <ul className={styles.childList}>
-                                        {children.filter((x) => x.is_dir).map((entry) => (
-                                            <SidebarTreeNode
-                                                key={entry.path}
-                                                entry={entry}
-                                                onItemClick={handleClick}
+                            return (
+                                <li key={d.mount_point} className={styles.sidebarSectionItemWrapper}>
+                                    <div
+                                        className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
+                                        onClick={(e) => handleClick(d.mount_point, e)}
+                                    >
+                                        {canExpand && (
+                                            <CaretIcon
+                                                className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[d.mount_point] ? styles.arrowDown : ""}`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleExpand(d.mount_point);
+                                                }}
                                             />
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-                        </li>
-                    );
-                })}
+                                        )}
+                                        <HardDriveIcon className={styles.sidebarSectionItemIcon} />
+                                        <span className={styles.sidebarSectionItemLabel}>
+                                            {`Disk (${d.short_label})`}
+                                        </span>
+                                        {getDiskLabel(d.mount_point) && (
+                                            <span className={styles.selectionLabel}>
+                                                {getDiskLabel(d.mount_point)}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {expandedPaths[d.mount_point] && children && (
+                                        <div className={styles.expandedContent}>
+                                            <ul className={styles.childList}>
+                                                {children.filter((x) => x.is_dir).map((entry) => (
+                                                    <SidebarTreeNode
+                                                        key={entry.path}
+                                                        entry={entry}
+                                                        onItemClick={handleClick}
+                                                    />
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
 
-                {/* Removable Disks */}
-                {disks.filter(d => d.removable).length > 0 && (
-                    <div className={styles.subsectionLabel}>Removable</div>
-                )}
-                {disks.filter(d => d.removable).map((d) => {
-                    const children = directoryTree[d.mount_point];
-                    const isActive = isSamePath(leftPanel.path, d.mount_point) || isSamePath(rightPanel.path, d.mount_point);
-                    const canExpand = true;
+                        {/* Removable Disks */}
+                        {disks.filter(d => d.removable).length > 0 && (
+                            <div className={styles.subsectionLabel}>Removable</div>
+                        )}
+                        {disks.filter(d => d.removable).map((d) => {
+                            const children = directoryTree[d.mount_point];
+                            const isActive = isSamePath(leftPanel.path, d.mount_point) || isSamePath(rightPanel.path, d.mount_point);
+                            const canExpand = true;
 
-                    return (
-                        <li key={d.mount_point} className={styles.sidebarSectionItemWrapper}>
-                            <div
-                                className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
-                                onClick={(e) => handleClick(d.mount_point, e)}
-                            >
-                                {canExpand && (
-                                    <CaretIcon
-                                        className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[d.mount_point] ? styles.arrowDown : ""}`}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleExpand(d.mount_point);
-                                        }}
-                                    />
-                                )}
-                                <UsbIcon className={styles.sidebarSectionItemIcon} />
-                                <span className={styles.sidebarSectionItemLabel}>
-                                    {`USB (${d.short_label})`}
-                                </span>
-                                {getDiskLabel(d.mount_point) && (
-                                    <span className={styles.selectionLabel}>
-                                        {getDiskLabel(d.mount_point)}
-                                    </span>
-                                )}
-                            </div>
-                            {expandedPaths[d.mount_point] && children && (
-                                <div className={styles.expandedContent}>
-                                    <ul className={styles.childList}>
-                                        {children.filter((x) => x.is_dir).map((entry) => (
-                                            <SidebarTreeNode
-                                                key={entry.path}
-                                                entry={entry}
-                                                onItemClick={handleClick}
+                            return (
+                                <li key={d.mount_point} className={styles.sidebarSectionItemWrapper}>
+                                    <div
+                                        className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
+                                        onClick={(e) => handleClick(d.mount_point, e)}
+                                    >
+                                        {canExpand && (
+                                            <CaretIcon
+                                                className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[d.mount_point] ? styles.arrowDown : ""}`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleExpand(d.mount_point);
+                                                }}
                                             />
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-                        </li>
-                    );
-                })}
+                                        )}
+                                        <UsbIcon className={styles.sidebarSectionItemIcon} />
+                                        <span className={styles.sidebarSectionItemLabel}>
+                                            {`USB (${d.short_label})`}
+                                        </span>
+                                        {getDiskLabel(d.mount_point) && (
+                                            <span className={styles.selectionLabel}>
+                                                {getDiskLabel(d.mount_point)}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {expandedPaths[d.mount_point] && children && (
+                                        <div className={styles.expandedContent}>
+                                            <ul className={styles.childList}>
+                                                {children.filter((x) => x.is_dir).map((entry) => (
+                                                    <SidebarTreeNode
+                                                        key={entry.path}
+                                                        entry={entry}
+                                                        onItemClick={handleClick}
+                                                    />
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
 
-                {/* Network Connections */}
-                <div className={styles.subsectionLabel}>Network</div>
-                {connections.map((conn) => {
-                    const path = `ftp://${conn.id}/`;
-                    const isActive = isSamePath(leftPanel.path, path) || isSamePath(rightPanel.path, path);
-                    const children = directoryTree[path];
+                        {/* Network Connections */}
+                        <div className={styles.subsectionLabel}>Network</div>
+                        {connections.map((conn) => {
+                            const path = `ftp://${conn.id}/`;
+                            const isActive = isSamePath(leftPanel.path, path) || isSamePath(rightPanel.path, path);
+                            const children = directoryTree[path];
 
-                    return (
-                        <li key={conn.id} className={styles.sidebarSectionItemWrapper}>
-                            <div
-                                className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
-                                onClick={(e) => handleClick(path, e)}
-                                onContextMenu={(e) => handleContextMenu(e, conn)}
+                            return (
+                                <li key={conn.id} className={styles.sidebarSectionItemWrapper}>
+                                    <div
+                                        className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
+                                        onClick={(e) => handleClick(path, e)}
+                                        onContextMenu={(e) => handleContextMenu(e, conn)}
+                                    >
+                                        <CaretIcon
+                                            className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[path] ? styles.arrowDown : ""}`}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleExpand(path);
+                                            }}
+                                        />
+                                        <DatabaseIcon
+                                            className={styles.sidebarSectionItemIcon}
+                                            style={{ filter: "invert(63%) sepia(87%) saturate(2227%) hue-rotate(301deg) brightness(97%) contrast(92%)" }}
+                                        />
+                                        <span className={styles.sidebarSectionItemLabel}>
+                                            {`FTP: ${conn.label}`}
+                                        </span>
+                                        {getDiskLabel(path) && (
+                                            <span className={styles.selectionLabel}>
+                                                {getDiskLabel(path)}
+                                            </span>
+                                        )}
+                                    </div>
+                                    {expandedPaths[path] && children && (
+                                        <div className={styles.expandedContent}>
+                                            <ul className={styles.childList}>
+                                                {children.filter((x) => x.is_dir).map((entry) => (
+                                                    <SidebarTreeNode
+                                                        key={entry.path}
+                                                        entry={entry}
+                                                        onItemClick={handleClick}
+                                                    />
+                                                ))}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </li>
+                            );
+                        })}
+
+                        <li className={styles.sidebarSectionItemWrapper}>
+                            <button
+                                type="button"
+                                className={styles.sidebarAddItemButton}
+                                onClick={() => setRemoteModalOpen(true)}
                             >
-                                <CaretIcon
-                                    className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[path] ? styles.arrowDown : ""}`}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleExpand(path);
-                                    }}
-                                />
-                                <DatabaseIcon
-                                    className={styles.sidebarSectionItemIcon}
-                                    style={{ filter: "invert(63%) sepia(87%) saturate(2227%) hue-rotate(301deg) brightness(97%) contrast(92%)" }}
-                                />
+                                <PlusIcon />
                                 <span className={styles.sidebarSectionItemLabel}>
-                                    {`FTP: ${conn.label}`}
+                                    Add remote disk
                                 </span>
-                                {getDiskLabel(path) && (
-                                    <span className={styles.selectionLabel}>
-                                        {getDiskLabel(path)}
-                                    </span>
-                                )}
-                            </div>
-                            {expandedPaths[path] && children && (
-                                <div className={styles.expandedContent}>
-                                    <ul className={styles.childList}>
-                                        {children.filter((x) => x.is_dir).map((entry) => (
-                                            <SidebarTreeNode
-                                                key={entry.path}
-                                                entry={entry}
-                                                onItemClick={handleClick}
-                                            />
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
+                            </button>
                         </li>
-                    );
-                })}
-
-                <li className={styles.sidebarSectionItemWrapper}>
-                    <button
-                        type="button"
-                        className={styles.sidebarAddItemButton}
-                        onClick={() => setRemoteModalOpen(true)}
-                    >
-                        <PlusIcon />
-                        <span className={styles.sidebarSectionItemLabel}>
-                            Add remote disk
-                        </span>
-                    </button>
-                </li>
-            </ul>
+                    </ul>
+                </div>
+            </div>
 
             <AddRemoteModal
                 open={remoteModalOpen}

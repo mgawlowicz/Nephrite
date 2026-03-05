@@ -25,6 +25,7 @@ interface DirectoryEntry {
 
 export const Collections: React.FC = () => {
     const { leftPanel, rightPanel, activePanel, addTab } = useAppStore();
+    const [isCollapsed, setIsCollapsed] = useState(false);
 
     // ⭐ NEW: trwałe kolekcje z backendu zamiast lokalnego useState
     const collections = useAppStore((s) => s.collections);
@@ -109,187 +110,211 @@ export const Collections: React.FC = () => {
 
     return (
         <div className={styles.sidebarSection}>
-            <div className={styles.label}>
-                <PurpleCircleIcon />
-                <span>Collections</span>
+            <div
+                className={styles.sectionHeader}
+                onClick={() => setIsCollapsed(!isCollapsed)}
+            >
+                <div className={styles.label}>
+                    <PurpleCircleIcon />
+                    <span>Collections</span>
+                </div>
+                <div className={styles.collapseButton}>
+                    <CaretIcon
+                        className={`${styles.collapseIcon} ${isCollapsed ? styles.collapsed : ""}`}
+                    />
+                </div>
             </div>
 
-            <ul className={styles.sidebarSectionList}>
-                {collections.map((item) => {
-                    const vfsPath = `vfs://collection/${item.id}`;
-                    // Use directly the path if there's only one, otherwise use VFS
-                    const targetPath = item.paths.length === 1 ? item.paths[0] : vfsPath;
+            <div className={`${styles.collapsibleWrapper} ${isCollapsed ? styles.collapsed : ""}`}>
+                <div className={styles.collapsibleInner}>
+                    <ul className={styles.sidebarSectionList}>
+                        {collections.map((item) => {
+                            const vfsPath = `vfs://collection/${item.id}`;
+                            // Use directly the path if there's only one, otherwise use VFS
+                            const targetPath = item.paths.length === 1 ? item.paths[0] : vfsPath;
 
-                    const children = directoryTree[targetPath];
-                    const isActive = isSamePath(leftPanel.path, targetPath) || isSamePath(rightPanel.path, targetPath);
+                            const children = directoryTree[targetPath];
+                            const isActive = isSamePath(leftPanel.path, targetPath) || isSamePath(rightPanel.path, targetPath);
 
-                    const canExpand = item.is_dir && item.has_subdirs;
+                            const canExpand = item.is_dir && item.has_subdirs;
 
-                    return (
-                        <li key={item.id} className={styles.sidebarSectionItemWrapper}>
-                            <div
-                                className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""
-                                    }`}
-                                onClick={(e) => {
-                                    setContextMenu(null);
-                                    handleClick(item, e);
-                                }}
-                                onContextMenu={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    setContextMenu({ x: e.clientX, y: e.clientY, collectionId: item.id });
-                                }}
-                                onAuxClick={async (e) => {
-                                    if (e.button === 1) { // Middle click
-                                        e.stopPropagation();
-                                        e.preventDefault();
-                                        const targetPanel = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
-                                        addTab(targetPanel, targetPath);
-                                        const targetPanelObj = targetPanel === "left" ? leftPanel : rightPanel;
-                                        await setPanelPath(targetPanel, targetPath, targetPanelObj.sortKey, targetPanelObj.sortDir);
-                                    }
-                                }}
-                                onMouseDown={(e) => {
-                                    if (e.button === 1) e.preventDefault();
-                                }}
-                            >
-                                {canExpand && (
-                                    <CaretIcon
-                                        className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[targetPath]
-                                            ? styles.arrowDown
-                                            : ""
+                            return (
+                                <li key={item.id} className={styles.sidebarSectionItemWrapper}>
+                                    <div
+                                        className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""
                                             }`}
                                         onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleExpand(targetPath);
+                                            setContextMenu(null);
+                                            handleClick(item, e);
                                         }}
-                                    />
-                                )}
+                                        onContextMenu={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            setContextMenu({ x: e.clientX, y: e.clientY, collectionId: item.id });
+                                        }}
+                                        onAuxClick={async (e) => {
+                                            if (e.button === 1) { // Middle click
+                                                e.stopPropagation();
+                                                e.preventDefault();
+                                                const targetPanel = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
+                                                addTab(targetPanel, targetPath);
+                                                const targetPanelObj = targetPanel === "left" ? leftPanel : rightPanel;
+                                                await setPanelPath(targetPanel, targetPath, targetPanelObj.sortKey, targetPanelObj.sortDir);
+                                            }
+                                        }}
+                                        onMouseDown={(e) => {
+                                            if (e.button === 1) e.preventDefault();
+                                        }}
+                                    >
+                                        {canExpand && (
+                                            <CaretIcon
+                                                className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[targetPath]
+                                                    ? styles.arrowDown
+                                                    : ""
+                                                    }`}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleExpand(targetPath);
+                                                }}
+                                            />
+                                        )}
 
-                                {item.icon && (() => {
-                                    const iconData = getCollectionIcon(item.icon);
-                                    if (iconData) {
-                                        const IconComp = iconData.Component;
-                                        return <IconComp
-                                            className={styles.sidebarSectionItemIcon}
-                                            style={{ color: item.color || "currentColor", fill: item.color || "currentColor" }}
-                                        />;
-                                    }
-                                    return (
-                                        <div
-                                            className={styles.sidebarSectionItemIcon}
-                                            style={{
-                                                backgroundColor: item.color || "currentColor",
-                                                WebkitMaskImage: `url(${item.icon})`,
-                                                maskImage: `url(${item.icon})`,
-                                                WebkitMaskRepeat: "no-repeat",
-                                                maskRepeat: "no-repeat",
-                                                WebkitMaskSize: "contain",
-                                                maskSize: "contain",
-                                                width: "18px",
-                                                height: "18px",
-                                            }}
-                                        />
-                                    );
-                                })()}
-
-                                <span className={styles.sidebarSectionItemLabel}>
-                                    {item.label}
-                                </span>
-
-                                {getDirLabel(targetPath) && (
-                                    <span className={styles.selectionLabel}>
-                                        {getDirLabel(targetPath)}
-                                    </span>
-                                )}
-                            </div>
-
-                            {expandedPaths[targetPath] &&
-                                canExpand &&
-                                children && (
-                                    <div className={styles.expandedContent}>
-                                        <ul className={styles.childList}>
-                                            {children.filter((x) => x.is_dir).map((entry) => (
-                                                <SidebarTreeNode
-                                                    key={entry.path}
-                                                    entry={entry}
-                                                    onItemClick={(path, e) => {
-                                                        const panelId = e.ctrlKey ? "right" : "left";
-                                                        const panel = panelId === "left" ? leftPanel : rightPanel;
-                                                        setPanelPath(panelId, path, panel.sortKey, panel.sortDir);
+                                        {item.icon && (() => {
+                                            const iconData = getCollectionIcon(item.icon);
+                                            if (iconData) {
+                                                const IconComp = iconData.Component;
+                                                return <IconComp
+                                                    className={styles.sidebarSectionItemIcon}
+                                                    style={{ color: item.color || "currentColor", fill: item.color || "currentColor" }}
+                                                />;
+                                            }
+                                            return (
+                                                <div
+                                                    className={styles.sidebarSectionItemIcon}
+                                                    style={{
+                                                        backgroundColor: item.color || "currentColor",
+                                                        WebkitMaskImage: `url(${item.icon})`,
+                                                        maskImage: `url(${item.icon})`,
+                                                        WebkitMaskRepeat: "no-repeat",
+                                                        maskRepeat: "no-repeat",
+                                                        WebkitMaskSize: "contain",
+                                                        maskSize: "contain",
+                                                        width: "18px",
+                                                        height: "18px",
                                                     }}
                                                 />
-                                            ))}
-                                        </ul>
+                                            );
+                                        })()}
+
+                                        <span className={styles.sidebarSectionItemLabel}>
+                                            {item.label}
+                                        </span>
+
+                                        {getDirLabel(targetPath) && (
+                                            <span className={styles.selectionLabel}>
+                                                {getDirLabel(targetPath)}
+                                            </span>
+                                        )}
                                     </div>
-                                )}
-                        </li>
-                    );
-                })}
-            </ul>
 
-            {collections.length < 10 && (
-                <div className={styles.sidebarAddItemContainer}>
-                    <button
-                        type="button"
-                        className={styles.sidebarAddItemButton}
-                        onClick={() => {
-                            setEditData(undefined);
-                            setModalOpen(true);
-                        }}
-                    >
-                        <PlusIcon />
-                        <span>Add item</span>
-                    </button>
+                                    {expandedPaths[targetPath] &&
+                                        canExpand &&
+                                        children && (
+                                            <div className={styles.expandedContent}>
+                                                <ul className={styles.childList}>
+                                                    {children.filter((x) => x.is_dir).map((entry) => (
+                                                        <SidebarTreeNode
+                                                            key={entry.path}
+                                                            entry={entry}
+                                                            onItemClick={async (path, e) => {
+                                                                const panelId = e.ctrlKey ? "right" : "left";
+                                                                const panel = panelId === "left" ? leftPanel : rightPanel;
+
+                                                                if (isSamePath(panel.path, path)) {
+                                                                    useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
+                                                                    return;
+                                                                }
+
+                                                                if (panel.tabs.length === 0) {
+                                                                    addTab(panelId, path);
+                                                                }
+
+                                                                await setPanelPath(panelId, path, panel.sortKey, panel.sortDir);
+                                                            }}
+                                                        />
+                                                    ))}
+                                                </ul>
+                                            </div>
+                                        )}
+                                </li>
+                            );
+                        })}
+                    </ul>
+
+                    {collections.length < 10 && (
+                        <div className={styles.sidebarAddItemContainer}>
+                            <button
+                                type="button"
+                                className={styles.sidebarAddItemButton}
+                                onClick={() => {
+                                    setEditData(undefined);
+                                    setModalOpen(true);
+                                }}
+                            >
+                                <PlusIcon />
+                                <span>Add item</span>
+                            </button>
+                        </div>
+                    )}
+
+                    <AddCollectionsModal
+                        open={modalOpen}
+                        onClose={() => setModalOpen(false)}
+                        initialData={editData}
+                    />
+
+                    {contextMenu && (
+                        <div
+                            ref={contextMenuRef}
+                            style={{ position: "fixed", top: contextMenu.y, left: contextMenu.x, zIndex: 1000, background: "var(--panel-bg)", border: "1px solid var(--panel-border)", borderRadius: "6px", padding: "4px", boxShadow: "0 4px 6px rgba(0,0,0,0.3)", width: "160px" }}
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div
+                                style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: "var(--panel-text)", borderRadius: "4px" }}
+                                onMouseEnter={(e) => e.currentTarget.style.background = "var(--panel-bg-hover)"}
+                                onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+                                onClick={() => {
+                                    const c = collections.find(x => x.id === contextMenu.collectionId);
+                                    if (c) {
+                                        setEditData({
+                                            id: c.id,
+                                            label: c.label,
+                                            paths: c.paths,
+                                            icon: c.icon,
+                                            color: c.color
+                                        });
+                                        setModalOpen(true);
+                                    }
+                                    setContextMenu(null);
+                                }}
+                            >
+                                Edit Collection
+                            </div>
+                            <div
+                                style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: "#f44336", borderRadius: "4px" }}
+                                onMouseEnter={(e) => e.currentTarget.style.background = "var(--panel-bg-hover)"}
+                                onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
+                                onClick={() => {
+                                    removeFromCollections(contextMenu.collectionId);
+                                    setContextMenu(null);
+                                }}
+                            >
+                                Delete
+                            </div>
+                        </div>
+                    )}
                 </div>
-            )}
-
-            <AddCollectionsModal
-                open={modalOpen}
-                onClose={() => setModalOpen(false)}
-                initialData={editData}
-            />
-
-            {contextMenu && (
-                <div
-                    ref={contextMenuRef}
-                    style={{ position: "fixed", top: contextMenu.y, left: contextMenu.x, zIndex: 1000, background: "var(--panel-bg)", border: "1px solid var(--panel-border)", borderRadius: "6px", padding: "4px", boxShadow: "0 4px 6px rgba(0,0,0,0.3)", width: "160px" }}
-                    onClick={(e) => e.stopPropagation()}
-                >
-                    <div
-                        style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: "var(--panel-text)", borderRadius: "4px" }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = "var(--panel-bg-hover)"}
-                        onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                        onClick={() => {
-                            const c = collections.find(x => x.id === contextMenu.collectionId);
-                            if (c) {
-                                setEditData({
-                                    id: c.id,
-                                    label: c.label,
-                                    paths: c.paths,
-                                    icon: c.icon,
-                                    color: c.color
-                                });
-                                setModalOpen(true);
-                            }
-                            setContextMenu(null);
-                        }}
-                    >
-                        Edit Collection
-                    </div>
-                    <div
-                        style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: "#f44336", borderRadius: "4px" }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = "var(--panel-bg-hover)"}
-                        onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                        onClick={() => {
-                            removeFromCollections(contextMenu.collectionId);
-                            setContextMenu(null);
-                        }}
-                    >
-                        Delete
-                    </div>
-                </div>
-            )}
+            </div>
         </div>
     );
 };
