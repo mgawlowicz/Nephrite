@@ -1,4 +1,6 @@
 .panel {
+    container-type: inline-size;
+    container-name: panel;
     display: flex;
     flex-direction: column;
     height: 100%;
@@ -22,7 +24,7 @@
 
 /* Toolbar */
 .toolbar {
-    padding: 16px;
+    padding: 12px;
     border-bottom: 1px solid var(--panel-border);
     display: flex;
     gap: 16px;
