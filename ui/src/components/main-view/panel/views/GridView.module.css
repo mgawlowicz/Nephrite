@@ -34,11 +34,22 @@
     white-space: nowrap;
 }
 
-.gridItem:hover {
+.gridItem:hover,
+.gridItem.selected {
     background-color: var(--panel-bg-active);
     border-color: var(--panel-border);
+}
+
+.gridItem:hover,
+.gridItem.selected {
     transform: translateY(-2px);
 }
+
+.gridItem:hover span,
+.gridItem.selected span {
+    color: var(--panel-text-active);
+}
+
 
 .gridItemIcon {
     width: 64px;
@@ -65,8 +76,8 @@
 }
 
 .smallThumbnail {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     object-fit: cover;
     border-radius: 2px;
     flex-shrink: 0;

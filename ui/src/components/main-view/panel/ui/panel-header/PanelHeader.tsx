@@ -45,6 +45,25 @@ export const PanelHeader: React.FC<PanelHeaderProps> = ({
         {renderSortIcon("size")}
       </div>
       <div
+        className={styles.headerOwner}
+        style={{ cursor: 'default' }}
+      >
+        <span>Owner</span>
+      </div>
+      <div
+        className={styles.headerPermissions}
+        style={{ cursor: 'default' }}
+      >
+        <span>Permissions</span>
+      </div>
+      <div
+        className={styles.headerCreated}
+        style={{ cursor: 'default' }}
+      >
+        <span>Created</span>
+        {renderSortIcon("created")}
+      </div>
+      <div
         className={`${styles.headerModified} ${sortKey === "modified" ? styles.active : ""}`}
         onClick={() => onSortChange("modified")}
       >

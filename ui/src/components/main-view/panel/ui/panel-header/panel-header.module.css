@@ -2,24 +2,26 @@
     display: grid;
     grid-template-columns: 5fr 1.5fr 1.5fr 2fr;
     border-bottom: 1px solid var(--panel-border);
-    padding: 12px 16px;
+    padding: 12px;
     background-color: var(--panel-bg);
 }
 
 .headerRow>div {
     display: flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 8px;
+    gap: 4px;
+    padding: 4px;
     border-radius: 4px;
+    font-size: 14px;
     cursor: pointer;
-    transition: background-color 0.2s, color 0.2s;
+    transition: background-color 0.15s, color 0.15s;
     user-select: none;
     color: var(--panel-text-dim);
 }
 
 .headerRow>div:hover {
     background-color: var(--panel-bg-hover);
+    color: var(--panel-text-active);
 }
 
 .headerRow>div.active {
@@ -27,13 +29,13 @@
 }
 
 .headerRow>div span {
-    color: inherit !important;
+    color: inherit;
 }
 
 .sortIcon {
-    width: 14px;
-    height: 14px;
-    transition: transform 0.2s, opacity 0.2s;
+    width: 12px;
+    height: 12px;
+    transition: transform 0.15s, opacity 0.15s;
     opacity: 0.4;
 }
 
@@ -44,7 +46,7 @@
 
 .sortIcon path {
     fill: var(--panel-icon);
-    transition: fill 0.2s;
+    transition: fill 0.15s;
 }
 
 .headerRow>div:hover .sortIcon path,
@@ -56,12 +58,36 @@
 .headerName,
 .headerExt,
 .headerSize,
-.headerModified {
+.headerModified,
+.headerCreated,
+.headerPermissions,
+.headerOwner {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.headerModified {
+/* New columns - header specific */
+.headerRow>.headerCreated,
+.headerRow>.headerPermissions,
+.headerRow>.headerOwner {
+    display: none;
+    /* Hidden by default */
+}
+
+.headerModified,
+.headerCreated {
     justify-content: flex-end;
+}
+
+@container panel (min-width: 1440px) {
+    .headerRow {
+        grid-template-columns: 5fr 1fr 1fr 1fr 1.2fr 1.5fr 1.5fr;
+    }
+
+    .headerRow .headerCreated,
+    .headerRow .headerPermissions,
+    .headerRow .headerOwner {
+        display: flex;
+    }
 }
