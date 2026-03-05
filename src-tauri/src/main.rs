@@ -110,6 +110,7 @@ fn main() {
                                         panel_id: panel_id.clone(),
                                         path: watcher_path,
                                         entries: vec![],
+                                        available_space: None,
                                     };
                                     event_bus::emit_directory_changed(&app_handle_for_thread, payload);
                                 }

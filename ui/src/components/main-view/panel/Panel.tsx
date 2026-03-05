@@ -6,6 +6,7 @@ import { TabBar } from "./ui/tab-bar/TabBar";
 import { PathBreadcrumb } from "./ui/path-breadcrumb/PathBreadcrumb";
 import { Toolbar } from "./ui/toolbar/Toolbar";
 import { PanelHeader } from "./ui/panel-header/PanelHeader";
+import { PanelFooter } from "./ui/panel-footer/PanelFooter";
 import { ListView } from "./views/ListView";
 import { GridView } from "./views/GridView";
 import { SkeletonView } from "./views/skeleton/SkeletonView";
@@ -131,24 +132,7 @@ export default function Panel({ panelId }: PanelProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [panelId, activePanel, selectAll, setMultiSelectMode, handleCopy, handleCut, handlePaste, handleDelete, handleRename]);
 
-  // --- Helpers ---
-  const formatSize = (bytes: number): string => {
-    if (bytes === 0) return "0 B";
-    const units = ["B", "KB", "MB", "GB", "TB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(1024));
-    return `${(bytes / Math.pow(1024, i)).toFixed(1)} ${units[i]}`;
-  };
 
-  const getSelectedDetails = () => {
-    const selectedEntries = panel.entries.filter((e) => panel.selected.includes(e.path));
-    const selectedFolders = selectedEntries.filter((e) => e.is_dir).length;
-    const selectedFiles = selectedEntries.filter((e) => !e.is_dir).length;
-    const totalFolders = panel.entries.filter((e) => e.is_dir).length;
-    const totalFiles = panel.entries.filter((e) => !e.is_dir).length;
-    const selectedSize = selectedEntries.filter((e) => !e.is_dir).reduce((sum, e) => sum + e.size, 0);
-
-    return `${selectedFolders}/${totalFolders} folders, ${selectedFiles}/${totalFiles} files, ${formatSize(selectedSize)} selected`;
-  };
 
   return (
     <div
@@ -205,7 +189,7 @@ export default function Panel({ panelId }: PanelProps) {
               </>
             )}
           </div>
-          <div className={styles.selectedDetails}>{getSelectedDetails()}</div>
+          <PanelFooter panelId={panelId} />
         </>
       ) : (
         <Dashboard />

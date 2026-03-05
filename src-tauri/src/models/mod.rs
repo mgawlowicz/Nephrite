@@ -125,6 +125,7 @@ pub struct DirectoryChangedPayload {
     pub panel_id: String,
     pub path: String,
     pub entries: Vec<DirectoryEntry>,
+    pub available_space: Option<u64>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

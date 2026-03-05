@@ -12,7 +12,8 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
         sortDir: "asc",
         tabs: [{ id: "init-left", path: "", entries: [], selected: [] }],
         activeTabIndex: 0,
-        loading: false
+        loading: false,
+        availableSpace: null
     },
     rightPanel: {
         path: "",
@@ -23,7 +24,8 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
         sortDir: "asc",
         tabs: [],
         activeTabIndex: 0,
-        loading: false
+        loading: false,
+        availableSpace: null
     },
     activePanel: "left",
     leftEditingPath: null,

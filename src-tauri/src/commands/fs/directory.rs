@@ -13,6 +13,8 @@ pub struct AppState {
     pub collection_watcher: CollectionWatcherManager,
 }
 
+use crate::core::fs::disk_manager::get_available_space;
+
 #[tauri::command]
 pub async fn open_directory(
     panel_id: String, 
@@ -26,10 +28,19 @@ pub async fn open_directory(
     // Odczyt katalogu przez VFS (VFS sam waliduje czy ścieżka istnieje i czy to katalog)
     let entries = read_directory(&path, &sort_key, &sort_dir, &vfs).await?;
     
+    // Pobieranie wolnego miejsca na dysku (jeśli ścieżka lokalna)
+    let available_space = if !path.contains("://") || path.starts_with("local://") {
+        let clean_path = path.replace("local://", "");
+        get_available_space(&clean_path)
+    } else {
+        None
+    };
+
     let payload = DirectoryChangedPayload {
         panel_id,
         path: path.clone(),
         entries,
+        available_space,
     };
 
     // ✅ Dynamicznie rozszerzamy uprawnienia dla protokołu assetów tylko dla lokalnych ścieżek

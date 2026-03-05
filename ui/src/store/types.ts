@@ -44,6 +44,7 @@ export interface PanelState {
     tabs: Tab[];
     activeTabIndex: number;
     loading: boolean;
+    availableSpace: number | null;
 }
 
 export interface CollectionEntry {
