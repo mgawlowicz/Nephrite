@@ -179,7 +179,9 @@ export default function Panel({ panelId }: PanelProps) {
                     entries={sortedEntries}
                     selectedPaths={panel.selected}
                     editingPath={editingPath}
+                    isRoot={isRoot}
                     onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
+                    onGoUp={goUp}
                     onOpen={openEntry}
                     onContextMenu={handleContextMenu}
                     onAuxClick={handleAuxClick}

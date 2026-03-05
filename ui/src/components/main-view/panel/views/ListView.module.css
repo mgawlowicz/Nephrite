@@ -129,7 +129,6 @@
     flex: 1;
     padding-right: 32px;
     color: var(--panel-text);
-    line-height: 1;
 }
 
 .fileExt,
