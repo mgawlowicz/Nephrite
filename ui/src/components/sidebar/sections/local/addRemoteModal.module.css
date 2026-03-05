@@ -72,7 +72,8 @@
     background: rgba(255, 255, 255, 0.05);
 }
 
-.closeButton img {
+.closeButton img,
+.closeButton svg {
     width: 14px;
     height: 14px;
     filter: invert(1);

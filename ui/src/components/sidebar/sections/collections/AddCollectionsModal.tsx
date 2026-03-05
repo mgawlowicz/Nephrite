@@ -20,6 +20,8 @@ import MusicIcon from "/assets/outlined-icons/new-icons/collections-icons/music-
 import StarIcon from "/assets/outlined-icons/new-icons/collections-icons/star-fill.svg?react";
 import TerminalIcon from "/assets/outlined-icons/new-icons/collections-icons/terminal-fill.svg?react";
 import VideoIcon from "/assets/outlined-icons/new-icons/collections-icons/video-fill.svg?react";
+import CloseIcon from "/assets/outlined-icons/close.svg?react";
+import FolderOpenIcon from "/assets/outlined-icons/folder-open.svg?react";
 
 interface AddCollectionsModalProps {
     open: boolean;
@@ -157,7 +159,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
                 <div className={styles.header}>
                     <p className={styles.title}>{initialData ? "Edit Collection" : "New Collection Item"}</p>
                     <div className={styles.closeButton} onClick={handleClose}>
-                        <img src="/assets/outlined-icons/close.svg" alt="Close" />
+                        <CloseIcon />
                     </div>
                 </div>
 
@@ -175,7 +177,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
                         </div>
                         <div className={styles.pathRow}>
                             <button type="button" className={styles.browseButton} onClick={handleBrowse}>
-                                <img src="/assets/outlined-icons/folder-open.svg" alt="" />
+                                <FolderOpenIcon />
                                 Add Location
                             </button>
                         </div>
@@ -190,7 +192,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
                                             onClick={() => handleRemovePath(p)}
                                             style={{ background: 'transparent', border: 'none', cursor: 'pointer', opacity: 0.6 }}
                                         >
-                                            <img src="/assets/outlined-icons/close.svg" alt="remove" width={16} height={16} />
+                                            <CloseIcon width={16} height={16} />
                                         </button>
                                     </li>
                                 ))}

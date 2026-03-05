@@ -12,12 +12,14 @@
 }
 
 .label span {
-    font-size: 20px;
-    color: var(--sidebar-title);
+    font-size: 16px;
+    color: #BEBEBE;
 }
 
-.label img {
-    height: 14px;
+.label img,
+.label svg {
+    height: 10px;
+    width: 10px;
 }
 
 .subsectionLabel {
@@ -25,7 +27,7 @@
     font-weight: 600;
     color: #606060;
     text-transform: uppercase;
-    margin: 8px 0 2px 12px;
+    margin: 8px 0 2px 16px;
     letter-spacing: 0.5px;
 }
 
@@ -53,7 +55,7 @@
     flex-direction: row;
     gap: 4px;
     align-items: center;
-    padding: 4px 16px 4px 12px;
+    padding: 4px 16px 4px 16px;
     cursor: pointer;
     border-radius: 4px;
 }
@@ -62,18 +64,26 @@
     background-color: #2C2C2C;
 }
 
+.sidebarSectionItem.active .sidebarSectionItemLabel,
+.sidebarSectionItem.active .sidebarSectionItemIcon {
+    color: #BEBEBE;
+    fill: #BEBEBE;
+}
+
 .sidebarSectionItem:hover {
     background-color: #2C2C2C;
 }
 
 .sidebarSectionItemIcon {
     flex-shrink: 0;
-    height: 20px;
+    height: 18px;
+    width: 18px;
 }
 
 .sidebarSectionItemIconArrow {
     flex-shrink: 0;
     height: 16px;
+    width: 16px;
 }
 
 .sidebarSectionItem .arrowDown {
@@ -81,7 +91,7 @@
 }
 
 .sidebarSectionItemLabel {
-    font-size: 16px;
+    font-size: 14px;
     color: #939393;
 }
 
@@ -92,13 +102,13 @@
 
 .sidebarAddItemButton {
     width: 100%;
-    font-size: 16px;
+    font-size: 14px;
     cursor: pointer;
     display: flex;
     flex-direction: row;
-    gap: 4px;
+    gap: 6px;
     align-items: center;
-    padding: 4px 12px;
+    padding: 4px 16px;
     border-radius: 4px;
     outline: none;
     border: none;
@@ -109,8 +119,10 @@
     background-color: #2C2C2C;
 }
 
-.sidebarAddItemButton img {
+.sidebarAddItemButton img,
+.sidebarAddItemButton svg {
     height: 16px;
+    width: 16px;
 }
 
 .sidebarAddItemButton span {
@@ -121,7 +133,11 @@
 .selectionLabel {
     margin-left: auto;
     color: #707070;
-    font-size: 16px;
+    font-size: 14px;
+}
+
+ul {
+    gap: 2px;
 }
 
 .childItemRow {
@@ -133,7 +149,7 @@
     cursor: pointer;
     user-select: none;
     position: relative;
-    font-size: 16px;
+    font-size: 14px;
     border-radius: 4px;
 }
 
@@ -157,15 +173,15 @@
 .childList>li::before {
     content: "";
     position: absolute;
-    left: calc((var(--depth, -1) + 1) * 24px + 18px);
-    top: 0;
+    left: calc((var(--depth, -1) + 1) * 24px + 22px);
+    top: -2px;
     bottom: 0;
     width: 1px;
     background: #363636;
 }
 
 .childList>li:last-child::before {
-    left: calc((var(--depth, -1) + 1) * 24px + 18px);
+    left: calc((var(--depth, -1) + 1) * 24px + 22px);
     height: 8px;
     bottom: 50%;
     background: #363636;
@@ -179,6 +195,14 @@
     background-color: #2C2C2C;
 }
 
+.childItemRow.active .folderName,
+.childItemRow.active .folderIcon {
+    fill: #BEBEBE;
+    color: #BEBEBE;
+}
+
+
+
 .childList {
     display: flex;
     flex-direction: column;
@@ -188,14 +212,15 @@
     list-style: none;
 }
 
-.childItemRow img {
-    width: 20px;
-    height: 20px;
+.childItemRow img,
+.childItemRow svg {
+    width: 18px;
+    height: 18px;
 }
 
 .folderIcon {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
 }
 
 .folderIconRestricted {

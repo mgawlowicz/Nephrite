@@ -9,6 +9,7 @@ import GlobeIcon from "/assets/outlined-icons/new-icons/collections-icons/databa
 import CloudIcon from "/assets/outlined-icons/new-icons/collections-icons/brain-fill.svg?react"; // placeholder
 import HardDriveIcon from "/assets/outlined-icons/new-icons/collections-icons/hard-drive-fill.svg?react";
 import FolderLockIcon from "/assets/outlined-icons/new-icons/collections-icons/folder-lock-fill.svg?react";
+import CloseIcon from "/assets/outlined-icons/close.svg?react";
 
 interface AddRemoteModalProps {
     open: boolean;
@@ -244,7 +245,7 @@ export const AddRemoteModal: React.FC<AddRemoteModalProps> = ({ open, onClose })
                     )}
                     <p className={styles.title}>Add Remote Connection</p>
                     <div className={styles.closeButton} onClick={resetAndClose}>
-                        <img src="/assets/outlined-icons/close.svg" alt="Close" />
+                        <CloseIcon />
                     </div>
                 </div>
 
