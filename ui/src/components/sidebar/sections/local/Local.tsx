@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import styles from "./local.module.css";
+import styles from "../../common/sidebarShared.module.css";
 import { useAppStore } from "../../../../store/useAppStore";
 import { setPanelPath } from "../../../../ipc/commands";
+import { isSamePath } from "../../../../utils/pathUtils";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
 import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
 import OrangeCircleIcon from "/assets/outlined-icons/new-icons/circle-fill-orange.svg?react";
@@ -13,6 +14,7 @@ import { AddRemoteModal } from "./AddRemoteModal";
 import { useContextMenu } from "../../../../hooks/useContextMenu";
 import { GenericContextMenu } from "../../../common/ContextMenu/GenericContextMenu";
 import { ConfirmModal } from "../../../common/ConfirmModal/ConfirmModal";
+import { SidebarTreeNode } from "../../common/SidebarTreeNode";
 
 interface DirectoryEntry {
     name: string;
@@ -49,12 +51,8 @@ export const Local: React.FC = () => {
         const panelId = event.ctrlKey ? "right" : "left";
         const panel = panelId === "left" ? leftPanel : rightPanel;
 
-        if (panel.path === path) {
-            useAppStore.getState().setPanel(panelId, {
-                ...panel,
-                path: "",
-                entries: [],
-            });
+        if (isSamePath(panel.path, path)) {
+            useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
             return;
         }
 
@@ -68,15 +66,15 @@ export const Local: React.FC = () => {
 
     const getDiskLabel = (mount: string) => {
         const labels: string[] = [];
-        if (leftPanel.path === mount) labels.push("1");
-        if (rightPanel.path === mount) labels.push("2");
+        if (isSamePath(leftPanel.path, mount)) labels.push("1");
+        if (isSamePath(rightPanel.path, mount)) labels.push("2");
         return labels.length > 0 ? labels.join(", ") : null;
     };
 
     const getDirLabel = (path: string) => {
         const labels: string[] = [];
-        if (leftPanel.path === path) labels.push("1");
-        if (rightPanel.path === path) labels.push("2");
+        if (isSamePath(leftPanel.path, path)) labels.push("1");
+        if (isSamePath(rightPanel.path, path)) labels.push("2");
         return labels.length > 0 ? labels.join(", ") : null;
     };
 
@@ -93,86 +91,7 @@ export const Local: React.FC = () => {
         }
     };
 
-    const renderNode = (entry: DirectoryEntry, depth = 0) => {
-        const isExpanded = expandedPaths[entry.path];
-        const children = directoryTree[entry.path];
-        const canExpand = entry.is_dir && entry.has_subdirs;
 
-        const isActive =
-            leftPanel.path === entry.path || rightPanel.path === entry.path;
-
-        const marginLeft = 36 + depth * 24;
-
-        return (
-            <li key={entry.path}>
-                <div
-                    className={`${styles.childItemRow} ${isActive ? styles.active : ""
-                        }`}
-                    style={{ marginLeft }}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        handleClick(entry.path, e);
-                    }}
-                    onAuxClick={async (e) => {
-                        if (e.button === 1) { // Middle click
-                            e.stopPropagation();
-                            e.preventDefault();
-                            const targetPanel = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
-                            addTab(targetPanel, entry.path);
-                            const targetPanelObj = targetPanel === "left" ? leftPanel : rightPanel;
-                            await setPanelPath(targetPanel, entry.path, targetPanelObj.sortKey, targetPanelObj.sortDir);
-                        }
-                    }}
-                    onMouseDown={(e) => {
-                        if (e.button === 1) e.preventDefault();
-                    }}
-                >
-                    {canExpand && (
-                        <span
-                            className={styles.arrowContainer}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                handleExpand(entry.path);
-                            }}
-                        >
-                            <CaretIcon
-                                className={`${styles.arrowIcon} ${isExpanded ? styles.arrowDown : ""
-                                    }`}
-                            />
-                        </span>
-                    )}
-
-                    <FolderIcon
-                        className={`${styles.folderIcon} ${entry.restricted
-                            ? styles.folderIconRestricted
-                            : ""
-                            }`}
-                    />
-
-                    <span className={styles.folderName} title={entry.name}>
-                        {entry.name}
-                    </span>
-
-                    {getDirLabel(entry.path) && (
-                        <span className={styles.selectionLabel}>
-                            {getDirLabel(entry.path)}
-                        </span>
-                    )}
-                </div>
-
-                {isExpanded && canExpand && children && (
-                    <ul
-                        className={styles.childList}
-                        style={{ "--depth": depth } as any}
-                    >
-                        {children
-                            .filter((c) => c.is_dir)
-                            .map((c) => renderNode(c, depth + 1))}
-                    </ul>
-                )}
-            </li>
-        );
-    };
 
     return (
         <div className={styles.sidebarSection}>
@@ -188,7 +107,7 @@ export const Local: React.FC = () => {
                 )}
                 {disks.filter(d => !d.removable).map((d) => {
                     const children = directoryTree[d.mount_point];
-                    const isActive = leftPanel.path === d.mount_point || rightPanel.path === d.mount_point;
+                    const isActive = isSamePath(leftPanel.path, d.mount_point) || isSamePath(rightPanel.path, d.mount_point);
                     const canExpand = true;
 
                     return (
@@ -219,7 +138,13 @@ export const Local: React.FC = () => {
                             {expandedPaths[d.mount_point] && children && (
                                 <div className={styles.expandedContent}>
                                     <ul className={styles.childList}>
-                                        {children.filter((x) => x.is_dir).map((entry) => renderNode(entry))}
+                                        {children.filter((x) => x.is_dir).map((entry) => (
+                                            <SidebarTreeNode
+                                                key={entry.path}
+                                                entry={entry}
+                                                onItemClick={handleClick}
+                                            />
+                                        ))}
                                     </ul>
                                 </div>
                             )}
@@ -233,7 +158,7 @@ export const Local: React.FC = () => {
                 )}
                 {disks.filter(d => d.removable).map((d) => {
                     const children = directoryTree[d.mount_point];
-                    const isActive = leftPanel.path === d.mount_point || rightPanel.path === d.mount_point;
+                    const isActive = isSamePath(leftPanel.path, d.mount_point) || isSamePath(rightPanel.path, d.mount_point);
                     const canExpand = true;
 
                     return (
@@ -264,7 +189,13 @@ export const Local: React.FC = () => {
                             {expandedPaths[d.mount_point] && children && (
                                 <div className={styles.expandedContent}>
                                     <ul className={styles.childList}>
-                                        {children.filter((x) => x.is_dir).map((entry) => renderNode(entry))}
+                                        {children.filter((x) => x.is_dir).map((entry) => (
+                                            <SidebarTreeNode
+                                                key={entry.path}
+                                                entry={entry}
+                                                onItemClick={handleClick}
+                                            />
+                                        ))}
                                     </ul>
                                 </div>
                             )}
@@ -276,7 +207,7 @@ export const Local: React.FC = () => {
                 <div className={styles.subsectionLabel}>Network</div>
                 {connections.map((conn) => {
                     const path = `ftp://${conn.id}/`;
-                    const isActive = leftPanel.path === path || rightPanel.path === path;
+                    const isActive = isSamePath(leftPanel.path, path) || isSamePath(rightPanel.path, path);
                     const children = directoryTree[path];
 
                     return (
@@ -309,7 +240,13 @@ export const Local: React.FC = () => {
                             {expandedPaths[path] && children && (
                                 <div className={styles.expandedContent}>
                                     <ul className={styles.childList}>
-                                        {children.filter((x) => x.is_dir).map((entry) => renderNode(entry))}
+                                        {children.filter((x) => x.is_dir).map((entry) => (
+                                            <SidebarTreeNode
+                                                key={entry.path}
+                                                entry={entry}
+                                                onItemClick={handleClick}
+                                            />
+                                        ))}
                                     </ul>
                                 </div>
                             )}
