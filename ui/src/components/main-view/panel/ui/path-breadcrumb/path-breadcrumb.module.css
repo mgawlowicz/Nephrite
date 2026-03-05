@@ -26,8 +26,8 @@
 }
 
 .homeBtn svg {
-    width: 16px;
-    height: 16px;
+    width: 20px;
+    height: 20px;
 }
 
 .homeBtn svg path {
@@ -133,7 +133,6 @@
     cursor: pointer;
     margin-left: auto;
     transition: all 0.15s;
-    opacity: 0.5;
 }
 
 .editBtn:hover {
@@ -142,8 +141,8 @@
 }
 
 .editBtn svg {
-    width: 16px;
-    height: 16px;
+    width: 18px;
+    height: 18px;
 }
 
 .editBtn svg path {
@@ -162,7 +161,7 @@
     outline: none;
     color: var(--panel-text-active);
     font-size: 14px;
-    height: 26px;
+    height: 28px;
     padding: 0 4px;
     font-family: inherit;
     width: 100%;
