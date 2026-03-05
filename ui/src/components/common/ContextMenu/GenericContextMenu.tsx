@@ -7,14 +7,14 @@ export interface ContextMenuConfig {
     groups?: {
         label: string;
         shortcut?: string;
-        icon?: string;
+        icon?: React.ReactNode | string;
         disabled?: boolean;
         onClick: () => void;
     }[][];
     details?: {
         label: string;
         shortcut?: string;
-        icon?: string;
+        icon?: React.ReactNode | string;
         onClick: () => void;
     };
 }
