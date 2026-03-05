@@ -7,9 +7,9 @@
 
 .fileGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 16px;
-    padding: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+    padding: 12px 6px 12px 12px;
 }
 
 .gridItem {
@@ -18,7 +18,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    padding: 16px;
+    padding: 8px 4px;
     border: 1px solid transparent;
     border-radius: 8px;
     cursor: pointer;
@@ -32,6 +32,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-size: 14px;
 }
 
 .gridItem:hover,
@@ -52,9 +53,9 @@
 
 
 .gridItemIcon {
-    width: 64px;
-    height: 64px;
-    margin-bottom: 12px;
+    width: 48px;
+    height: 48px;
+    margin-bottom: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -63,13 +64,13 @@
 
 .gridFolderIcon,
 .gridFileIcon {
-    width: 64px;
-    height: 64px;
+    width: 48px;
+    height: 48px;
 }
 
 .gridThumbnail {
-    width: 64px;
-    height: 64px;
+    width: 48px;
+    height: 48px;
     object-fit: cover;
     border-radius: 6px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -85,7 +86,7 @@
 
 /* Custom scrollbars */
 .fileGridWrapper::-webkit-scrollbar {
-    width: 8px;
+    width: 6px;
 }
 
 .fileGridWrapper::-webkit-scrollbar-track {

@@ -1,5 +1,5 @@
 .contextItem {
-    padding: 6px 8px;
+    padding: 4px 6px;
     border-radius: 4px;
     display: flex;
     flex-direction: row;
@@ -7,6 +7,7 @@
     justify-content: space-between;
     gap: 48px;
     color: var(--panel-text);
+    font-size: 14px;
 }
 
 .contextItem:not(.disabled):hover {
@@ -87,8 +88,7 @@
     fill: var(--panel-icon-active);
 }
 
-
 .contextItemKey {
-    font-size: 14px;
+    font-size: 12px;
     color: var(--panel-text-dim);
 }
