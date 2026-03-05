@@ -10,10 +10,10 @@
   cursor: pointer;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  border-radius: 8px;
-  transition: all 0.2s;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 4px;
+  transition: background-color 0.15s;
   color: var(--panel-text);
 }
 
@@ -30,16 +30,16 @@
 
 .button:hover path,
 .button.active path {
-  fill: var(--panel-icon-active);
+  fill: var(--panel-text-active);
 }
 
 .icon {
-  height: 24px;
-  width: 24px;
+  height: 20px;
+  width: 20px;
 }
 
 .label {
-  font-size: 16px;
+  font-size: 14px;
   color: inherit;
 }
 
@@ -93,4 +93,15 @@
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
+}
+
+@container panel (max-width: 490px) {
+  .label {
+    display: none;
+  }
+
+  .button {
+    padding: 4px;
+    gap: 0;
+  }
 }
