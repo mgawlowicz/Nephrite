@@ -22,7 +22,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                         onClick={action.onClick}
                         role={action.onClick ? "button" : undefined}
                     >
-                        <img src={action.iconSrc} alt={action.alt} />
+                        <action.Icon />
                     </span>
                 ))}
             </div>
@@ -30,7 +30,7 @@ export const SidebarFooter: React.FC<SidebarFooterProps> = ({
                 onClick={secondaryAction.onClick}
                 role={secondaryAction.onClick ? "button" : undefined}
             >
-                <img src={secondaryAction.iconSrc} alt={secondaryAction.alt} />
+                <secondaryAction.Icon />
             </span>
         </div>
     );

@@ -4,6 +4,9 @@ import { useAppStore } from "../../../../store/useAppStore";
 import { setPanelPath } from "../../../../ipc/commands";
 import { AddCollectionsModal } from "./AddCollectionsModal";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
+import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
+import PurpleCircleIcon from "/assets/outlined-icons/new-icons/circle-fill-purple.svg?react";
+import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
 
 interface DirectoryEntry {
     name: string;
@@ -107,7 +110,7 @@ export const Collections: React.FC = () => {
         const isActive =
             leftPanel.path === entry.path || rightPanel.path === entry.path;
 
-        const marginLeft = 32 + depth * 24;
+        const marginLeft = 36 + depth * 24;
 
         return (
             <li key={entry.path}>
@@ -143,8 +146,7 @@ export const Collections: React.FC = () => {
                                 handleExpand(entry.path);
                             }}
                         >
-                            <img
-                                src="/assets/outlined-icons/new-icons/caret-right-fill.svg"
+                            <CaretIcon
                                 className={`${styles.arrowIcon} ${isExpanded ? styles.arrowDown : ""
                                     }`}
                             />
@@ -186,9 +188,7 @@ export const Collections: React.FC = () => {
     return (
         <div className={styles.sidebarSection}>
             <div className={styles.label}>
-                <img
-                    src="/assets/outlined-icons/new-icons/circle-fill-purple.svg"
-                />
+                <PurpleCircleIcon />
                 <span>Collections</span>
             </div>
 
@@ -232,8 +232,7 @@ export const Collections: React.FC = () => {
                                 }}
                             >
                                 {canExpand && (
-                                    <img
-                                        src="/assets/outlined-icons/new-icons/caret-right-fill.svg"
+                                    <CaretIcon
                                         className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[targetPath]
                                             ? styles.arrowDown
                                             : ""
@@ -256,8 +255,8 @@ export const Collections: React.FC = () => {
                                             maskRepeat: "no-repeat",
                                             WebkitMaskSize: "contain",
                                             maskSize: "contain",
-                                            width: "20px",
-                                            height: "20px",
+                                            width: "18px",
+                                            height: "18px",
                                         }}
                                     />
                                 )}
@@ -299,7 +298,7 @@ export const Collections: React.FC = () => {
                             setModalOpen(true);
                         }}
                     >
-                        <img src="/assets/outlined-icons/new-icons/plus.svg" />
+                        <PlusIcon />
                         <span>Add item</span>
                     </button>
                 </div>

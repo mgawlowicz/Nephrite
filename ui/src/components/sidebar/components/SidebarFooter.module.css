@@ -12,11 +12,14 @@
     gap: 4px;
 }
 
-.sidebarFooter img {
+.sidebarFooter img,
+.sidebarFooter svg {
     height: 24px;
+    width: 24px;
 }
 
-:global([data-theme="dark"]) .sidebarFooter img {
+:global([data-theme="dark"]) .sidebarFooter img,
+:global([data-theme="dark"]) .sidebarFooter svg {
     filter: invert(0.75);
 }
 

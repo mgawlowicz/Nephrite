@@ -3,6 +3,12 @@ import styles from "./local.module.css";
 import { useAppStore } from "../../../../store/useAppStore";
 import { setPanelPath } from "../../../../ipc/commands";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
+import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
+import OrangeCircleIcon from "/assets/outlined-icons/new-icons/circle-fill-orange.svg?react";
+import HardDriveIcon from "/assets/outlined-icons/new-icons/hard-drive-fill.svg?react";
+import UsbIcon from "/assets/outlined-icons/new-icons/usb-fill.svg?react";
+import DatabaseIcon from "/assets/outlined-icons/new-icons/collections-icons/database-fill.svg?react";
+import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
 import { AddRemoteModal } from "./AddRemoteModal";
 import { useContextMenu } from "../../../../hooks/useContextMenu";
 import { GenericContextMenu } from "../../../common/ContextMenu/GenericContextMenu";
@@ -95,7 +101,7 @@ export const Local: React.FC = () => {
         const isActive =
             leftPanel.path === entry.path || rightPanel.path === entry.path;
 
-        const marginLeft = 32 + depth * 24;
+        const marginLeft = 36 + depth * 24;
 
         return (
             <li key={entry.path}>
@@ -129,8 +135,7 @@ export const Local: React.FC = () => {
                                 handleExpand(entry.path);
                             }}
                         >
-                            <img
-                                src="/assets/outlined-icons/new-icons/caret-right-fill.svg"
+                            <CaretIcon
                                 className={`${styles.arrowIcon} ${isExpanded ? styles.arrowDown : ""
                                     }`}
                             />
@@ -172,9 +177,7 @@ export const Local: React.FC = () => {
     return (
         <div className={styles.sidebarSection}>
             <div className={styles.label}>
-                <img
-                    src="/assets/outlined-icons/new-icons/circle-fill-orange.svg"
-                />
+                <OrangeCircleIcon />
                 <span>Local</span>
             </div>
 
@@ -195,8 +198,7 @@ export const Local: React.FC = () => {
                                 onClick={(e) => handleClick(d.mount_point, e)}
                             >
                                 {canExpand && (
-                                    <img
-                                        src="/assets/outlined-icons/new-icons/caret-right-fill.svg"
+                                    <CaretIcon
                                         className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[d.mount_point] ? styles.arrowDown : ""}`}
                                         onClick={(e) => {
                                             e.stopPropagation();
@@ -204,7 +206,7 @@ export const Local: React.FC = () => {
                                         }}
                                     />
                                 )}
-                                <img src="/assets/outlined-icons/new-icons/hard-drive-fill.svg" className={styles.sidebarSectionItemIcon} alt={d.short_label} />
+                                <HardDriveIcon className={styles.sidebarSectionItemIcon} />
                                 <span className={styles.sidebarSectionItemLabel}>
                                     {`Disk (${d.short_label})`}
                                 </span>
@@ -241,8 +243,7 @@ export const Local: React.FC = () => {
                                 onClick={(e) => handleClick(d.mount_point, e)}
                             >
                                 {canExpand && (
-                                    <img
-                                        src="/assets/outlined-icons/new-icons/caret-right-fill.svg"
+                                    <CaretIcon
                                         className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[d.mount_point] ? styles.arrowDown : ""}`}
                                         onClick={(e) => {
                                             e.stopPropagation();
@@ -250,7 +251,7 @@ export const Local: React.FC = () => {
                                         }}
                                     />
                                 )}
-                                <img src="/assets/outlined-icons/new-icons/usb-fill.svg" className={styles.sidebarSectionItemIcon} alt={d.short_label} />
+                                <UsbIcon className={styles.sidebarSectionItemIcon} />
                                 <span className={styles.sidebarSectionItemLabel}>
                                     {`USB (${d.short_label})`}
                                 </span>
@@ -285,19 +286,16 @@ export const Local: React.FC = () => {
                                 onClick={(e) => handleClick(path, e)}
                                 onContextMenu={(e) => handleContextMenu(e, conn)}
                             >
-                                <img
-                                    src="/assets/outlined-icons/new-icons/caret-right-fill.svg"
+                                <CaretIcon
                                     className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[path] ? styles.arrowDown : ""}`}
                                     onClick={(e) => {
                                         e.stopPropagation();
                                         handleExpand(path);
                                     }}
                                 />
-                                <img
-                                    src="/assets/outlined-icons/new-icons/collections-icons/database-fill.svg"
+                                <DatabaseIcon
                                     className={styles.sidebarSectionItemIcon}
                                     style={{ filter: "invert(63%) sepia(87%) saturate(2227%) hue-rotate(301deg) brightness(97%) contrast(92%)" }}
-                                    alt="FTP"
                                 />
                                 <span className={styles.sidebarSectionItemLabel}>
                                     {`FTP: ${conn.label}`}
@@ -320,20 +318,16 @@ export const Local: React.FC = () => {
                 })}
 
                 <li className={styles.sidebarSectionItemWrapper}>
-                    <div
-                        className={styles.sidebarSectionItem}
+                    <button
+                        type="button"
+                        className={styles.sidebarAddItemButton}
                         onClick={() => setRemoteModalOpen(true)}
                     >
-                        <img
-                            src="/assets/outlined-icons/new-icons/plus.svg"
-                            className={styles.sidebarSectionItemIcon}
-                            style={{ width: 16, height: 16, padding: 2, boxSizing: 'border-box' }}
-                            alt="Add"
-                        />
+                        <PlusIcon />
                         <span className={styles.sidebarSectionItemLabel}>
                             Add remote disk
                         </span>
-                    </div>
+                    </button>
                 </li>
             </ul>
 

@@ -78,7 +78,8 @@
     background: rgba(255, 255, 255, 0.05);
 }
 
-.closeButton img {
+.closeButton img,
+.closeButton svg {
     width: 14px;
     height: 14px;
     opacity: 0.4;
@@ -163,7 +164,8 @@
     background: #252525;
 }
 
-.browseButton img {
+.browseButton img,
+.browseButton svg {
     width: 14px;
     height: 14px;
     filter: invert(1);
@@ -221,7 +223,8 @@
     opacity: 1 !important;
 }
 
-.removePathButton img {
+.removePathButton img,
+.removePathButton svg {
     filter: invert(1);
 }
 
