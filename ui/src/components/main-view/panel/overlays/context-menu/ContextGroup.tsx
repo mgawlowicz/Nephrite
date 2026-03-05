@@ -6,7 +6,7 @@ interface ContextGroupProps {
   items: {
     label: string;
     shortcut?: string;
-    icon?: string;
+    icon?: React.ReactNode | string;
     disabled?: boolean;
     onClick: () => void;
   }[];
