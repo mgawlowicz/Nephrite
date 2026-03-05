@@ -63,6 +63,9 @@ export const ListView = ({
                     </div>
                     <div className={listStyles.fileExt}></div>
                     <div className={listStyles.fileSize}></div>
+                    <div className={listStyles.fileOwner}></div>
+                    <div className={listStyles.filePermissions}></div>
+                    <div className={listStyles.fileCreated}></div>
                     <div className={listStyles.fileModified}></div>
                 </div>
             );

@@ -52,7 +52,7 @@
 /* Lista plików */
 .selectedDetails {
     border-top: 1px solid var(--panel-border);
-    padding: 16px;
+    padding: 12px;
     background-color: var(--panel-footer-bg);
     color: var(--panel-text);
 }
@@ -61,17 +61,6 @@
     background-color: var(--panel-bg-active) !important;
 }
 
-.selected .fileName span,
-.selected .fileExt,
-.selected .fileSize,
-.selected .fileModified {
-    color: var(--panel-text-active) !important;
-}
-
-.selected .folderIcon,
-.selected .fileIcon {
-    fill: var(--panel-icon-active);
-}
 
 
 .inlineInput {

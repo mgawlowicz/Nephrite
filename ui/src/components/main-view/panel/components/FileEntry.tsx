@@ -57,8 +57,8 @@ export const FileEntry = React.memo(({
     }, [onAuxClick]);
 
     const itemClassName = displayMode === "list"
-        ? `${listStyles.fileRow} ${isSelected ? baseStyles.selected : ""} ${isEditing ? baseStyles.editing : ""}`
-        : `${gridStyles.gridItem} ${isSelected ? baseStyles.selected : ""} ${isEditing ? baseStyles.editing : ""}`;
+        ? `${listStyles.fileRow} ${isSelected ? listStyles.selected : ""} ${isEditing ? baseStyles.editing : ""}`
+        : `${gridStyles.gridItem} ${isSelected ? gridStyles.selected : ""} ${isEditing ? baseStyles.editing : ""}`;
 
     return (
         <div
@@ -88,6 +88,9 @@ export const FileEntry = React.memo(({
                     </div>
                     <div className={listStyles.fileExt}>{entry.ext}</div>
                     <div className={listStyles.fileSize}>{entry.formatted_size}</div>
+                    <div className={listStyles.fileOwner}>user</div>
+                    <div className={listStyles.filePermissions}>rwxr-xr-x</div>
+                    <div className={listStyles.fileCreated}>{entry.formatted_date}</div>
                     <div className={listStyles.fileModified}>{entry.formatted_date}</div>
                 </>
             ) : (

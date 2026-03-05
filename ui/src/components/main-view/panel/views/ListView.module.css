@@ -42,8 +42,8 @@
 }
 
 .fileListContent {
-    padding-left: 16px;
-    padding-right: 8px;
+    padding-left: 12px;
+    padding-right: 4px;
 }
 
 
@@ -54,29 +54,44 @@
     cursor: pointer;
     padding: 4px 8px;
     border-radius: 4px;
+    margin-bottom: 2px;
 }
 
-.fileRow:hover {
+
+
+.fileRow:hover,
+.fileRow.selected {
     background-color: var(--panel-bg-active);
 }
 
-.fileRow:hover span {
+.fileRow:hover span,
+.fileRow.selected span {
     color: var(--panel-text-active);
 }
 
 .fileRow:hover .fileExt,
+.fileRow.selected .fileExt,
 .fileRow:hover .fileSize,
-.fileRow:hover .fileModified {
+.fileRow.selected .fileSize,
+.fileRow:hover .fileModified,
+.fileRow.selected .fileModified,
+.fileRow:hover .fileCreated,
+.fileRow.selected .fileCreated,
+.fileRow:hover .filePermissions,
+.fileRow.selected .filePermissions,
+.fileRow:hover .fileOwner,
+.fileRow.selected .fileOwner {
     color: var(--panel-text-active);
 }
 
-.fileRow:hover .upIcon {
+.fileRow:hover .upIcon,
+.fileRow.selected .upIcon {
     fill: var(--panel-icon-active);
 }
 
 .upIcon {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
     fill: var(--panel-icon);
     margin: 2px 0;
@@ -93,14 +108,17 @@
 
 .folderIcon,
 .fileIcon {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
     fill: var(--panel-icon);
     transition: fill 0.2s;
 }
 
-.fileRow:hover .folderIcon {
+.fileRow:hover .folderIcon,
+.fileRow.selected .folderIcon,
+.fileRow:hover .fileIcon,
+.fileRow.selected .fileIcon {
     fill: var(--panel-icon-active);
 }
 
@@ -118,6 +136,7 @@
 .fileModified {
     padding: 4px 8px;
     color: var(--panel-text);
+    font-size: 14px;
 }
 
 .fileExt,
@@ -131,4 +150,37 @@
     display: flex;
     align-items: center;
     justify-content: end;
+}
+
+/* New columns - specific styles */
+.fileCreated,
+.filePermissions,
+.fileOwner {
+    padding: 4px 8px;
+    color: var(--panel-text);
+    font-size: 14px;
+    display: none;
+    /* Hidden by default */
+}
+
+@container panel (min-width: 1440px) {
+    .fileRow {
+        grid-template-columns: 5fr 1fr 1fr 1fr 1.2fr 1.5fr 1.5fr;
+    }
+
+    .fileRow .fileCreated,
+    .fileRow .filePermissions,
+    .fileRow .fileOwner {
+        display: flex;
+        align-items: center;
+    }
+
+    .fileRow .fileCreated {
+        justify-content: end;
+    }
+
+    .fileRow .filePermissions,
+    .fileRow .fileOwner {
+        justify-content: start;
+    }
 }
