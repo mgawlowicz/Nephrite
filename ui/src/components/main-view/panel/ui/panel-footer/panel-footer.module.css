@@ -1,0 +1,31 @@
+.footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background-color: var(--panel-footer-bg);
+    color: var(--panel-text);
+    border-top: 1px solid var(--panel-border);
+    font-size: 14px;
+    height: 34px;
+    flex-shrink: 0;
+    user-select: none;
+}
+
+.selectionInfo {
+    display: flex;
+    gap: 12px;
+    color: var(--panel-text);
+}
+
+.freeSpace {
+    color: var(--panel-text-dim);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.freeValue {
+    font-weight: 500;
+    color: var(--panel-text);
+}

@@ -39,11 +39,13 @@ export async function initEventListeners() {
       panel_id: "left" | "right";
       path: string;
       entries: any[];
+      available_space: number | null;
     };
 
     setPanel(payload.panel_id, {
       path: payload.path,
       entries: payload.entries,
+      availableSpace: payload.available_space,
       loading: false
     });
 

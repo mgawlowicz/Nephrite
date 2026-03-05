@@ -12,6 +12,7 @@ use tokio::time::sleep;
 use crate::models::DirectoryChangedPayload;
 use crate::core::sys::event_bus::emit_directory_changed;
 use crate::core::vfs::VfsRouter;
+use crate::core::fs::disk_manager::get_available_space;
 
 /// Manages file system watchers for active panels.
 /// Incorporates Tokio async tasks and debouncing to prevent event flooding.
@@ -108,6 +109,7 @@ impl FsWatcherManager {
                                 panel_id: panel_id_for_task.clone(),
                                 path: path_for_task.clone(),
                                 entries: vec![],
+                                available_space: None,
                             };
                             emit_directory_changed(&app_handle, payload);
                             break; // Kill task
@@ -115,10 +117,18 @@ impl FsWatcherManager {
 
                         // Fetch updated directory list
                         if let Ok(entries) = vfs.list_dir(&path_for_task, &sort_key_for_task, &sort_dir_for_task).await {
+                            let available_space = if !path_for_task.contains("://") || path_for_task.starts_with("local://") {
+                                let clean_path = path_for_task.replace("local://", "");
+                                get_available_space(&clean_path)
+                            } else {
+                                None
+                            };
+
                             let payload = DirectoryChangedPayload {
                                 panel_id: panel_id_for_task.clone(),
                                 path: path_for_task.clone(),
                                 entries,
+                                available_space,
                             };
                             emit_directory_changed(&app_handle, payload);
                         }
@@ -134,10 +144,18 @@ impl FsWatcherManager {
         // Emit initial content immediately
         let vfs = self.app_handle.state::<VfsRouter>();
         if let Ok(entries) = vfs.list_dir(&path, &sort_key, &sort_dir).await {
+            let available_space = if !path.contains("://") || path.starts_with("local://") {
+                let clean_path = path.replace("local://", "");
+                get_available_space(&clean_path)
+            } else {
+                None
+            };
+
             let payload = DirectoryChangedPayload {
                 panel_id: panel_id.clone(),
                 path: path.clone(),
                 entries,
+                available_space,
             };
             emit_directory_changed(&self.app_handle, payload);
         }
