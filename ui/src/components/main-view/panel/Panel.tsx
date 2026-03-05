@@ -3,7 +3,6 @@ import { useAppStore, DirectoryEntry } from "../../../store/useAppStore";
 import { setPanelPath } from "../../../ipc/commands";
 import styles from "./panel.module.css";
 import { TabBar } from "./ui/tab-bar/TabBar";
-import { DiskSelector } from "./ui/disk-selector/DiskSelector";
 import { PathBreadcrumb } from "./ui/path-breadcrumb/PathBreadcrumb";
 import { Toolbar } from "./ui/toolbar/Toolbar";
 import { PanelHeader } from "./ui/panel-header/PanelHeader";
@@ -161,7 +160,6 @@ export default function Panel({ panelId }: PanelProps) {
       {panel.path ? (
         <>
           <div className={styles.breadcrumb}>
-            <DiskSelector panelId={panelId} />
             <PathBreadcrumb path={panel.path} maxVisible={3} onNavigate={navigateTo} />
           </div>
           <div className={styles.toolbar}>

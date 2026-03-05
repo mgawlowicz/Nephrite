@@ -2,6 +2,7 @@ import React, { useMemo, useState } from "react";
 import styles from "./path-breadcrumb.module.css";
 import CaretRightIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
 import HouseIcon from "/assets/outlined-icons/new-icons/house-fill.svg?react";
+import PenIcon from "/assets/outlined-icons/new-icons/pen.svg?react";
 import { useAppStore } from "../../../../../store/useAppStore";
 
 type Props = {
@@ -15,7 +16,10 @@ export const PathBreadcrumb: React.FC<Props> = ({
   maxVisible = 3,
   onNavigate,
 }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const [inputValue, setInputValue] = useState(path);
   const [open, setOpen] = useState(false);
+  const inputRef = React.useRef<HTMLInputElement>(null);
   const wrapperRef = React.useRef<HTMLDivElement>(null);
   const connections = useAppStore((s) => s.connections);
   const collections = useAppStore((s) => s.collections);
@@ -102,10 +106,33 @@ export const PathBreadcrumb: React.FC<Props> = ({
     return index === 0 ? "/" : parts.slice(1, index + 1).join(sep);
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      onNavigate(inputValue);
+      setIsEditing(false);
+    } else if (e.key === "Escape") {
+      setInputValue(path);
+      setIsEditing(false);
+    }
+  };
+
+  const startEditing = () => {
+    setInputValue(path);
+    setIsEditing(true);
+  };
+
+  React.useEffect(() => {
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+      inputRef.current.select();
+    }
+  }, [isEditing]);
+
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
         setOpen(false);
+        setIsEditing(false);
       }
     };
 
@@ -118,57 +145,75 @@ export const PathBreadcrumb: React.FC<Props> = ({
 
   return (
     <div className={styles.breadcrumb} ref={wrapperRef}>
-      {/* Home icon – always first */}
-      <span className={styles.homeBtn} onClick={() => onNavigate("")} title="Home">
-        <HouseIcon />
-      </span>
-      <CaretRightIcon className={styles.separator} />
-      {hidden.length > 0 && (
-        <div className={styles.dropdownWrapper}>
-          <span
-            onClick={() => setOpen((o) => !o)}
-            className={styles.dropdownTrigger}
-          >
-            …
+      {isEditing ? (
+        <input
+          ref={inputRef}
+          type="text"
+          className={styles.pathInput}
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          onBlur={() => setIsEditing(false)}
+        />
+      ) : (
+        <>
+          {/* Home icon – always first */}
+          <span className={styles.homeBtn} onClick={() => onNavigate("")} title="Home">
+            <HouseIcon />
           </span>
+          <CaretRightIcon className={styles.separator} />
+          {hidden.length > 0 && (
+            <div className={styles.dropdownWrapper}>
+              <span
+                onClick={() => setOpen((o) => !o)}
+                className={styles.dropdownTrigger}
+              >
+                …
+              </span>
 
-          {open && (
-            <div className={styles.dropdownMenu}>
-              {hidden.map((p, i) => (
-                <div
-                  key={i}
-                  onClick={() => {
-                    onNavigate(buildPath(i));
-                    setOpen(false);
-                  }}
-                  className={styles.dropdownItem}
-                >
-                  {p}
+              {open && (
+                <div className={styles.dropdownMenu}>
+                  {hidden.map((p, i) => (
+                    <div
+                      key={i}
+                      onClick={() => {
+                        onNavigate(buildPath(i));
+                        setOpen(false);
+                      }}
+                      className={styles.dropdownItem}
+                    >
+                      {p}
+                    </div>
+                  ))}
                 </div>
-              ))}
+              )}
             </div>
           )}
-        </div>
+
+          {visible.map((p, i) => {
+            const index = parts.length - visible.length + i;
+
+            return (
+              <React.Fragment key={index}>
+                {(hidden.length > 0 || i > 0) && (
+                  <CaretRightIcon className={styles.separator} />
+                )}
+
+                <span
+                  onClick={() => onNavigate(buildPath(index))}
+                  className={`${styles.segment} ${index === parts.length - 1 ? styles.activeSegment : ""}`}
+                >
+                  {p}
+                </span>
+              </React.Fragment>
+            );
+          })}
+
+          <span className={styles.editBtn} title="Click to edit path" onClick={startEditing}>
+            <PenIcon />
+          </span>
+        </>
       )}
-
-      {visible.map((p, i) => {
-        const index = parts.length - visible.length + i;
-
-        return (
-          <React.Fragment key={index}>
-            {(hidden.length > 0 || i > 0) && (
-              <CaretRightIcon className={styles.separator} />
-            )}
-
-            <span
-              onClick={() => onNavigate(buildPath(index))}
-              className={styles.segment}
-            >
-              {p}
-            </span>
-          </React.Fragment>
-        );
-      })}
     </div>
   );
 };
