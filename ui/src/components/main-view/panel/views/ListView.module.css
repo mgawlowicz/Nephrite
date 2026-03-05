@@ -16,7 +16,7 @@
 
 /* Custom scrollbars */
 .fileList::-webkit-scrollbar {
-    width: 8px;
+    width: 6px;
 }
 
 .fileList::-webkit-scrollbar-track {
@@ -43,7 +43,7 @@
 
 .fileListContent {
     padding-left: 12px;
-    padding-right: 4px;
+    padding-right: 6px;
 }
 
 
@@ -52,7 +52,8 @@
     display: grid;
     grid-template-columns: 5fr 1.5fr 1.5fr 2fr;
     cursor: pointer;
-    padding: 4px 8px;
+    padding: 4px;
+    align-items: center;
     border-radius: 4px;
     margin-bottom: 2px;
 }
@@ -94,7 +95,6 @@
     height: 18px;
     flex-shrink: 0;
     fill: var(--panel-icon);
-    margin: 2px 0;
 }
 
 .fileName {
@@ -129,12 +129,12 @@
     flex: 1;
     padding-right: 32px;
     color: var(--panel-text);
+    line-height: 1;
 }
 
 .fileExt,
 .fileSize,
 .fileModified {
-    padding: 4px 8px;
     color: var(--panel-text);
     font-size: 14px;
 }
@@ -156,7 +156,6 @@
 .fileCreated,
 .filePermissions,
 .fileOwner {
-    padding: 4px 8px;
     color: var(--panel-text);
     font-size: 14px;
     display: none;
