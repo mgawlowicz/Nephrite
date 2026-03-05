@@ -35,8 +35,7 @@
     --sidebar-hover-bg: #dbdbdb;
     --sidebar-active-bg: #cce5ff;
     --sidebar-active-text: #000000;
-    --sidebar-border: transparent;
-    /* Originally no border in light mode */
+    --sidebar-border: #cecece;
 
     /* Sidebar Modals */
     --modal-overlay: rgba(0, 0, 0, 0.4);
@@ -117,7 +116,7 @@
     --sidebar-hover-bg: #343434;
     --sidebar-active-bg: #2e2e2e;
     --sidebar-active-text: #d2d2d2;
-    --sidebar-border: #272727;
+    --sidebar-border: #363636;
 
     /* Sidebar Modals */
     --modal-overlay: rgba(0, 0, 0, 0.5);
