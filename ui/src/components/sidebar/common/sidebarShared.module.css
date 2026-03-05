@@ -22,10 +22,27 @@
     width: 10px;
 }
 
+.subsectionLabel {
+    font-size: 10px;
+    font-weight: 600;
+    color: #606060;
+    text-transform: uppercase;
+    margin: 8px 0 2px 16px;
+    letter-spacing: 0.5px;
+}
+
+.subsectionLabel:first-child {
+    margin-top: 0;
+}
+
 .sidebarSectionList {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    list-style: none;
+    /* local miał list-style: none, padding: 0, margin: 0; dla collections.module.css po prostu ul miało gap, dodajmy resetowanie */
+    padding: 0;
+    margin: 0;
 }
 
 .sidebarSectionItemWrapper {
@@ -34,6 +51,7 @@
     gap: 4px;
 }
 
+/* Base item row */
 .sidebarSectionItem {
     display: flex;
     flex-direction: row;
@@ -48,10 +66,16 @@
     background-color: #2C2C2C;
 }
 
-.sidebarSectionItem.active .sidebarSectionItemLabel,
-.sidebarSectionItem.active .sidebarSectionItemIcon,
-.sidebarSectionItem.active .sidebarSectionItemIconArrow {
+/* W Local: .sidebarSectionItem.active .sidebarSectionItemLabel, .sidebarSectionItem.active .sidebarSectionItemIcon { color: #BEBEBE; fill: #BEBEBE; } */
+/* W Collections: .sidebarSectionItem.active .sidebarSectionItemLabel, .sidebarSectionItem.active .sidebarSectionItemIcon, .sidebarSectionItem.active .sidebarSectionItemIconArrow { color: #BEBEBE; } */
+/* Podsumowując ten stan: */
+
+.sidebarSectionItem.active .sidebarSectionItemLabel {
     color: #BEBEBE;
+}
+
+.sidebarSectionItem.active .sidebarSectionItemIcon {
+    filter: brightness(1.4);
 }
 
 .sidebarSectionItem:hover {
@@ -77,12 +101,11 @@
 .sidebarSectionItemLabel {
     font-size: 14px;
     color: #939393;
-    /* #000 */
 }
 
 .sidebarAddItemContainer {
     display: flex;
-    margin-top: 4px;
+    margin-top: 2px;
 }
 
 .sidebarAddItemButton {
@@ -112,9 +135,9 @@
 
 .sidebarAddItemButton span {
     color: #939393;
-    /* #000 */
 }
 
+/* Selection hint / labels ( 1, 2 ) */
 .selectionLabel {
     margin-left: auto;
     color: #707070;
@@ -125,6 +148,7 @@ ul {
     gap: 2px;
 }
 
+/* Elementy drzewiaste widoku plików i kolekcji */
 .childItemRow {
     display: flex;
     flex-direction: row;
@@ -138,27 +162,42 @@ ul {
     border-radius: 4px;
 }
 
+.expandedContent {
+    position: relative;
+    /* This class wrapper was missing from the shared CSS */
+}
+
 .childItemRow::before {
     content: "";
     position: absolute;
-    left: -14px;
+    left: -13px;
     top: 25%;
     width: 8px;
     height: 6px;
-
     border-left: 1px solid #363636;
     border-bottom: 1px solid #363636;
     border-bottom-left-radius: 8px;
 }
 
+/* List element dla potomków w drzewie (rozszerzenie) */
+.childList {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    position: relative;
+    list-style: none;
+}
+
 .childList>li {
     position: relative;
+    list-style: none;
 }
 
 .childList>li::before {
     content: "";
     position: absolute;
-    left: calc((var(--depth, -1) + 1) * 24px + 22px);
+    left: calc((var(--depth, -1) + 1) * 24px + 23px);
     top: -2px;
     bottom: 0;
     width: 1px;
@@ -166,12 +205,12 @@ ul {
 }
 
 .childList>li:last-child::before {
-    left: calc((var(--depth, -1) + 1) * 24px + 22px);
-    height: 8px;
+    left: calc((var(--depth, -1) + 1) * 24px + 23px);
+    height: 10px;
     bottom: 50%;
     background: #363636;
+    z-index: 1;
 }
-
 
 .childItemRow:hover {
     background-color: #2C2C2C;
@@ -182,18 +221,17 @@ ul {
 }
 
 .childItemRow.active .folderName,
-.childItemRow.active .folderIcon,
 .childItemRow.active .arrowIcon {
     color: #BEBEBE;
+    fill: #BEBEBE;
 }
 
-.childList {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 0;
-    position: relative;
-    list-style: none;
+.childItemRow.active .folderIcon {
+    filter: brightness(1.3);
+}
+
+.childItemRow:hover .folderIcon {
+    filter: brightness(1.3);
 }
 
 .childItemRow img,

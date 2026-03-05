@@ -1,12 +1,15 @@
 import React, { useState } from "react";
-import styles from "./collections.module.css";
+import styles from "../../common/sidebarShared.module.css";
 import { useAppStore } from "../../../../store/useAppStore";
 import { setPanelPath } from "../../../../ipc/commands";
+import { isSamePath } from "../../../../utils/pathUtils";
 import { AddCollectionsModal } from "./AddCollectionsModal";
+import { SidebarTreeNode } from "../../common/SidebarTreeNode";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
 import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
 import PurpleCircleIcon from "/assets/outlined-icons/new-icons/circle-fill-purple.svg?react";
 import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
+import { getCollectionIcon } from "./collectionIcons";
 
 interface DirectoryEntry {
     name: string;
@@ -70,13 +73,14 @@ export const Collections: React.FC = () => {
         const panelId = event.ctrlKey ? "right" : "left";
         const panel = panelId === "left" ? leftPanel : rightPanel;
 
-        if (panel.path === targetPath) {
-            useAppStore.getState().setPanel(panelId, {
-                ...panel,
-                path: "",
-                entries: [],
-            });
+        if (isSamePath(panel.path, targetPath)) {
+            useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
             return;
+        }
+
+        // Jeśli w danym oknie nie ma otwartych tabów, to przy kliknięciu tworzymy nowy
+        if (panel.tabs.length === 0) {
+            addTab(panelId, targetPath);
         }
 
         await setPanelPath(panelId, targetPath, panel.sortKey, panel.sortDir);
@@ -84,8 +88,8 @@ export const Collections: React.FC = () => {
 
     const getDirLabel = (path: string) => {
         const labels: string[] = [];
-        if (leftPanel.path === path) labels.push("1");
-        if (rightPanel.path === path) labels.push("2");
+        if (isSamePath(leftPanel.path, path)) labels.push("1");
+        if (isSamePath(rightPanel.path, path)) labels.push("2");
         return labels.length > 0 ? labels.join(", ") : null;
     };
 
@@ -102,88 +106,6 @@ export const Collections: React.FC = () => {
         }
     };
 
-    const renderNode = (entry: DirectoryEntry, depth = 0) => {
-        const isExpanded = expandedPaths[entry.path];
-        const children = directoryTree[entry.path];
-        const canExpand = entry.is_dir && entry.has_subdirs;
-
-        const isActive =
-            leftPanel.path === entry.path || rightPanel.path === entry.path;
-
-        const marginLeft = 36 + depth * 24;
-
-        return (
-            <li key={entry.path}>
-                <div
-                    className={`${styles.childItemRow} ${isActive ? styles.active : ""
-                        }`}
-                    style={{ marginLeft }}
-                    onClick={(e) => {
-                        e.stopPropagation();
-                        const panelId = e.ctrlKey ? "right" : "left";
-                        const panel = panelId === "left" ? leftPanel : rightPanel;
-                        setPanelPath(panelId, entry.path, panel.sortKey, panel.sortDir);
-                    }}
-                    onAuxClick={async (e) => {
-                        if (e.button === 1) { // Middle click
-                            e.stopPropagation();
-                            e.preventDefault();
-                            const targetPanel = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
-                            addTab(targetPanel, entry.path);
-                            const targetPanelObj = targetPanel === "left" ? leftPanel : rightPanel;
-                            await setPanelPath(targetPanel, entry.path, targetPanelObj.sortKey, targetPanelObj.sortDir);
-                        }
-                    }}
-                    onMouseDown={(e) => {
-                        if (e.button === 1) e.preventDefault();
-                    }}
-                >
-                    {canExpand && (
-                        <span
-                            className={styles.arrowContainer}
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                handleExpand(entry.path);
-                            }}
-                        >
-                            <CaretIcon
-                                className={`${styles.arrowIcon} ${isExpanded ? styles.arrowDown : ""
-                                    }`}
-                            />
-                        </span>
-                    )}
-
-                    <FolderIcon
-                        className={`${styles.folderIcon} ${entry.restricted
-                            ? styles.folderIconRestricted
-                            : ""
-                            }`}
-                    />
-
-                    <span className={styles.folderName} title={entry.name}>
-                        {entry.name}
-                    </span>
-
-                    {getDirLabel(entry.path) && (
-                        <span className={styles.selectionLabel}>
-                            {getDirLabel(entry.path)}
-                        </span>
-                    )}
-                </div>
-
-                {isExpanded && canExpand && children && (
-                    <ul
-                        className={styles.childList}
-                        style={{ "--depth": depth } as any}
-                    >
-                        {children
-                            .filter((c) => c.is_dir)
-                            .map((c) => renderNode(c, depth + 1))}
-                    </ul>
-                )}
-            </li>
-        );
-    };
 
     return (
         <div className={styles.sidebarSection}>
@@ -199,7 +121,7 @@ export const Collections: React.FC = () => {
                     const targetPath = item.paths.length === 1 ? item.paths[0] : vfsPath;
 
                     const children = directoryTree[targetPath];
-                    const isActive = leftPanel.path === targetPath || rightPanel.path === targetPath;
+                    const isActive = isSamePath(leftPanel.path, targetPath) || isSamePath(rightPanel.path, targetPath);
 
                     const canExpand = item.is_dir && item.has_subdirs;
 
@@ -244,22 +166,32 @@ export const Collections: React.FC = () => {
                                     />
                                 )}
 
-                                {item.icon && (
-                                    <div
-                                        className={styles.sidebarSectionItemIcon}
-                                        style={{
-                                            backgroundColor: item.color || "currentColor",
-                                            WebkitMaskImage: `url(${item.icon})`,
-                                            maskImage: `url(${item.icon})`,
-                                            WebkitMaskRepeat: "no-repeat",
-                                            maskRepeat: "no-repeat",
-                                            WebkitMaskSize: "contain",
-                                            maskSize: "contain",
-                                            width: "18px",
-                                            height: "18px",
-                                        }}
-                                    />
-                                )}
+                                {item.icon && (() => {
+                                    const iconData = getCollectionIcon(item.icon);
+                                    if (iconData) {
+                                        const IconComp = iconData.Component;
+                                        return <IconComp
+                                            className={styles.sidebarSectionItemIcon}
+                                            style={{ color: item.color || "currentColor", fill: item.color || "currentColor" }}
+                                        />;
+                                    }
+                                    return (
+                                        <div
+                                            className={styles.sidebarSectionItemIcon}
+                                            style={{
+                                                backgroundColor: item.color || "currentColor",
+                                                WebkitMaskImage: `url(${item.icon})`,
+                                                maskImage: `url(${item.icon})`,
+                                                WebkitMaskRepeat: "no-repeat",
+                                                maskRepeat: "no-repeat",
+                                                WebkitMaskSize: "contain",
+                                                maskSize: "contain",
+                                                width: "18px",
+                                                height: "18px",
+                                            }}
+                                        />
+                                    );
+                                })()}
 
                                 <span className={styles.sidebarSectionItemLabel}>
                                     {item.label}
@@ -277,9 +209,17 @@ export const Collections: React.FC = () => {
                                 children && (
                                     <div className={styles.expandedContent}>
                                         <ul className={styles.childList}>
-                                            {children
-                                                .filter((x) => x.is_dir)
-                                                .map((entry) => renderNode(entry))}
+                                            {children.filter((x) => x.is_dir).map((entry) => (
+                                                <SidebarTreeNode
+                                                    key={entry.path}
+                                                    entry={entry}
+                                                    onItemClick={(path, e) => {
+                                                        const panelId = e.ctrlKey ? "right" : "left";
+                                                        const panel = panelId === "left" ? leftPanel : rightPanel;
+                                                        setPanelPath(panelId, path, panel.sortKey, panel.sortDir);
+                                                    }}
+                                                />
+                                            ))}
                                         </ul>
                                     </div>
                                 )}
