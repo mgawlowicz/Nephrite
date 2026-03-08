@@ -11,8 +11,6 @@ import UsbIcon from "/assets/outlined-icons/new-icons/usb-fill.svg?react";
 import DatabaseIcon from "/assets/outlined-icons/new-icons/collections-icons/database-fill.svg?react";
 import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
 import { AddRemoteModal } from "./AddRemoteModal";
-import { useContextMenu } from "../../../../hooks/useContextMenu";
-import { GenericContextMenu } from "../../../common/ContextMenu/GenericContextMenu";
 import { ConfirmModal } from "../../../common/ConfirmModal/ConfirmModal";
 import { SidebarTreeNode } from "../../common/SidebarTreeNode";
 
@@ -44,8 +42,8 @@ export const Local: React.FC = () => {
     const expandedPaths = useAppStore((s) => s.expandedPaths);
     const collapseOther = useAppStore((s) => s.collapseOther);
     const collapseBranch = useAppStore((s) => s.collapseBranch);
+    const showContextMenu = useAppStore((s) => s.showContextMenu);
 
-    const { contextMenu, handleContextMenu, closeContextMenu } = useContextMenu<any>();
     const [confirmModalData, setConfirmModalData] = useState<{ open: boolean, id: string, name: string }>({ open: false, id: "", name: "" });
 
     const handleClick = async (path: string, event: React.MouseEvent) => {
@@ -228,7 +226,25 @@ export const Local: React.FC = () => {
                                     <div
                                         className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
                                         onClick={(e) => handleClick(path, e)}
-                                        onContextMenu={(e) => handleContextMenu(e, conn)}
+                                        onContextMenu={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            showContextMenu(e.clientX, e.clientY, [
+                                                {
+                                                    type: "custom_action",
+                                                    id: "removeConnection",
+                                                    label: "Remove Connection",
+                                                    icon: "/assets/outlined-icons/new-icons/cube.svg",
+                                                    onClick: () => {
+                                                        setConfirmModalData({
+                                                            open: true,
+                                                            id: conn.id,
+                                                            name: conn.label
+                                                        });
+                                                    }
+                                                }
+                                            ], { panelId: "left", target: null, selection: [] });
+                                        }}
                                     >
                                         <CaretIcon
                                             className={`${styles.sidebarSectionItemIconArrow} ${expandedPaths[path] ? styles.arrowDown : ""}`}
@@ -288,31 +304,7 @@ export const Local: React.FC = () => {
                 onClose={() => setRemoteModalOpen(false)}
             />
 
-            {contextMenu && (
-                <GenericContextMenu
-                    x={contextMenu.x}
-                    y={contextMenu.y}
-                    onClose={closeContextMenu}
-                    config={{
-                        groups: [
-                            [
-                                {
-                                    label: "Remove Connection",
-                                    icon: "/assets/outlined-icons/new-icons/cube.svg",
-                                    onClick: () => {
-                                        setConfirmModalData({
-                                            open: true,
-                                            id: contextMenu.item.id || "",
-                                            name: contextMenu.item.label
-                                        });
-                                        closeContextMenu();
-                                    }
-                                }
-                            ]
-                        ]
-                    }}
-                />
-            )}
+
 
             <ConfirmModal
                 open={confirmModalData.open}

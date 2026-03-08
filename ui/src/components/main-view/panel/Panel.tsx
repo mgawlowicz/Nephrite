@@ -14,10 +14,8 @@ import { usePanelActions } from "./hooks/usePanelActions";
 import { usePanelSelection } from "./hooks/usePanelSelection";
 import Dashboard from "../dashboard/Dashboard";
 import { usePanelContextMenu } from "./hooks/usePanelContextMenu";
-import { usePanelContextMenuConfigs } from "./hooks/usePanelContextMenuConfigs";
-import { useFileSystemOperations } from "./hooks/useFileSystemOperations";
-import { ContextGroup } from "./overlays/context-menu/ContextGroup";
-import { ContextItem } from "./overlays/context-menu/context-item/ContextItem";
+import { commandRegistry } from "../../../commands/CommandRegistry";
+import { CommandContext } from "../../../commands/types";
 import { DetailsModal } from "./overlays/details-modal/DetailsModal";
 
 interface PanelProps {
@@ -53,9 +51,7 @@ export default function Panel({ panelId }: PanelProps) {
 
   // --- Logic Hooks ---
   const { navigateTo, goUp, openEntry, rename, addTabAndNavigate } = usePanelActions(panelId);
-  const { handleCopy, handleCut, handlePaste, handleRename, handleDelete } = useFileSystemOperations(panelId);
-  const { contextMenu, handleContextMenu, closeContextMenu } = usePanelContextMenu(panelId);
-  const { folderContextMenuConfig, fileContextMenuConfig } = usePanelContextMenuConfigs(panelId, closeContextMenu, setDetailsModal);
+  const { handleContextMenu, handleEmptyContextMenu } = usePanelContextMenu(panelId);
 
   // Show skeleton only after 150ms to avoid flicker on fast navigations
   useEffect(() => {
@@ -153,30 +149,54 @@ export default function Panel({ panelId }: PanelProps) {
       const isInput = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
       if (isInput) return;
 
-      if (e.ctrlKey && e.key.toLowerCase() === "a") {
+      const target = panel.selected.length === 1
+        ? panel.entries.find(e => e.path === panel.selected[0]) || null
+        : null;
+
+      const context: CommandContext = {
+        panelId,
+        target,
+        selection: panel.selected,
+      };
+
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "n") {
         e.preventDefault();
-        selectAll(panelId);
-        setMultiSelectMode(true);
+        commandRegistry.execute("fs.newFolder", context);
+      } else if (e.ctrlKey && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        commandRegistry.execute("ui.selectAll", context);
       } else if (e.ctrlKey && e.key.toLowerCase() === "c") {
         e.preventDefault();
-        handleCopy();
+        commandRegistry.execute("fs.copy", context);
       } else if (e.ctrlKey && e.key.toLowerCase() === "x") {
         e.preventDefault();
-        handleCut();
+        commandRegistry.execute("fs.cut", context);
       } else if (e.ctrlKey && e.key.toLowerCase() === "v") {
         e.preventDefault();
-        handlePaste();
+        commandRegistry.execute("fs.paste", context);
+      } else if (e.ctrlKey && (e.key === ">" || e.key === ".")) {
+        e.preventDefault();
+        if (panel.selected.length === 1) {
+          commandRegistry.execute("core.openInOtherPanel", context);
+        }
       } else if (e.key === "Delete") {
         e.preventDefault();
-        handleDelete();
+        commandRegistry.execute("fs.delete", context);
       } else if (e.key === "F2") {
         e.preventDefault();
-        handleRename();
+        commandRegistry.execute("fs.rename", context);
+      } else if (e.altKey && e.key === "Enter") {
+        e.preventDefault();
+        commandRegistry.execute("ui.properties", context);
+      } else if (e.key === "Enter" && panel.selected.length === 1 && !e.altKey) {
+        // Core Open via Enter key is technically handleable via commandRegistry but we can just use it
+        e.preventDefault();
+        commandRegistry.execute("core.open", context);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [panelId, activePanel, selectAll, setMultiSelectMode, handleCopy, handleCut, handlePaste, handleDelete, handleRename]);
+  }, [panelId, activePanel, panel]);
 
   return (
     <div
@@ -198,7 +218,7 @@ export default function Panel({ panelId }: PanelProps) {
             <PanelHeader sortKey={panel.sortKey} sortDir={panel.sortDir} onSortChange={handleSortChange} />
           )}
 
-          <div className={styles.viewContainer} onMouseDown={() => clearSelection(panelId)}>
+          <div className={styles.viewContainer} onMouseDown={() => clearSelection(panelId)} onContextMenu={handleEmptyContextMenu}>
             {showSkeleton ? (
               <SkeletonView viewMode={panel.viewMode} />
             ) : (
@@ -241,25 +261,7 @@ export default function Panel({ panelId }: PanelProps) {
         <Dashboard />
       )}
 
-      {
-        contextMenu && (
-          <div
-            className={`${styles.contextMenu} context-menu`}
-            style={{ position: "fixed", top: contextMenu.y, left: contextMenu.x }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {(() => {
-              const config = contextMenu.entry.is_dir ? folderContextMenuConfig(contextMenu.entry) : fileContextMenuConfig(contextMenu.entry);
-              return (
-                <>
-                  {config.groups.map((group: any[], i: number) => <ContextGroup key={i} items={group} />)}
-                  <ContextItem label={config.details.label} shortcut={config.details.shortcut} onClick={config.details.onClick} />
-                </>
-              );
-            })()}
-          </div>
-        )
-      }
+
 
       {detailsModal && (
         <DetailsModal entry={detailsModal} onClose={() => setDetailsModal(null)} />

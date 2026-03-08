@@ -8,8 +8,6 @@ import sectionStyles from "../components/SectionWrapper.module.css";
 import DashboardCard from "../components/DashboardCard";
 import cardStyles from "../components/DashboardCard.module.css";
 import { AddRemoteModal } from "../../../sidebar/sections/local/AddRemoteModal";
-import { useContextMenu } from "../../../../hooks/useContextMenu";
-import { GenericContextMenu, ContextMenuConfig } from "../../../common/ContextMenu/GenericContextMenu";
 import { ConfirmModal } from "../../../common/ConfirmModal/ConfirmModal";
 
 interface DriveItem {
@@ -40,7 +38,7 @@ export default function DrivesWidget(props: WrapperProps) {
     const [remoteModalOpen, setRemoteModalOpen] = useState(false);
     const [confirmModalData, setConfirmModalData] = useState<{ open: boolean, id: string, name: string }>({ open: false, id: "", name: "" });
 
-    const { contextMenu, handleContextMenu, closeContextMenu } = useContextMenu<DriveItem>();
+    const showContextMenu = useAppStore((state) => state.showContextMenu);
 
     const leftSortKey = useAppStore((state) => state.leftPanel.sortKey);
     const leftSortDir = useAppStore((state) => state.leftPanel.sortDir);
@@ -148,7 +146,25 @@ export default function DrivesWidget(props: WrapperProps) {
                             {...getDriveProps(d)}
                             onClick={(e) => handleDriveClick(e, d.mount_point)}
                             onDetailsClick={() => setDashboardModal("ftp", d)}
-                            onContextMenu={(e) => handleContextMenu(e, d)}
+                            onContextMenu={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                                showContextMenu(e.clientX, e.clientY, [
+                                    {
+                                        type: "custom_action",
+                                        id: "removeConnection",
+                                        label: "Remove Connection",
+                                        icon: "/assets/outlined-icons/new-icons/cube.svg",
+                                        onClick: () => {
+                                            setConfirmModalData({
+                                                open: true,
+                                                id: d.connection?.id || "",
+                                                name: d.short_label
+                                            });
+                                        }
+                                    }
+                                ], { panelId: "left", target: null, selection: [] });
+                            }}
                         />
                     ))}
 
@@ -180,32 +196,6 @@ export default function DrivesWidget(props: WrapperProps) {
                 open={remoteModalOpen}
                 onClose={() => setRemoteModalOpen(false)}
             />
-
-            {contextMenu && (
-                <GenericContextMenu
-                    x={contextMenu.x}
-                    y={contextMenu.y}
-                    onClose={closeContextMenu}
-                    config={{
-                        groups: [
-                            [
-                                {
-                                    label: "Remove Connection",
-                                    icon: "/assets/outlined-icons/new-icons/cube.svg",
-                                    onClick: () => {
-                                        setConfirmModalData({
-                                            open: true,
-                                            id: contextMenu.item.connection?.id || "",
-                                            name: contextMenu.item.short_label
-                                        });
-                                        closeContextMenu();
-                                    }
-                                }
-                            ]
-                        ]
-                    }}
-                />
-            )}
 
             <ConfirmModal
                 open={confirmModalData.open}

@@ -81,3 +81,33 @@ pub async fn calculate_folder_size(path: String, vfs: State<'_, VfsRouter>) -> R
 pub async fn calculate_file_hash(path: String, algo: String, vfs: State<'_, VfsRouter>) -> Result<String, String> {
     vfs.calculate_file_hash(&path, &algo).await
 }
+
+#[command]
+pub fn open_terminal(path: String) -> Result<(), String> {
+    let mut cmd;
+    #[cfg(target_os = "windows")]
+    {
+        cmd = std::process::Command::new("cmd");
+        cmd.arg("/C").arg("start").arg("cmd");
+    }
+    #[cfg(not(target_os = "windows"))]
+    {
+        // Simple fallback for linux / mac
+        #[cfg(target_os = "macos")]
+        {
+            cmd = std::process::Command::new("open");
+            cmd.arg("-a").arg("Terminal").arg(&path);
+        }
+        #[cfg(target_os = "linux")]
+        {
+            cmd = std::process::Command::new("x-terminal-emulator");
+            cmd.arg("--working-directory").arg(&path);
+        }
+    }
+    
+    #[cfg(target_os = "windows")]
+    cmd.current_dir(&path);
+    
+    cmd.spawn().map_err(|e| e.to_string())?;
+    Ok(())
+}

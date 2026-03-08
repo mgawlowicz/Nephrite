@@ -67,11 +67,16 @@ export interface UISlice {
     isSidebarPinned: boolean;
     clipboardAvailable: boolean;
     clipboardSourceDir: string | null;
+    contextMenu: { x: number, y: number, items: import("../commands/types").MenuItem[], context: import("../commands/types").CommandContext } | null;
+    showContextMenu: (x: number, y: number, items: import("../commands/types").MenuItem[], context: import("../commands/types").CommandContext) => void;
+    hideContextMenu: () => void;
     setTheme: (theme: "light" | "dark") => void;
     setSidebarPinned: (pinned: boolean) => void;
     toggleSidebarPinned: () => void;
     setClipboardAvailable: (value: boolean) => void;
     setClipboardSourceDir: (dir: string | null) => void;
+    detailsModal: DirectoryEntry | null;
+    setDetailsModal: (entry: DirectoryEntry | null) => void;
 }
 
 export interface SelectionSlice {

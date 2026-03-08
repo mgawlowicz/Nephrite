@@ -8,6 +8,7 @@ import styles from "./App.module.css";
 import { useAppStore } from "./store/useAppStore";
 
 import { ToastContainer } from "./components/common/toast/ToastContainer";
+import { ContextMenuOverlay } from "./components/overlays/context-menu/ContextMenuOverlay";
 
 export default function App() {
     const theme = useAppStore((state) => state.theme);
@@ -59,6 +60,7 @@ export default function App() {
                 </div>
             </div>
             <ToastContainer />
+            <ContextMenuOverlay />
         </div>
     );
 }
