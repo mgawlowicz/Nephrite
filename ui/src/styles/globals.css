@@ -4,7 +4,6 @@
   padding: 0;
   box-sizing: border-box;
   user-select: none;
-  /* color: #121212; */
 }
 
 /* ✅ Czcionka Inter */
@@ -31,4 +30,17 @@ body,
 ::-webkit-scrollbar-thumb {
   background-color: #dbdbdb;
   border-radius: 4px;
+}
+
+/* ✅ Premium Focus Ring */
+:focus-visible {
+  outline: 2px solid var(--accent, #3b82f6);
+  outline-offset: -2px;
+  border-radius: 4px;
+  z-index: 10;
+}
+
+/* Remove default focus for non-keyboard users */
+:focus:not(:focus-visible) {
+  outline: none;
 }

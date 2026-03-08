@@ -1,3 +1,4 @@
+import { getErrorMessage } from "../../utils/errorUtils";
 import { StateCreator } from "zustand";
 import { AppState, ConnectionSlice } from "../types";
 import { getConnections, saveConnection, removeConnection as removeConn, ConnectionProfile } from "../../ipc/commands";
@@ -14,8 +15,8 @@ export const createConnectionSlice: StateCreator<
         try {
             const connections = await getConnections();
             set({ connections });
-        } catch (e: any) {
-            get().addToast(`Failed to load connections: ${e}`, "error");
+        } catch (e: unknown) {
+            get().addToast(`Failed to load connections: ${getErrorMessage(e)}`, "error");
         }
     },
 
@@ -24,8 +25,8 @@ export const createConnectionSlice: StateCreator<
             await saveConnection(profile);
             await get().loadConnections();
             get().addToast(`Connection ${profile.label} saved!`, "success");
-        } catch (e: any) {
-            get().addToast(`Failed to save connection: ${e}`, "error");
+        } catch (e: unknown) {
+            get().addToast(`Failed to save connection: ${getErrorMessage(e)}`, "error");
         }
     },
 
@@ -34,8 +35,8 @@ export const createConnectionSlice: StateCreator<
             await removeConn(id);
             await get().loadConnections();
             get().addToast("Connection removed", "info");
-        } catch (e: any) {
-            get().addToast(`Failed to remove connection: ${e}`, "error");
+        } catch (e: unknown) {
+            get().addToast(`Failed to remove connection: ${getErrorMessage(e)}`, "error");
         }
     }
 });

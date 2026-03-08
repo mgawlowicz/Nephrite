@@ -129,3 +129,11 @@ export async function createFile(path: string): Promise<void> {
 export async function openTerminal(path: string): Promise<void> {
   return invoke("open_terminal", { path });
 }
+
+export async function getRecentActivity(): Promise<DirectoryEntry[]> {
+  return invoke<DirectoryEntry[]>("get_recent_activity");
+}
+
+export async function logRecentActivity(path: string, isDir: boolean): Promise<void> {
+  return invoke("log_recent_activity", { path, isDir });
+}

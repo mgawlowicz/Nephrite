@@ -1,4 +1,3 @@
-
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { AppState } from "./types";
@@ -12,20 +11,6 @@ import { createNotificationSlice } from "./slices/notificationSlice";
 import { createConnectionSlice } from "./slices/connectionSlice";
 import { createDashboardSlice } from "./slices/dashboardSlice";
 import { createRecentSlice } from "./slices/recentSlice";
-
-// Re-export types for backward compatibility
-export type {
-  DirectoryEntry,
-  DiskInfo,
-} from "../ipc/types";
-
-export type {
-  Tab,
-  PanelState,
-  CollectionEntry,
-  AppState,
-  Toast
-} from "./types";
 
 export const useAppStore = create<AppState>()(
   persist(

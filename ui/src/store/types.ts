@@ -1,11 +1,7 @@
+import type { DirectoryEntry, DiskInfo, ConnectionProfile } from "../ipc/types";
 import type { MenuItem, CommandContext } from "../commands/types";
 
-// Re-export backend types from the canonical source
-export type { DirectoryEntry, DiskInfo, CollectionScanPayload } from "../ipc/types";
-import type { DirectoryEntry, DiskInfo } from "../ipc/types";
-import type { ConnectionProfile } from "../ipc/types";
-
-// --- Store-only types ---
+// --- Base Types ---
 
 export interface Tab {
     id: string;
@@ -49,16 +45,20 @@ export interface Toast {
     timeout?: number;
 }
 
-// --- Helpers ---
+export interface ConnectionProfileStore extends ConnectionProfile { }
 
-/** Resolve panelId to the store key. Use everywhere to avoid the copy-pasted ternary. */
-export const getPanelKey = (panelId: "left" | "right"): "leftPanel" | "rightPanel" =>
-    panelId === "left" ? "leftPanel" : "rightPanel";
+export interface CollectionScanStats {
+    bytes: string;
+    files: number;
+    folders: number;
+}
 
-export const getOtherPanelKey = (panelId: "left" | "right"): "leftPanel" | "rightPanel" =>
-    panelId === "left" ? "rightPanel" : "leftPanel";
+export interface DashboardModalData {
+    type: "drive" | "ftp" | null;
+    data: unknown;
+}
 
-// --- Slice interfaces ---
+// --- Slice Interfaces ---
 
 export interface UISlice {
     theme: "light" | "dark";
@@ -154,28 +154,37 @@ export interface ConnectionSlice {
     removeConnection: (id: string) => Promise<void>;
 }
 
-export interface DashboardModalData {
-    type: "drive" | "ftp" | null;
-    data: Record<string, unknown> | null;
-}
-
 export interface DashboardSlice {
     dashboardModal: DashboardModalData;
     widgetOrder: string[];
     collapsedWidgets: Record<string, boolean>;
     collectionStats: Record<string, CollectionScanStats>;
     scanningCollectionIds: string[];
-    setDashboardModal: (type: "drive" | "ftp" | null, data?: Record<string, unknown>) => void;
+    setDashboardModal: (type: "drive" | "ftp" | null, data?: unknown) => void;
     setWidgetOrder: (newOrder: string[]) => void;
     toggleWidgetCollapsed: (id: string) => void;
     updateCollectionStats: (id: string, stats: CollectionScanStats) => void;
     setCollectionScanning: (id: string, isScanning: boolean) => void;
 }
 
-export interface CollectionScanStats {
-    bytes: string;
-    files: number;
-    folders: number;
-}
+// --- Root State ---
 
-export interface AppState extends UISlice, SelectionSlice, PanelSlice, NavigationSlice, CollectionSlice, TabSlice, NotificationSlice, ConnectionSlice, DashboardSlice, RecentSlice { }
+export interface AppState extends
+    UISlice,
+    SelectionSlice,
+    PanelSlice,
+    NavigationSlice,
+    CollectionSlice,
+    TabSlice,
+    NotificationSlice,
+    ConnectionSlice,
+    DashboardSlice,
+    RecentSlice { }
+
+// --- Helpers ---
+
+export const getPanelKey = (panelId: "left" | "right"): "leftPanel" | "rightPanel" =>
+    panelId === "left" ? "leftPanel" : "rightPanel";
+
+export const getOtherPanelKey = (panelId: "left" | "right"): "leftPanel" | "rightPanel" =>
+    panelId === "left" ? "rightPanel" : "leftPanel";

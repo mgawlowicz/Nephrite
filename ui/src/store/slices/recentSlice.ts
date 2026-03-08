@@ -1,26 +1,26 @@
 import { StateCreator } from "zustand";
-import { invoke } from "@tauri-apps/api/core";
-import { AppState, RecentSlice, DirectoryEntry } from "../types";
+import { AppState, RecentSlice } from "../types";
+import { getRecentActivity, logRecentActivity as logRecentIpc } from "../../ipc/commands";
 
 export const createRecentSlice: StateCreator<AppState, [], [], RecentSlice> = (set) => ({
     recentItems: [],
 
     loadRecentItems: async () => {
         try {
-            const result = await invoke<DirectoryEntry[]>("get_recent_activity");
+            const result = await getRecentActivity();
             set({ recentItems: result });
-        } catch (e) {
-            console.error("Failed to load recent items", e);
+        } catch {
+            // Non-critical — silently ignore recent items load failure
         }
     },
 
     logRecentActivity: async (path, is_dir) => {
         try {
-            await invoke("log_recent_activity", { path, isDir: is_dir });
-            const result = await invoke<DirectoryEntry[]>("get_recent_activity");
+            await logRecentIpc(path, is_dir);
+            const result = await getRecentActivity();
             set({ recentItems: result });
-        } catch (e) {
-            console.error("Failed to log recent activity", e);
+        } catch {
+            // Non-critical — silently ignore recent activity log failure
         }
     },
 });
