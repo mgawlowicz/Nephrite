@@ -1,3 +1,15 @@
+/**
+ * Get the parent directory of a given path.
+ * Handles both Windows backslash and Unix forward-slash separators.
+ */
+export function getParent(p: string): string {
+    if (!p) return "";
+    const sep = p.includes("\\") ? "\\" : "/";
+    const idx = p.lastIndexOf(sep);
+    if (idx <= 0) return "";
+    return p.slice(0, idx);
+}
+
 export function isSamePath(path1: string, path2: string): boolean {
     if (!path1 || !path2) return false;
 

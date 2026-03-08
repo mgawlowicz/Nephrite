@@ -1,6 +1,6 @@
 
 import { StateCreator } from "zustand";
-import { AppState, SelectionSlice } from "../types";
+import { AppState, SelectionSlice, getPanelKey, getOtherPanelKey } from "../types";
 
 export const createSelectionSlice: StateCreator<AppState, [], [], SelectionSlice> = (set) => ({
     multiSelectMode: false,
@@ -9,91 +9,64 @@ export const createSelectionSlice: StateCreator<AppState, [], [], SelectionSlice
 
     selectSingle: (panelId, path) =>
         set((state) => {
-            const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
-            const otherPanelKey = panelId === "left" ? "rightPanel" : "leftPanel";
+            const key = getPanelKey(panelId);
+            const otherKey = getOtherPanelKey(panelId);
             return {
-                [panelKey]: {
-                    ...state[panelKey],
-                    selected: [path],
-                },
-                [otherPanelKey]: {
-                    ...state[otherPanelKey],
-                    selected: [],
-                },
+                [key]: { ...state[key], selected: [path] },
+                [otherKey]: { ...state[otherKey], selected: [] },
                 multiSelectMode: false,
             };
         }),
 
     toggleSelect: (panelId, path) =>
         set((state) => {
-            const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
-            const otherPanelKey = panelId === "left" ? "rightPanel" : "leftPanel";
-            const selected = state[panelKey].selected.includes(path)
-                ? state[panelKey].selected.filter((p) => p !== path)
-                : [...state[panelKey].selected, path];
+            const key = getPanelKey(panelId);
+            const otherKey = getOtherPanelKey(panelId);
+            const selected = state[key].selected.includes(path)
+                ? state[key].selected.filter((p) => p !== path)
+                : [...state[key].selected, path];
             return {
-                [panelKey]: {
-                    ...state[panelKey],
-                    selected,
-                },
-                [otherPanelKey]: {
-                    ...state[otherPanelKey],
-                    selected: [],
-                },
+                [key]: { ...state[key], selected },
+                [otherKey]: { ...state[otherKey], selected: [] },
             };
         }),
 
     selectRange: (panelId, start, end, visiblePaths) =>
         set((state) => {
-            const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
-            const otherPanelKey = panelId === "left" ? "rightPanel" : "leftPanel";
+            const key = getPanelKey(panelId);
+            const otherKey = getOtherPanelKey(panelId);
 
             const startIndex = visiblePaths.indexOf(start);
             const endIndex = visiblePaths.indexOf(end);
-            if (startIndex === -1 || endIndex === -1) return state as any;
+            if (startIndex === -1 || endIndex === -1) return {};
 
             const [from, to] =
                 startIndex < endIndex ? [startIndex, endIndex] : [endIndex, startIndex];
             const range = visiblePaths.slice(from, to + 1);
 
             return {
-                [panelKey]: {
-                    ...state[panelKey],
-                    selected: range,
-                },
-                [otherPanelKey]: {
-                    ...state[otherPanelKey],
-                    selected: [],
-                },
+                [key]: { ...state[key], selected: range },
+                [otherKey]: { ...state[otherKey], selected: [] },
             };
         }),
 
     selectAll: (panelId) =>
         set((state) => {
-            const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
-            const otherPanelKey = panelId === "left" ? "rightPanel" : "leftPanel";
-            const allPaths = state[panelKey].entries.map((e) => e.path);
+            const key = getPanelKey(panelId);
+            const otherKey = getOtherPanelKey(panelId);
+            const allPaths = state[key].entries.map((e) => e.path);
             return {
-                [panelKey]: {
-                    ...state[panelKey],
-                    selected: allPaths,
-                },
-                [otherPanelKey]: {
-                    ...state[otherPanelKey],
-                    selected: [],
-                },
+                [key]: { ...state[key], selected: allPaths },
+                [otherKey]: { ...state[otherKey], selected: [] },
                 multiSelectMode: true,
             };
         }),
 
     clearSelection: (panelId) =>
         set((state) => {
-            const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
+            const key = getPanelKey(panelId);
             return {
-                [panelKey]: {
-                    ...state[panelKey],
-                    selected: [],
-                },
+                [key]: { ...state[key], selected: [] },
                 multiSelectMode: false,
             };
         }),

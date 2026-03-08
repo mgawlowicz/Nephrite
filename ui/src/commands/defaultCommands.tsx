@@ -1,5 +1,6 @@
 import { commandRegistry } from "./CommandRegistry";
-import { useAppStore, DirectoryEntry } from "../store/useAppStore";
+import { useAppStore } from "../store/useAppStore";
+import type { DirectoryEntry } from "../ipc/types";
 import { invoke } from "@tauri-apps/api/core";
 import {
     setClipboard,
@@ -35,16 +36,17 @@ export function registerDefaultCommands() {
             const state = useAppStore.getState();
             if (!ctx.target) return;
             if (ctx.target.is_dir) {
-                // Navigate into folder
                 const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+                state.setPanel(ctx.panelId, { loading: true });
+                state.logRecentActivity?.(ctx.target.path, true);
                 try {
-                    await invoke("list_directory", { path: ctx.target.path, sortKey: panel.sortKey, sortDir: panel.sortDir, sortGrouped: panel.sortGrouped });
                     await setPanelPath(ctx.panelId, ctx.target.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
                 } catch (err) {
                     state.addToast(`Access denied: ${err}`, "warning");
                     state.setPanel(ctx.panelId, { loading: false });
                 }
             } else {
+                state.logRecentActivity?.(ctx.target.path, false);
                 await handleOpenFileDefault(ctx.target.path);
             }
         }
@@ -72,12 +74,13 @@ export function registerDefaultCommands() {
             const targetId = ctx.panelId;
             const targetPanelObj = targetId === "left" ? state.leftPanel : state.rightPanel;
 
+            state.addTab(targetId, ctx.target.path);
+            state.setPanel(targetId, { loading: true });
             try {
-                await invoke("list_directory", { path: ctx.target.path, sortKey: targetPanelObj.sortKey, sortDir: targetPanelObj.sortDir, sortGrouped: targetPanelObj.sortGrouped });
-                state.addTab(targetId, ctx.target.path);
                 await setPanelPath(targetId, ctx.target.path, targetPanelObj.sortKey, targetPanelObj.sortDir, targetPanelObj.sortGrouped);
             } catch (err) {
                 state.addToast(`Access Denied: Could not open "${ctx.target.path}". \n${err}`, "warning");
+                state.setPanel(targetId, { loading: false });
             }
         }
     });
@@ -94,12 +97,13 @@ export function registerDefaultCommands() {
             const targetId = ctx.panelId === "left" ? "right" : "left";
             const targetPanelObj = targetId === "left" ? state.leftPanel : state.rightPanel;
 
+            state.addTab(targetId, ctx.target.path);
+            state.setPanel(targetId, { loading: true });
             try {
-                await invoke("list_directory", { path: ctx.target.path, sortKey: targetPanelObj.sortKey, sortDir: targetPanelObj.sortDir, sortGrouped: targetPanelObj.sortGrouped });
-                state.addTab(targetId, ctx.target.path);
                 await setPanelPath(targetId, ctx.target.path, targetPanelObj.sortKey, targetPanelObj.sortDir, targetPanelObj.sortGrouped);
             } catch (err) {
                 state.addToast(`Access Denied: Could not open "${ctx.target.path}". \n${err}`, "warning");
+                state.setPanel(targetId, { loading: false });
             }
         }
     });

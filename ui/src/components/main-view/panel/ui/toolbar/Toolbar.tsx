@@ -22,7 +22,8 @@ import MagnifyingGlassIcon from "/assets/outlined-icons/magnifying-glass.svg?rea
 import CaretDownFillIcon from "/assets/outlined-icons/new-icons/caret-down-fill.svg?react";
 import CheckIcon from "/assets/outlined-icons/new-icons/plus.svg?react"; // Using plus as a placeholder if no checkmark, or just text
 
-import { useFileSystemOperations } from "../../hooks/useFileSystemOperations";
+import { commandRegistry } from "../../../../../commands/CommandRegistry";
+import type { CommandContext } from "../../../../../commands/types";
 
 interface ToolbarProps {
     panelId: "left" | "right";
@@ -34,16 +35,26 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
     const overflowRef = React.useRef<HTMLDivElement>(null);
     const filterRef = React.useRef<HTMLDivElement>(null);
     const sortRef = React.useRef<HTMLDivElement>(null);
-    const {
-        panel,
-        handleCopy,
-        handleCut,
-        handlePaste,
-        handleRename,
-        handleDelete,
-        hasRestrictedSelected,
-        canPaste
-    } = useFileSystemOperations(panelId);
+
+    const panel = useAppStore((s) => panelId === "left" ? s.leftPanel : s.rightPanel);
+    const clipboardAvailable = useAppStore((s) => s.clipboardAvailable);
+    const clipboardSourceDir = useAppStore((s) => s.clipboardSourceDir);
+
+    const buildCtx = (): CommandContext => {
+        const target = panel.selected.length === 1
+            ? panel.entries.find(e => e.path === panel.selected[0]) ?? null
+            : null;
+        return { panelId, target, selection: panel.selected };
+    };
+
+    const hasRestrictedSelected = panel.selected.some((path) => {
+        const entry = panel.entries.find((e) => e.path === path);
+        return entry?.restricted;
+    });
+
+    const isVirtualRoot = panel.path.startsWith("vfs://collection/");
+    const isRestricted = hasRestrictedSelected || isVirtualRoot;
+    const canPaste = clipboardAvailable && panel.path !== "" && panel.path !== clipboardSourceDir;
 
     const setViewMode = useAppStore((s) => s.setViewMode);
     const setFilter = useAppStore((s) => s.setFilter);
@@ -53,9 +64,6 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
     const setSortActive = useAppStore((s) => s.setSortActive);
     const setSortGrouped = useAppStore((s) => s.setSortGrouped);
     const setPanel = useAppStore((s) => s.setPanel);
-
-    const isVirtualRoot = panel.path.startsWith("vfs://collection/");
-    const isRestricted = hasRestrictedSelected || isVirtualRoot;
 
     React.useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
@@ -82,7 +90,7 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
                     <button
                         title="cut"
                         className={`${styles.toolbarButton} ${panel.selected.length === 0 || isRestricted ? styles.disabled : ""}`}
-                        onClick={() => handleCut()}
+                        onClick={() => commandRegistry.execute("fs.cut", buildCtx())}
                         disabled={panel.selected.length === 0 || isRestricted}
                     >
                         <ScissorsIcon className={styles.toolbarButtonIconCut} />
@@ -90,7 +98,7 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
                     <button
                         title="copy"
                         className={`${styles.toolbarButton} ${panel.selected.length === 0 || isRestricted ? styles.disabled : ""}`}
-                        onClick={() => handleCopy()}
+                        onClick={() => commandRegistry.execute("fs.copy", buildCtx())}
                         disabled={panel.selected.length === 0 || isRestricted}
                     >
                         <CopyIcon className={styles.toolbarButtonIconCopy} />
@@ -98,7 +106,7 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
                     <button
                         title="paste"
                         className={`${styles.toolbarButton} ${!canPaste || isVirtualRoot ? styles.disabled : ""}`}
-                        onClick={() => handlePaste()}
+                        onClick={() => commandRegistry.execute("fs.paste", buildCtx())}
                         disabled={!canPaste || isVirtualRoot}
                     >
                         <PasteIcon className={styles.toolbarButtonIconPaste} />
@@ -106,7 +114,7 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
                     <button
                         title="rename"
                         className={`${styles.toolbarButton} ${styles.hideOnNarrow} ${panel.selected.length !== 1 || isRestricted ? styles.disabled : ""}`}
-                        onClick={() => handleRename()}
+                        onClick={() => commandRegistry.execute("fs.rename", buildCtx())}
                         disabled={panel.selected.length !== 1 || isRestricted}
                     >
                         <RenameIcon className={styles.toolbarButtonIconRename} />
@@ -114,7 +122,7 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
                     <button
                         title="delete"
                         className={`${styles.toolbarButton} ${styles.hideOnNarrow} ${panel.selected.length === 0 || isRestricted ? styles.disabled : ""}`}
-                        onClick={() => handleDelete()}
+                        onClick={() => commandRegistry.execute("fs.delete", buildCtx())}
                         disabled={panel.selected.length === 0 || isRestricted}
                     >
                         <TrashIcon className={styles.toolbarButtonIconDelete} />
@@ -151,10 +159,10 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
 
                     {overflowOpen && (
                         <div className={styles.overflowMenu}>
-                            <button onClick={() => { handleRename(); setOverflowOpen(false); }} disabled={panel.selected.length !== 1 || isRestricted}>
+                            <button onClick={() => { commandRegistry.execute("fs.rename", buildCtx()); setOverflowOpen(false); }} disabled={panel.selected.length !== 1 || isRestricted}>
                                 <RenameIcon className={styles.menuIconStroke} /> Rename
                             </button>
-                            <button onClick={() => { handleDelete(); setOverflowOpen(false); }} disabled={panel.selected.length === 0 || isRestricted}>
+                            <button onClick={() => { commandRegistry.execute("fs.delete", buildCtx()); setOverflowOpen(false); }} disabled={panel.selected.length === 0 || isRestricted}>
                                 <TrashIcon className={styles.menuIconFill} /> Delete
                             </button>
                             <div className={styles.menuDivider} />

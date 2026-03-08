@@ -1,12 +1,13 @@
 
 import { StateCreator } from "zustand";
-import { AppState, NavigationSlice, DirectoryEntry } from "../types";
+import { AppState, NavigationSlice } from "../types";
+import type { DirectoryEntry } from "../../ipc/types";
 import { listDirectory } from "../../ipc/commands";
+import { getParent } from "../../utils/pathUtils";
 
 export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSlice> = (set) => ({
     disks: [],
     directoryTree: {},
-
     expandedPaths: {},
     thumbnailCache: {},
 
@@ -15,7 +16,6 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
     })),
 
     setDisks: (disks) => set({ disks }),
-
 
     loadDirectoryForTree: async (path: string) => {
         const entries = await listDirectory(path);
@@ -59,14 +59,6 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
     collapseOther: (clickedPath: string) => {
         set((state) => {
             const { expandedPaths, leftPanel, rightPanel, disks } = state;
-
-            const getParent = (p: string): string => {
-                if (!p) return "";
-                const sep = p.includes("\\") ? "\\" : "/";
-                const idx = p.lastIndexOf(sep);
-                if (idx <= 0) return "";
-                return p.slice(0, idx);
-            };
 
             const isOnActiveBranch = (nodePath: string, activePath: string | null) => {
                 if (!activePath) return false;

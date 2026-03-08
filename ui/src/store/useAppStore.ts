@@ -13,11 +13,14 @@ import { createConnectionSlice } from "./slices/connectionSlice";
 import { createDashboardSlice } from "./slices/dashboardSlice";
 import { createRecentSlice } from "./slices/recentSlice";
 
-// Re-exporting types for backward compatibility with other files
+// Re-export types for backward compatibility
 export type {
   DirectoryEntry,
-  Tab,
   DiskInfo,
+} from "../ipc/types";
+
+export type {
+  Tab,
   PanelState,
   CollectionEntry,
   AppState,

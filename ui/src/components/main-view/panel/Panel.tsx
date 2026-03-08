@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { useAppStore, DirectoryEntry } from "../../../store/useAppStore";
-import { setPanelPath, openDirectory } from "../../../ipc/commands";
+import { setPanelPath } from "../../../ipc/commands";
 import styles from "./panel.module.css";
 import { TabBar } from "./ui/tab-bar/TabBar";
 import { PathBreadcrumb } from "./ui/path-breadcrumb/PathBreadcrumb";
