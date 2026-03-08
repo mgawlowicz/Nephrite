@@ -31,7 +31,7 @@ impl VfsProvider for VirtualCollectionProvider {
         "vfs" // Odpowiada vfs://
     }
 
-    async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str) -> Result<Vec<DirectoryEntry>, String> {
+    async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str, sort_grouped: bool) -> Result<Vec<DirectoryEntry>, String> {
         let id_opt = self.extract_id(path);
         if id_opt.is_none() {
             return Err(format!("Invalid virtual collection path: {}", path));
@@ -54,7 +54,7 @@ impl VfsProvider for VirtualCollectionProvider {
             }
         }
 
-        crate::models::sort_entries(&mut entries, sort_key, sort_dir);
+        crate::models::sort_entries(&mut entries, sort_key, sort_dir, sort_grouped);
         
         Ok(entries)
     }

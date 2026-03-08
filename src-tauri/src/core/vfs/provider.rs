@@ -8,7 +8,7 @@ pub trait VfsProvider: Send + Sync {
     fn scheme(&self) -> &'static str;
 
     /// Read the contents of a directory.
-    async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str) -> Result<Vec<DirectoryEntry>, String>;
+    async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str, sort_grouped: bool) -> Result<Vec<DirectoryEntry>, String>;
     
     /// Create a new folder at the specified path.
     async fn create_folder(&self, path: &str) -> Result<(), String>;

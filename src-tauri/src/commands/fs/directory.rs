@@ -21,12 +21,13 @@ pub async fn open_directory(
     path: String, 
     sort_key: String, 
     sort_dir: String, 
+    sort_grouped: bool,
     app: tauri::AppHandle, 
     vfs: State<'_, VfsRouter>
 ) -> Result<(), String> {
 
     // Odczyt katalogu przez VFS (VFS sam waliduje czy ścieżka istnieje i czy to katalog)
-    let entries = read_directory(&path, &sort_key, &sort_dir, &vfs).await?;
+    let entries = read_directory(&path, &sort_key, &sort_dir, sort_grouped, &vfs).await?;
     
     // Pobieranie wolnego miejsca na dysku (jeśli ścieżka lokalna)
     let available_space = if !path.contains("://") || path.starts_with("local://") {
@@ -63,6 +64,7 @@ pub async fn set_panel_path(
     path: String,
     sort_key: String,
     sort_dir: String,
+    sort_grouped: bool,
     state: tauri::State<'_, AppState>,
     vfs: State<'_, VfsRouter>
 ) -> Result<(), String> {
@@ -74,7 +76,7 @@ pub async fn set_panel_path(
     }
 
     state.watcher_manager
-        .set_watcher(panel_id, path, sort_key, sort_dir)
+        .set_watcher(panel_id, path, sort_key, sort_dir, sort_grouped)
         .await
         .map_err(|e| e.to_string())?;
 
@@ -82,8 +84,8 @@ pub async fn set_panel_path(
 }
 
 /// Funkcja pomocnicza – odczytuje zawartość katalogu przez VFS
-async fn read_directory(path: &str, sort_key: &str, sort_dir: &str, vfs: &VfsRouter) -> Result<Vec<DirectoryEntry>, String> {
-    vfs.list_dir(path, sort_key, sort_dir).await
+async fn read_directory(path: &str, sort_key: &str, sort_dir: &str, sort_grouped: bool, vfs: &VfsRouter) -> Result<Vec<DirectoryEntry>, String> {
+    vfs.list_dir(path, sort_key, sort_dir, sort_grouped).await
 }
 
 #[tauri::command]
@@ -92,6 +94,7 @@ pub async fn list_directory(
     path: String, 
     sort_key: Option<String>, 
     sort_dir: Option<String>, 
+    sort_grouped: Option<bool>,
     vfs: State<'_, VfsRouter>
 ) -> Result<Vec<DirectoryEntry>, String> {
 
@@ -106,7 +109,8 @@ pub async fn list_directory(
 
     let sk = sort_key.unwrap_or_else(|| "name".to_string());
     let sd = sort_dir.unwrap_or_else(|| "asc".to_string());
+    let sg = sort_grouped.unwrap_or(true);
 
     // używamy dokładnie tej samej logiki co panele
-    read_directory(&path, &sk, &sd, &vfs).await
+    read_directory(&path, &sk, &sd, sg, &vfs).await
 }

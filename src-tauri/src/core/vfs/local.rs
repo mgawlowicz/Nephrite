@@ -22,12 +22,13 @@ impl VfsProvider for LocalProvider {
         "local"
     }
 
-    async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str) -> Result<Vec<DirectoryEntry>, String> {
+    async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str, sort_grouped: bool) -> Result<Vec<DirectoryEntry>, String> {
         let p = PathBuf::from(path);
         
         let path_clone = p.clone();
         let sort_key_clone = sort_key.to_string();
         let sort_dir_clone = sort_dir.to_string();
+        let sort_grouped_clone = sort_grouped;
 
         let entries = task::spawn_blocking(move || -> Result<Vec<DirectoryEntry>, String> {
             if !path_clone.exists() {
@@ -48,7 +49,7 @@ impl VfsProvider for LocalProvider {
                 }
             }
 
-            crate::models::sort_entries(&mut entries, &sort_key_clone, &sort_dir_clone);
+            crate::models::sort_entries(&mut entries, &sort_key_clone, &sort_dir_clone, sort_grouped_clone);
             Ok(entries)
         }).await.map_err(|e| e.to_string())??;
 
