@@ -6,7 +6,7 @@ mod models;
 use tauri::Manager;
 
 use commands::fs::directory::{open_directory, set_panel_path, AppState, list_directory};
-use commands::fs::file_ops::{create_folder, create_file, rename_file, delete_file, get_extended_metadata, calculate_folder_size, calculate_file_hash, get_parent_path};
+use commands::fs::file_ops::{create_folder, create_file, rename_file, delete_file, get_extended_metadata, calculate_folder_size, calculate_file_hash, get_parent_path, open_terminal};
 use commands::fs::clipboard::{set_clipboard, paste_clipboard};
 use commands::fs::storage::scan_drive_categories;
 use commands::fs::recent::{log_recent_activity, get_recent_activity};
@@ -57,7 +57,8 @@ fn main() {
             test_ftp_connection,
             scan_drive_categories,
             log_recent_activity,
-            get_recent_activity
+            get_recent_activity,
+            open_terminal
         ])
         // Inicjalizacja globalnego stanu aplikacji
         .setup(|app| {

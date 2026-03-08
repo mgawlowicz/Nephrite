@@ -106,6 +106,7 @@ export const FileEntry = React.memo(({
                             onBlur={(e) => onRename(entry.path, e.target.value)}
                             onKeyDown={(e) => { if (e.key === "Enter") onRename(entry.path, e.currentTarget.value); }}
                             className={baseStyles.inlineInput}
+                            style={{ textAlign: "center", width: "100%" }}
                         />
                     ) : (
                         <span>{entry.name_no_ext}</span>

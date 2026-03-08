@@ -7,10 +7,16 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set) => (
     isSidebarPinned: true,
     clipboardAvailable: false,
     clipboardSourceDir: "",
+    detailsModal: null,
+    contextMenu: null,
+
+    showContextMenu: (x, y, items, context) => set({ contextMenu: { x, y, items, context } }),
+    hideContextMenu: () => set({ contextMenu: null }),
 
     setTheme: (theme) => set({ theme }),
     setSidebarPinned: (pinned) => set({ isSidebarPinned: pinned }),
     toggleSidebarPinned: () => set((state) => ({ isSidebarPinned: !state.isSidebarPinned })),
     setClipboardAvailable: (value) => set({ clipboardAvailable: value }),
     setClipboardSourceDir: (dir) => set({ clipboardSourceDir: dir }),
+    setDetailsModal: (entry) => set({ detailsModal: entry }),
 });

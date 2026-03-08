@@ -189,3 +189,15 @@ export interface StorageScanResultWrapper {
 export async function scanDriveCategories(mountPoint: string, forceRefresh: boolean = false): Promise<StorageScanResultWrapper> {
   return invoke("scan_drive_categories", { mountPoint, forceRefresh });
 }
+
+export async function createFolder(path: string): Promise<void> {
+  return invoke("create_folder", { path });
+}
+
+export async function createFile(path: string): Promise<void> {
+  return invoke("create_file", { path });
+}
+
+export async function openTerminal(path: string): Promise<void> {
+  return invoke("open_terminal", { path });
+}

@@ -61,21 +61,23 @@
     background-color: var(--panel-bg-active) !important;
 }
 
-
-
 .inlineInput {
+    flex: 1;
     width: 100%;
     font-size: 14px;
-    padding: 4px;
-    border-radius: 4px;
+    padding: 0 4px 0 6px;
+    margin: 0;
+    border-radius: 0 4px 4px 0;
     border: none;
+    border-left: 3px solid var(--accent);
     outline: none;
     background-color: var(--panel-input-bg);
     color: var(--panel-text-active);
+    line-height: inherit;
 }
 
 .editing {
-    box-shadow: var(--panel-shadow);
+    border-radius: 4px;
 }
 
 
@@ -103,6 +105,7 @@
     z-index: 99;
     gap: 4px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    min-width: 200px;
 }
 
 .viewContainer {
