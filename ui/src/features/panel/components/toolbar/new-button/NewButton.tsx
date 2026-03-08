@@ -3,6 +3,7 @@ import styles from "./new-button.module.css";
 import { invoke } from "@tauri-apps/api/core";
 import { getErrorMessage } from "../../../../../utils/errorUtils";
 import { useAppStore } from "../../../../../store/useAppStore";
+import { logger } from "../../../../../utils/logger";
 
 // SVGR Icons
 import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
@@ -38,7 +39,7 @@ export const NewButton: React.FC = () => {
             await invoke("create_folder", { path: newFolderPath });
             useAppStore.getState().setEditingPath(activePanel, newFolderPath);
         } catch (err: unknown) {
-            console.error("Failed to create folder:", err);
+            logger.error("Failed to create folder:", err);
             useAppStore.getState().addToast(`Failed to create folder: ${getErrorMessage(err)}`, "error");
         }
     };
@@ -52,7 +53,7 @@ export const NewButton: React.FC = () => {
             await invoke("create_file", { path: newFilePath });
             useAppStore.getState().setEditingPath(activePanel, newFilePath);
         } catch (err: unknown) {
-            console.error("Failed to create file:", err);
+            logger.error("Failed to create file:", err);
             useAppStore.getState().addToast(`Failed to create file: ${getErrorMessage(err)}`, "error");
         }
     };
