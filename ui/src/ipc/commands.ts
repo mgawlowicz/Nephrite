@@ -1,20 +1,66 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
 import { useAppStore } from "../store/useAppStore";
+import { DirectoryEntry } from "../store/types";
 
-export async function setPanelPath(panelId: "left" | "right", path: string, sortKey: string, sortDir: string) {
-  useAppStore.getState().setPanel(panelId, { loading: true });
-  useAppStore.getState().logRecentActivity?.(path, true);
-  return invoke("set_panel_path", { panelId, path, sortKey, sortDir });
-}
+export const setPanelPath = async (
+  panelId: "left" | "right",
+  path: string,
+  sortKey?: string,
+  sortDir?: string,
+  sortGrouped?: boolean
+) => {
+  const state = useAppStore.getState();
+  const panel = panelId === "left" ? state.leftPanel : state.rightPanel;
 
-export async function openDirectory(panelId: "left" | "right", path: string, sortKey: string, sortDir: string) {
-  useAppStore.getState().logRecentActivity?.(path, true);
-  return invoke("open_directory", { panelId, path, sortKey, sortDir });
-}
+  const finalSortKey = sortKey ?? panel.sortKey;
+  const finalSortDir = sortDir ?? panel.sortDir;
+  const finalSortGrouped = sortGrouped ?? (panel.sortGrouped ?? true);
 
-export async function listDirectory(path: string, sortKey: string, sortDir: string) {
-  return invoke("list_directory", { path, sortKey, sortDir });
+  state.setPanel(panelId, { loading: true });
+  state.logRecentActivity?.(path, true);
+
+  return await invoke('set_panel_path', {
+    panelId,
+    path,
+    sortKey: finalSortKey,
+    sortDir: finalSortDir,
+    sortGrouped: finalSortGrouped
+  });
+};
+
+export const openDirectory = async (
+  panelId: "left" | "right",
+  path: string,
+  sortKey?: string,
+  sortDir?: string,
+  sortGrouped?: boolean
+) => {
+  const state = useAppStore.getState();
+  const panel = panelId === "left" ? state.leftPanel : state.rightPanel;
+
+  const finalSortKey = sortKey ?? panel.sortKey;
+  const finalSortDir = sortDir ?? panel.sortDir;
+  const finalSortGrouped = sortGrouped ?? (panel.sortGrouped ?? true);
+
+  state.logRecentActivity?.(path, true);
+
+  return await invoke('open_directory', {
+    panelId,
+    path,
+    sortKey: finalSortKey,
+    sortDir: finalSortDir,
+    sortGrouped: finalSortGrouped
+  });
+};
+
+export async function listDirectory(path: string, sortKey?: string, sortDir?: string, sortGrouped?: boolean): Promise<DirectoryEntry[]> {
+  return invoke<DirectoryEntry[]>("list_directory", {
+    path,
+    sortKey: sortKey ?? "name",
+    sortDir: sortDir ?? "asc",
+    sortGrouped: sortGrouped ?? true
+  });
 }
 
 export async function deleteFile(path: string) {
@@ -37,7 +83,6 @@ export const handleRevealInExplorer = async (path: string) => {
   await invoke("reveal_in_explorer", { path });
 };
 
-
 export const handleOpenFileDefault = async (path: string) => {
   useAppStore.getState().logRecentActivity?.(path, false);
   await invoke("open_file", { path });
@@ -54,7 +99,7 @@ export async function pickDirectory(): Promise<string | null> {
   });
 
   if (typeof result === "string") {
-    return result; // pojedyncza ścieżka
+    return result;
   }
 
   return null;

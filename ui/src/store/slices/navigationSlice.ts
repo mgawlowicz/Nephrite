@@ -1,7 +1,7 @@
 
 import { StateCreator } from "zustand";
-import { invoke } from "@tauri-apps/api/core";
 import { AppState, NavigationSlice, DirectoryEntry } from "../types";
+import { listDirectory } from "../../ipc/commands";
 
 export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSlice> = (set) => ({
     disks: [],
@@ -18,7 +18,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
 
 
     loadDirectoryForTree: async (path: string) => {
-        const entries = await invoke<DirectoryEntry[]>("list_directory", { path });
+        const entries = await listDirectory(path);
         set((state) => ({
             directoryTree: {
                 ...state.directoryTree,

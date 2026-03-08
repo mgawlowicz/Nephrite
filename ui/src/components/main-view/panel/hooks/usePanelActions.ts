@@ -25,7 +25,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
 
         // Pre-check access before setting loading state and calling backend
         try {
-            await invoke("list_directory", { path, sortKey: panel.sortKey, sortDir: panel.sortDir });
+            await invoke("list_directory", { path, sortKey: panel.sortKey, sortDir: panel.sortDir, sortGrouped: panel.sortGrouped });
         } catch (err) {
             console.error("Access check failed:", err);
             addToast(`Access denied: Cannot open "${path}".`, "warning");
@@ -35,7 +35,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
         }
 
         try {
-            await setPanelPath(panelId, path, panel.sortKey, panel.sortDir);
+            await setPanelPath(panelId, path, panel.sortKey, panel.sortDir, panel.sortGrouped);
         } catch (err) {
             console.error("Navigation failed:", err);
             addToast(`Could not open "${path}": ${err}`, "error");
@@ -53,7 +53,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
         // Potem powiedz backendowi żeby zaczął ją obserwować (jeśli ma ścieżkę)
         if (targetTab.path) {
             try {
-                await setPanelPath(panelId, targetTab.path, panel.sortKey, panel.sortDir);
+                await setPanelPath(panelId, targetTab.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
             } catch (err) {
                 console.error("Tab switch navigation failed:", err);
                 addToast(`Could not open "${targetTab.path}": ${err}`, "error");
@@ -74,7 +74,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
         // sprawdźmy najpierw czy mamy do niej dostęp
         try {
             const targetPanelObj = targetId === "left" ? leftPanel : rightPanel;
-            await invoke("list_directory", { path: targetPath, sortKey: targetPanelObj.sortKey, sortDir: targetPanelObj.sortDir });
+            await invoke("list_directory", { path: targetPath, sortKey: targetPanelObj.sortKey, sortDir: targetPanelObj.sortDir, sortGrouped: targetPanelObj.sortGrouped });
         } catch (err) {
             console.error("Access check failed for new tab:", err);
             addToast(`Access Denied: Could not open "${targetPath}". \n${err}`, "warning");
@@ -87,7 +87,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
         // Załaduj zawartość i uruchom watcher
         try {
             const targetPanelObj = targetId === "left" ? leftPanel : rightPanel;
-            await setPanelPath(targetId, targetPath, targetPanelObj.sortKey, targetPanelObj.sortDir);
+            await setPanelPath(targetId, targetPath, targetPanelObj.sortKey, targetPanelObj.sortDir, targetPanelObj.sortGrouped);
         } catch (err) {
             console.error("New tab navigation failed:", err);
             addToast(`Could not open "${targetPath}": ${err}`, "error");

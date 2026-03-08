@@ -153,24 +153,39 @@ pub struct FolderSizeResult {
     pub folder_count: u64,
 }
 
-pub fn sort_entries(entries: &mut [DirectoryEntry], sort_key: &str, sort_dir: &str) {
+pub fn sort_entries(entries: &mut [DirectoryEntry], sort_key: &str, sort_dir: &str, sort_grouped: bool) {
     entries.sort_by(|a, b| {
-        match a.is_dir.cmp(&b.is_dir).reverse() {
-            std::cmp::Ordering::Equal => {
-                let cmp = match sort_key {
-                    "name" => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-                    "type" => a.ext.to_lowercase().cmp(&b.ext.to_lowercase()),
-                    "size" => a.size.cmp(&b.size),
-                    "modified" => a.modified.cmp(&b.modified),
-                    _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-                };
-                if sort_dir == "desc" {
-                    cmp.reverse()
-                } else {
-                    cmp
-                }
-            },
-            other => other,
+        if sort_grouped {
+            match a.is_dir.cmp(&b.is_dir).reverse() {
+                std::cmp::Ordering::Equal => {
+                    let cmp = match sort_key {
+                        "name" => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+                        "type" => a.ext.to_lowercase().cmp(&b.ext.to_lowercase()),
+                        "size" => a.size.cmp(&b.size),
+                        "modified" => a.modified.cmp(&b.modified),
+                        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+                    };
+                    if sort_dir == "desc" {
+                        cmp.reverse()
+                    } else {
+                        cmp
+                    }
+                },
+                other => other,
+            }
+        } else {
+            let cmp = match sort_key {
+                "name" => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+                "type" => a.ext.to_lowercase().cmp(&b.ext.to_lowercase()),
+                "size" => a.size.cmp(&b.size),
+                "modified" => a.modified.cmp(&b.modified),
+                _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+            };
+            if sort_dir == "desc" {
+                cmp.reverse()
+            } else {
+                cmp
+            }
         }
     });
 }

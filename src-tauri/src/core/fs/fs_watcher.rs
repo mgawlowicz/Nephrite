@@ -47,7 +47,8 @@ impl FsWatcherManager {
         panel_id: String, 
         path: String, 
         sort_key: String, 
-        sort_dir: String
+        sort_dir: String,
+        sort_grouped: bool
     ) -> Result<(), String> {
         
         let mut watchers_guard = self.watchers.lock().await;
@@ -81,6 +82,7 @@ impl FsWatcherManager {
         let path_for_task = path.clone();
         let sort_key_for_task = sort_key.clone();
         let sort_dir_for_task = sort_dir.clone();
+        let sort_grouped_for_task = sort_grouped;
 
         // Spawn a Tokio task dedicated to debouncing and processing events for this specific panel
         tokio::spawn(async move {
@@ -116,7 +118,7 @@ impl FsWatcherManager {
                         }
 
                         // Fetch updated directory list
-                        if let Ok(entries) = vfs.list_dir(&path_for_task, &sort_key_for_task, &sort_dir_for_task).await {
+                        if let Ok(entries) = vfs.list_dir(&path_for_task, &sort_key_for_task, &sort_dir_for_task, sort_grouped_for_task).await {
                             let available_space = if !path_for_task.contains("://") || path_for_task.starts_with("local://") {
                                 let clean_path = path_for_task.replace("local://", "");
                                 get_available_space(&clean_path)
@@ -143,7 +145,7 @@ impl FsWatcherManager {
 
         // Emit initial content immediately
         let vfs = self.app_handle.state::<VfsRouter>();
-        if let Ok(entries) = vfs.list_dir(&path, &sort_key, &sort_dir).await {
+        if let Ok(entries) = vfs.list_dir(&path, &sort_key, &sort_dir, sort_grouped).await {
             let available_space = if !path.contains("://") || path.starts_with("local://") {
                 let clean_path = path.replace("local://", "");
                 get_available_space(&clean_path)

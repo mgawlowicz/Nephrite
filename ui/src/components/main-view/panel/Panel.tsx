@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { useAppStore, DirectoryEntry } from "../../../store/useAppStore";
-import { setPanelPath } from "../../../ipc/commands";
+import { setPanelPath, openDirectory } from "../../../ipc/commands";
 import styles from "./panel.module.css";
 import { TabBar } from "./ui/tab-bar/TabBar";
 import { PathBreadcrumb } from "./ui/path-breadcrumb/PathBreadcrumb";
@@ -26,16 +26,25 @@ interface PanelProps {
 
 export default function Panel({ panelId }: PanelProps) {
   const panel = useAppStore((state) => (panelId === "left" ? state.leftPanel : state.rightPanel));
-  const {
-    clearSelection,
-    setActivePanel,
-    selectAll,
-    setMultiSelectMode,
-    addTab
-  } = useAppStore();
+  const setFilterType = useAppStore((s) => s.setFilterType);
+  const setFilter = useAppStore((s) => s.setFilter);
+  const setFilterActive = useAppStore((s) => s.setFilterActive);
+  const clearSelection = useAppStore((s) => s.clearSelection);
+  const setActivePanel = useAppStore((s) => s.setActivePanel);
+  const selectAll = useAppStore((s) => s.selectAll);
+  const setMultiSelectMode = useAppStore((s) => s.setMultiSelectMode);
+  const addTab = useAppStore((s) => s.addTab);
+  const setPanel = useAppStore((s) => s.setPanel);
 
   const editingPath = panelId === "left" ? useAppStore((s) => s.leftEditingPath) : useAppStore((s) => s.rightEditingPath);
   const activePanel = useAppStore((s) => s.activePanel);
+
+  // Reset filter on navigation
+  useEffect(() => {
+    setFilterType(panelId, null);
+    setFilter(panelId, "");
+    setFilterActive(panelId, false);
+  }, [panel.path, panelId, setFilterType, setFilter, setFilterActive]);
 
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [detailsModal, setDetailsModal] = useState<DirectoryEntry | null>(null);
@@ -66,9 +75,45 @@ export default function Panel({ panelId }: PanelProps) {
     return cleanPath === "/" || /^[A-Z]:\\?$/i.test(cleanPath);
   }, [panel.path]);
 
-  const sortedEntries = panel.entries;
+  const filteredEntries = useMemo(() => {
+    let result = panel.entries;
 
-  const sortedPaths = useMemo(() => sortedEntries.map((e) => e.path), [sortedEntries]);
+    // Apply Type Filter
+    if (panel.filterType) {
+      if (panel.filterType === "folders") {
+        result = result.filter((e) => e.is_dir);
+      } else if (panel.filterType === "files") {
+        result = result.filter((e) => !e.is_dir);
+      } else {
+        // Filter by extension (e.g. ".txt", "(no ext)")
+        const ext = panel.filterType.toLowerCase();
+        if (ext === "(no ext)") {
+          result = result.filter((e) => !e.is_dir && !e.name.includes("."));
+        } else {
+          result = result.filter((e) => !e.is_dir && e.name.toLowerCase().endsWith(ext));
+        }
+      }
+    }
+
+    return result;
+  }, [panel.entries, panel.filterType]);
+
+  const uniqueExtensions = useMemo(() => {
+    const exts = new Set<string>();
+    panel.entries.forEach(e => {
+      if (!e.is_dir) {
+        const parts = e.name.split('.');
+        if (parts.length > 1) {
+          exts.add('.' + parts.pop()?.toLowerCase());
+        } else {
+          exts.add('(no ext)');
+        }
+      }
+    });
+    return Array.from(exts).sort();
+  }, [panel.entries]);
+
+  const sortedPaths = useMemo(() => filteredEntries.map((e) => e.path), [filteredEntries]);
 
   const { handleSelect } = usePanelSelection(panelId, sortedPaths);
 
@@ -83,7 +128,8 @@ export default function Panel({ panelId }: PanelProps) {
     useAppStore.getState().setPanel(panelId, { sortKey: key, sortDir: newDir });
 
     if (panel.path) {
-      await setPanelPath(panelId, panel.path, key, newDir);
+      setPanel(panelId, { loading: true });
+      await setPanelPath(panelId, panel.path, key, newDir, panel.sortGrouped);
     }
   };
 
@@ -132,8 +178,6 @@ export default function Panel({ panelId }: PanelProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [panelId, activePanel, selectAll, setMultiSelectMode, handleCopy, handleCut, handlePaste, handleDelete, handleRename]);
 
-
-
   return (
     <div
       className={styles.panel}
@@ -147,7 +191,7 @@ export default function Panel({ panelId }: PanelProps) {
             <PathBreadcrumb path={panel.path} maxVisible={3} onNavigate={navigateTo} />
           </div>
           <div className={styles.toolbar}>
-            <Toolbar panelId={panelId} />
+            <Toolbar panelId={panelId} uniqueExtensions={uniqueExtensions} />
           </div>
 
           {panel.viewMode === "list" && (
@@ -161,11 +205,11 @@ export default function Panel({ panelId }: PanelProps) {
               <>
                 {panel.viewMode === "list" ? (
                   <ListView
-                    entries={sortedEntries}
+                    entries={filteredEntries}
                     selectedPaths={panel.selected}
                     editingPath={editingPath}
                     isRoot={isRoot}
-                    isEmpty={panel.entries.length === 0}
+                    isEmpty={filteredEntries.length === 0}
                     panelId={panelId}
                     onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
                     onOpen={openEntry}
@@ -176,7 +220,7 @@ export default function Panel({ panelId }: PanelProps) {
                   />
                 ) : (
                   <GridView
-                    entries={sortedEntries}
+                    entries={filteredEntries}
                     selectedPaths={panel.selected}
                     editingPath={editingPath}
                     isRoot={isRoot}

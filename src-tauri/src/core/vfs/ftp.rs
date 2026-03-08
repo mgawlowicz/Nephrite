@@ -146,10 +146,10 @@ impl VfsProvider for FtpProvider {
         "ftp"
     }
 
-    async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str) -> Result<Vec<DirectoryEntry>, String> {
+    async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str, sort_grouped: bool) -> Result<Vec<DirectoryEntry>, String> {
         // Check cache first
         if let Some(cached) = self.pool.get_cached_listing(path).await {
-            return Ok(sort_entries(cached, sort_key, sort_dir));
+            return Ok(sort_entries(cached, sort_key, sort_dir, sort_grouped));
         }
 
         let (conn_id, remote_path) = FtpPool::parse_path(path);
@@ -180,8 +180,8 @@ impl VfsProvider for FtpProvider {
 
         // Cache the unsorted entries
         self.pool.set_cached_listing(&path_owned, entries.clone()).await;
-
-        Ok(sort_entries(entries, sort_key, sort_dir))
+ 
+        Ok(sort_entries(entries, sort_key, sort_dir, sort_grouped))
     }
 
     async fn create_folder(&self, path: &str) -> Result<(), String> {
@@ -384,16 +384,18 @@ impl VfsProvider for FtpProvider {
     }
 }
 
-/// Sort entries: folders first, then by the given key and direction.
-fn sort_entries(mut entries: Vec<DirectoryEntry>, sort_key: &str, sort_dir: &str) -> Vec<DirectoryEntry> {
+/// Sort entries: folders first (optional), then by the given key and direction.
+fn sort_entries(mut entries: Vec<DirectoryEntry>, sort_key: &str, sort_dir: &str, sort_grouped: bool) -> Vec<DirectoryEntry> {
     entries.sort_by(|a, b| {
-        // Folders always first
-        match (a.is_dir, b.is_dir) {
-            (true, false) => return std::cmp::Ordering::Less,
-            (false, true) => return std::cmp::Ordering::Greater,
-            _ => {}
+        if sort_grouped {
+            // Folders always first
+            match (a.is_dir, b.is_dir) {
+                (true, false) => return std::cmp::Ordering::Less,
+                (false, true) => return std::cmp::Ordering::Greater,
+                _ => {}
+            }
         }
-
+ 
         let cmp = match sort_key {
             "name" => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
             "size" => a.size.cmp(&b.size),
@@ -401,9 +403,9 @@ fn sort_entries(mut entries: Vec<DirectoryEntry>, sort_key: &str, sort_dir: &str
             "type" => a.ext.cmp(&b.ext),
             _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
         };
-
+ 
         if sort_dir == "desc" { cmp.reverse() } else { cmp }
     });
-
+ 
     entries
 }

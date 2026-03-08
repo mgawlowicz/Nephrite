@@ -45,6 +45,11 @@ export interface PanelState {
     activeTabIndex: number;
     loading: boolean;
     availableSpace: number | null;
+    filterQuery: string;
+    filterType: string | null;
+    isFilterActive: boolean;
+    isSortActive: boolean;
+    sortGrouped: boolean;
 }
 
 export interface CollectionEntry {
@@ -91,6 +96,13 @@ export interface PanelSlice {
 
     setActivePanel: (panelId: "left" | "right") => void;
     setEditingPath: (panelId: "left" | "right", path: string | null) => void;
+    setFilter: (panelId: "left" | "right", query: string) => void;
+    setFilterType: (panelId: "left" | "right", type: string | null) => void;
+    setFilterActive: (panelId: "left" | "right", active: boolean) => void;
+    toggleFilter: (panelId: "left" | "right") => void;
+    setSortGrouped: (panelId: "left" | "right", grouped: boolean) => void;
+    setSortActive: (panelId: "left" | "right", active: boolean) => void;
+    toggleSort: (panelId: "left" | "right") => void;
 }
 
 export interface NavigationSlice {

@@ -54,8 +54,8 @@ impl VfsRouter {
 
     // --- Proxy Methods (Now Async) ---
 
-    pub async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str) -> Result<Vec<DirectoryEntry>, String> {
-        self.get_provider(path)?.list_dir(path, sort_key, sort_dir).await
+    pub async fn list_dir(&self, path: &str, sort_key: &str, sort_dir: &str, sort_grouped: bool) -> Result<Vec<DirectoryEntry>, String> {
+        self.get_provider(path)?.list_dir(path, sort_key, sort_dir, sort_grouped).await
     }
 
     pub async fn create_folder(&self, path: &str) -> Result<(), String> {
