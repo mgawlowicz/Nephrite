@@ -1,10 +1,11 @@
-
 import { useCallback } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { setPanelPath, handleOpenFileDefault } from "../../../ipc/commands";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { useAppStore } from "../../../store/useAppStore";
 import type { DirectoryEntry } from "../../../ipc/types";
+import { logger } from "../../../utils/logger";
+import { validateFileName } from "../../../utils/validation";
 
 export const usePanelActions = (panelId: "left" | "right") => {
     const {
@@ -32,7 +33,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
         try {
             await setPanelPath(panelId, path, panel.sortKey, panel.sortDir, panel.sortGrouped);
         } catch (err: unknown) {
-            console.error("Navigation failed:", err);
+            logger.error("Navigation failed:", err);
             addToast(`Access denied: Cannot open "${path}". ${getErrorMessage(err)}`, "warning");
             useAppStore.getState().setPanel(panelId, { loading: false });
         }
@@ -49,7 +50,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
             try {
                 await setPanelPath(panelId, targetTab.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
             } catch (err: unknown) {
-                console.error("Tab switch navigation failed:", err);
+                logger.error("Tab switch navigation failed:", err);
                 addToast(`Could not open "${targetTab.path}": ${getErrorMessage(err)}`, "error");
                 useAppStore.getState().setPanel(panelId, { loading: false });
             }
@@ -70,7 +71,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
             const targetPanelObj = targetId === "left" ? leftPanel : rightPanel;
             await setPanelPath(targetId, path, targetPanelObj.sortKey, targetPanelObj.sortDir, targetPanelObj.sortGrouped);
         } catch (err: unknown) {
-            console.error("New tab navigation failed:", err);
+            logger.error("New tab navigation failed:", err);
             addToast(`Access Denied: Could not open "${path}". \n${err}`, "warning");
             useAppStore.getState().setPanel(targetId, { loading: false });
         }
@@ -84,7 +85,7 @@ export const usePanelActions = (panelId: "left" | "right") => {
                 await navigateTo(parent);
             }
         } catch (err: unknown) {
-            console.error("Failed to go up:", err);
+            logger.error("Failed to go up:", err);
             addToast(`Failed to navigate up: ${getErrorMessage(err)}`, "error");
         }
     }, [panel.path, navigateTo]);
@@ -104,11 +105,18 @@ export const usePanelActions = (panelId: "left" | "right") => {
             setEditingPath(panelId, null);
             return;
         }
+        const val = validateFileName(trimmedName);
+        if (!val.isValid) {
+            addToast(val.error || "Invalid name", "error");
+            setEditingPath(panelId, null);
+            return;
+        }
+
         try {
             await invoke("rename_file", { oldPath, newName: trimmedName });
             setEditingPath(panelId, null);
         } catch (err: unknown) {
-            console.error("Rename failed:", err);
+            logger.error("Rename failed:", err);
             addToast(`Rename failed: ${getErrorMessage(err)}`, "error");
             setEditingPath(panelId, null);
         }

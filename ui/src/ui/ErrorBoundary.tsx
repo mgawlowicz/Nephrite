@@ -1,4 +1,5 @@
 import React, { Component, ErrorInfo, ReactNode } from "react";
+import { logger } from "../utils/logger";
 
 interface Props {
     children?: ReactNode;
@@ -26,7 +27,7 @@ export class ErrorBoundary extends Component<Props, State> {
     }
 
     public componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-        console.error(`Error in ${this.props.name || "Component"}:`, error, errorInfo);
+        logger.error(`Error in ${this.props.name || "Component"}:`, error, errorInfo);
     }
 
     private handleReset = () => {

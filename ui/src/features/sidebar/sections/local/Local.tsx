@@ -13,6 +13,7 @@ import HardDriveIcon from "/assets/outlined-icons/new-icons/hard-drive-fill.svg?
 import UsbIcon from "/assets/outlined-icons/new-icons/usb-fill.svg?react";
 import DatabaseIcon from "/assets/outlined-icons/new-icons/collections-icons/database-fill.svg?react";
 import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
+import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
 import { AddRemoteModal } from "../../../../ui/modals/AddRemoteModal";
 import { ConfirmModal } from "../../../../ui/modals/ConfirmModal";
 import { SidebarTreeNode } from "../../common/SidebarTreeNode";
@@ -200,7 +201,7 @@ export const Local: React.FC = () => {
                                                 type: "custom_action",
                                                 id: "removeConnection",
                                                 label: "Remove Connection",
-                                                icon: "/assets/outlined-icons/new-icons/cube.svg",
+                                                icon: <TrashIcon className="strokeIcon" />,
                                                 onClick: () => {
                                                     setConfirmModalData({
                                                         open: true,
