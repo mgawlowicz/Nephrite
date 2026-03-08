@@ -1,6 +1,6 @@
 
 import { StateCreator } from "zustand";
-import { AppState, PanelSlice } from "../types";
+import { AppState, PanelSlice, getPanelKey } from "../types";
 
 export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set) => ({
     leftPanel: {
@@ -42,25 +42,23 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
     rightEditingPath: null,
 
     setViewMode: (panelId, mode) =>
-        set((state) => ({
-            [panelId === "left" ? "leftPanel" : "rightPanel"]: {
-                ...state[panelId === "left" ? "leftPanel" : "rightPanel"],
-                viewMode: mode,
-            },
-        })),
+        set((state) => {
+            const key = getPanelKey(panelId);
+            return {
+                [key]: { ...state[key], viewMode: mode },
+            };
+        }),
 
     setPanel: (panelId, data) =>
         set((state) => {
-            const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
-            const panel = state[panelKey];
+            const key = getPanelKey(panelId);
+            const panel = state[key];
             const newTabs = [...panel.tabs];
             const activeIdx = panel.activeTabIndex;
 
-            // Only update the active tab if it exists
             if (newTabs[activeIdx]) {
                 newTabs[activeIdx] = {
                     ...newTabs[activeIdx],
-                    // Only spread tab-relevant properties from data
                     ...(data.path !== undefined && { path: data.path }),
                     ...(data.entries !== undefined && { entries: data.entries }),
                     ...(data.selected !== undefined && { selected: data.selected }),
@@ -68,7 +66,7 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             }
 
             return {
-                [panelKey]: {
+                [key]: {
                     ...panel,
                     ...data,
                     tabs: newTabs
@@ -85,72 +83,68 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
         })),
 
     setFilter: (panelId, query) =>
-        set((state) => ({
-            [panelId === "left" ? "leftPanel" : "rightPanel"]: {
-                ...state[panelId === "left" ? "leftPanel" : "rightPanel"],
-                filterQuery: query,
-            },
-        })),
+        set((state) => {
+            const key = getPanelKey(panelId);
+            return { [key]: { ...state[key], filterQuery: query } };
+        }),
 
     setFilterType: (panelId, type) =>
-        set((state) => ({
-            [panelId === "left" ? "leftPanel" : "rightPanel"]: {
-                ...state[panelId === "left" ? "leftPanel" : "rightPanel"],
-                filterType: type,
-            },
-        })),
+        set((state) => {
+            const key = getPanelKey(panelId);
+            return { [key]: { ...state[key], filterType: type } };
+        }),
 
     setFilterActive: (panelId, active) =>
-        set((state) => ({
-            [panelId === "left" ? "leftPanel" : "rightPanel"]: {
-                ...state[panelId === "left" ? "leftPanel" : "rightPanel"],
-                isFilterActive: active,
-                // Close sort if filter is opening
-                isSortActive: active ? false : state[panelId === "left" ? "leftPanel" : "rightPanel"].isSortActive,
-            },
-        })),
+        set((state) => {
+            const key = getPanelKey(panelId);
+            return {
+                [key]: {
+                    ...state[key],
+                    isFilterActive: active,
+                    isSortActive: active ? false : state[key].isSortActive,
+                },
+            };
+        }),
 
     toggleFilter: (panelId) =>
         set((state) => {
-            const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
-            const panel = state[panelKey];
+            const key = getPanelKey(panelId);
+            const panel = state[key];
             return {
-                [panelKey]: {
+                [key]: {
                     ...panel,
                     isFilterActive: !panel.isFilterActive,
-                    // Close sort when toggling filter ON
                     isSortActive: !panel.isFilterActive ? false : panel.isSortActive,
                 },
             };
         }),
 
     setSortGrouped: (panelId, grouped) =>
-        set((state) => ({
-            [panelId === "left" ? "leftPanel" : "rightPanel"]: {
-                ...state[panelId === "left" ? "leftPanel" : "rightPanel"],
-                sortGrouped: grouped,
-            },
-        })),
+        set((state) => {
+            const key = getPanelKey(panelId);
+            return { [key]: { ...state[key], sortGrouped: grouped } };
+        }),
 
     setSortActive: (panelId, active) =>
-        set((state) => ({
-            [panelId === "left" ? "leftPanel" : "rightPanel"]: {
-                ...state[panelId === "left" ? "leftPanel" : "rightPanel"],
-                isSortActive: active,
-                // Close filter if sort is opening
-                isFilterActive: active ? false : state[panelId === "left" ? "leftPanel" : "rightPanel"].isFilterActive,
-            },
-        })),
+        set((state) => {
+            const key = getPanelKey(panelId);
+            return {
+                [key]: {
+                    ...state[key],
+                    isSortActive: active,
+                    isFilterActive: active ? false : state[key].isFilterActive,
+                },
+            };
+        }),
 
     toggleSort: (panelId) =>
         set((state) => {
-            const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
-            const panel = state[panelKey];
+            const key = getPanelKey(panelId);
+            const panel = state[key];
             return {
-                [panelKey]: {
+                [key]: {
                     ...panel,
                     isSortActive: !panel.isSortActive,
-                    // Close filter when toggling sort ON
                     isFilterActive: !panel.isSortActive ? false : panel.isFilterActive,
                 },
             };

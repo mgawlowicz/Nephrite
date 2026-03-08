@@ -1,0 +1,80 @@
+/**
+ * Canonical type definitions for all Tauri IPC data structures.
+ * These mirror the Rust backend types exactly.
+ * Import from here — do NOT re-declare these types elsewhere.
+ */
+
+export interface DirectoryEntry {
+    name: string;
+    name_no_ext: string;
+    ext: string;
+    path: string;
+    is_dir: boolean;
+    size: number;
+    formatted_size: string;
+    modified: number;
+    formatted_date: string;
+    is_system: boolean;
+    restricted: boolean;
+    has_subdirs: boolean;
+}
+
+export interface DiskInfo {
+    name: string;
+    mount_point: string;
+    short_label: string;
+    total_space: number;
+    available_space: number;
+    removable: boolean;
+    file_system: string;
+    is_read_only: boolean;
+}
+
+export interface ConnectionProfile {
+    id: string;
+    label: string;
+    protocol: string;
+    host: string;
+    port: number;
+    username?: string;
+    password?: string;
+    timestamp: number;
+}
+
+export interface ExtendedMetadata {
+    created: number | null;
+    accessed: number | null;
+    is_readonly: boolean;
+}
+
+export interface FolderSizeResult {
+    total_bytes: number;
+    file_count: number;
+    folder_count: number;
+}
+
+export interface CollectionScanPayload {
+    id: string;
+    bytes: string;
+    files: number;
+    folders: number;
+}
+
+export interface StorageCategoryResult {
+    id: string;
+    label: string;
+    size: number;
+    color: string;
+}
+
+export interface TopFileEntry {
+    name: string;
+    path: string;
+    size: number;
+}
+
+export interface StorageScanResultWrapper {
+    categories: StorageCategoryResult[];
+    last_scanned: number;
+    top_files: TopFileEntry[];
+}

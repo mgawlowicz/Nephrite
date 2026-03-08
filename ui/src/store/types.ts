@@ -1,31 +1,11 @@
+import type { MenuItem, CommandContext } from "../commands/types";
 
-export interface DiskInfo {
-    name: string;
-    mount_point: string;
-    short_label: string;
-    total_space: number;
-    available_space: number;
-    removable: boolean;
-    file_system: string;
-    is_read_only: boolean;
-}
+// Re-export backend types from the canonical source
+export type { DirectoryEntry, DiskInfo, CollectionScanPayload } from "../ipc/types";
+import type { DirectoryEntry, DiskInfo } from "../ipc/types";
+import type { ConnectionProfile } from "../ipc/types";
 
-
-export interface DirectoryEntry {
-    name: string;
-    name_no_ext: string;
-    ext: string;
-    path: string;
-    is_dir: boolean;
-    size: number;
-    formatted_size: string;
-    modified: number;
-    formatted_date: string;
-    is_system: boolean;
-    restricted: boolean;
-    has_subdirs: boolean;
-}
-
+// --- Store-only types ---
 
 export interface Tab {
     id: string;
@@ -62,13 +42,31 @@ export interface CollectionEntry {
     has_subdirs: boolean;
 }
 
+export interface Toast {
+    id: string;
+    message: string;
+    type: "info" | "success" | "error" | "warning";
+    timeout?: number;
+}
+
+// --- Helpers ---
+
+/** Resolve panelId to the store key. Use everywhere to avoid the copy-pasted ternary. */
+export const getPanelKey = (panelId: "left" | "right"): "leftPanel" | "rightPanel" =>
+    panelId === "left" ? "leftPanel" : "rightPanel";
+
+export const getOtherPanelKey = (panelId: "left" | "right"): "leftPanel" | "rightPanel" =>
+    panelId === "left" ? "rightPanel" : "leftPanel";
+
+// --- Slice interfaces ---
+
 export interface UISlice {
     theme: "light" | "dark";
     isSidebarPinned: boolean;
     clipboardAvailable: boolean;
     clipboardSourceDir: string | null;
-    contextMenu: { x: number, y: number, items: import("../commands/types").MenuItem[], context: import("../commands/types").CommandContext } | null;
-    showContextMenu: (x: number, y: number, items: import("../commands/types").MenuItem[], context: import("../commands/types").CommandContext) => void;
+    contextMenu: { x: number; y: number; items: MenuItem[]; context: CommandContext } | null;
+    showContextMenu: (x: number, y: number, items: MenuItem[], context: CommandContext) => void;
     hideContextMenu: () => void;
     setTheme: (theme: "light" | "dark") => void;
     setSidebarPinned: (pinned: boolean) => void;
@@ -96,9 +94,7 @@ export interface PanelSlice {
     leftEditingPath: string | null;
     rightEditingPath: string | null;
     setViewMode: (panelId: "left" | "right", mode: "list" | "grid") => void;
-
     setPanel: (panelId: "left" | "right", data: Partial<PanelState>) => void;
-
     setActivePanel: (panelId: "left" | "right") => void;
     setEditingPath: (panelId: "left" | "right", path: string | null) => void;
     setFilter: (panelId: "left" | "right", query: string) => void;
@@ -119,17 +115,9 @@ export interface NavigationSlice {
     togglePathExpanded: (path: string) => void;
     clearTreeForDisk: (mount: string) => void;
     collapseOther: (clickedPath: string) => void;
-
     collapseBranch: (rootPath: string) => void;
     thumbnailCache: Record<string, string>;
     setThumbnailCache: (path: string, thumb: string) => void;
-}
-
-export interface Toast {
-    id: string;
-    message: string;
-    type: "info" | "success" | "error" | "warning";
-    timeout?: number;
 }
 
 export interface NotificationSlice {
@@ -159,8 +147,6 @@ export interface TabSlice {
     moveTab: (panelId: "left" | "right", fromIndex: number, toIndex: number) => void;
 }
 
-import { ConnectionProfile } from "../ipc/commands";
-
 export interface ConnectionSlice {
     connections: ConnectionProfile[];
     loadConnections: () => Promise<void>;
@@ -168,20 +154,28 @@ export interface ConnectionSlice {
     removeConnection: (id: string) => Promise<void>;
 }
 
+export interface DashboardModalData {
+    type: "drive" | "ftp" | null;
+    data: Record<string, unknown> | null;
+}
+
 export interface DashboardSlice {
-    dashboardModal: {
-        type: "drive" | "ftp" | null;
-        data: any;
-    };
+    dashboardModal: DashboardModalData;
     widgetOrder: string[];
     collapsedWidgets: Record<string, boolean>;
-    collectionStats: Record<string, any>; // Using any for scan payload to simplify
+    collectionStats: Record<string, CollectionScanStats>;
     scanningCollectionIds: string[];
-    setDashboardModal: (type: "drive" | "ftp" | null, data?: any) => void;
+    setDashboardModal: (type: "drive" | "ftp" | null, data?: Record<string, unknown>) => void;
     setWidgetOrder: (newOrder: string[]) => void;
     toggleWidgetCollapsed: (id: string) => void;
-    updateCollectionStats: (id: string, stats: any) => void;
+    updateCollectionStats: (id: string, stats: CollectionScanStats) => void;
     setCollectionScanning: (id: string, isScanning: boolean) => void;
+}
+
+export interface CollectionScanStats {
+    bytes: string;
+    files: number;
+    folders: number;
 }
 
 export interface AppState extends UISlice, SelectionSlice, PanelSlice, NavigationSlice, CollectionSlice, TabSlice, NotificationSlice, ConnectionSlice, DashboardSlice, RecentSlice { }

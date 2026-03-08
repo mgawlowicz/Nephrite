@@ -1,8 +1,21 @@
 import { invoke } from "@tauri-apps/api/core";
 import { open } from "@tauri-apps/plugin-dialog";
-import { useAppStore } from "../store/useAppStore";
-import { DirectoryEntry } from "../store/types";
+import {
+  DirectoryEntry,
+  ConnectionProfile,
+  ExtendedMetadata,
+  FolderSizeResult,
+  CollectionScanPayload,
+  StorageScanResultWrapper
+} from "./types";
 
+// Re-export types for backward compatibility
+export type { ConnectionProfile, CollectionScanPayload } from "./types";
+
+/**
+ * Navigate a panel to a path. Pure IPC wrapper — no store side-effects.
+ * Caller is responsible for setting loading state.
+ */
 export const setPanelPath = async (
   panelId: "left" | "right",
   path: string,
@@ -10,47 +23,12 @@ export const setPanelPath = async (
   sortDir?: string,
   sortGrouped?: boolean
 ) => {
-  const state = useAppStore.getState();
-  const panel = panelId === "left" ? state.leftPanel : state.rightPanel;
-
-  const finalSortKey = sortKey ?? panel.sortKey;
-  const finalSortDir = sortDir ?? panel.sortDir;
-  const finalSortGrouped = sortGrouped ?? (panel.sortGrouped ?? true);
-
-  state.setPanel(panelId, { loading: true });
-  state.logRecentActivity?.(path, true);
-
   return await invoke('set_panel_path', {
     panelId,
     path,
-    sortKey: finalSortKey,
-    sortDir: finalSortDir,
-    sortGrouped: finalSortGrouped
-  });
-};
-
-export const openDirectory = async (
-  panelId: "left" | "right",
-  path: string,
-  sortKey?: string,
-  sortDir?: string,
-  sortGrouped?: boolean
-) => {
-  const state = useAppStore.getState();
-  const panel = panelId === "left" ? state.leftPanel : state.rightPanel;
-
-  const finalSortKey = sortKey ?? panel.sortKey;
-  const finalSortDir = sortDir ?? panel.sortDir;
-  const finalSortGrouped = sortGrouped ?? (panel.sortGrouped ?? true);
-
-  state.logRecentActivity?.(path, true);
-
-  return await invoke('open_directory', {
-    panelId,
-    path,
-    sortKey: finalSortKey,
-    sortDir: finalSortDir,
-    sortGrouped: finalSortGrouped
+    sortKey: sortKey ?? "type",
+    sortDir: sortDir ?? "asc",
+    sortGrouped: sortGrouped ?? true
   });
 };
 
@@ -84,7 +62,6 @@ export const handleRevealInExplorer = async (path: string) => {
 };
 
 export const handleOpenFileDefault = async (path: string) => {
-  useAppStore.getState().logRecentActivity?.(path, false);
   await invoke("open_file", { path });
 };
 
@@ -105,18 +82,6 @@ export async function pickDirectory(): Promise<string | null> {
   return null;
 }
 
-export interface ExtendedMetadata {
-  created: number | null;
-  accessed: number | null;
-  is_readonly: boolean;
-}
-
-export interface FolderSizeResult {
-  total_bytes: number;
-  file_count: number;
-  folder_count: number;
-}
-
 export async function getExtendedMetadata(path: string): Promise<ExtendedMetadata> {
   return invoke("get_extended_metadata", { path });
 }
@@ -127,17 +92,6 @@ export async function calculateFolderSize(path: string): Promise<FolderSizeResul
 
 export async function calculateFileHash(path: string, algo: string): Promise<string> {
   return invoke("calculate_file_hash", { path, algo });
-}
-
-export interface ConnectionProfile {
-  id: string;
-  label: string;
-  protocol: string;
-  host: string;
-  port: number;
-  username?: string;
-  password?: string;
-  timestamp: number;
 }
 
 export async function getConnections(): Promise<ConnectionProfile[]> {
@@ -156,34 +110,8 @@ export async function testFtpConnection(host: string, port: number, username?: s
   return invoke("test_ftp_connection", { host, port, username: username || null, password: password || null });
 }
 
-export interface CollectionScanPayload {
-  id: string;
-  bytes: string;
-  files: number;
-  folders: number;
-}
-
 export async function scanCollection(id: string, paths: string[]): Promise<void> {
   return invoke("scan_collection", { id, paths });
-}
-
-export interface StorageCategoryResult {
-  id: string;
-  label: string;
-  size: number;
-  color: string;
-}
-
-export interface TopFileEntry {
-  name: string;
-  path: string;
-  size: number;
-}
-
-export interface StorageScanResultWrapper {
-  categories: StorageCategoryResult[];
-  last_scanned: number;
-  top_files: TopFileEntry[];
 }
 
 export async function scanDriveCategories(mountPoint: string, forceRefresh: boolean = false): Promise<StorageScanResultWrapper> {
