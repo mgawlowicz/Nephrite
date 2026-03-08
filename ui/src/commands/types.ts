@@ -1,4 +1,4 @@
-import { DirectoryEntry } from "../store/useAppStore";
+import { DirectoryEntry } from "../ipc/types";
 import React from "react";
 
 export interface CommandContext {

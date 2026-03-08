@@ -124,7 +124,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
         set((state) => {
             const panelKey = panelId === "left" ? "leftPanel" : "rightPanel";
             const panel = state[panelKey];
-            if (index < 0 || index >= panel.tabs.length) return state as any;
+            if (index < 0 || index >= panel.tabs.length) return {};
 
             const activeTab = panel.tabs[index];
             return {
