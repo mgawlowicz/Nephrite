@@ -11,6 +11,8 @@ import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?rea
 import PurpleCircleIcon from "/assets/outlined-icons/new-icons/circle-fill-purple.svg?react";
 import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
 import { getCollectionIcon } from "../../../../ui/modals/collectionIcons";
+import PencilIcon from "/assets/outlined-icons/new-icons/pen.svg?react";
+import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
 
 
 
@@ -30,7 +32,8 @@ export const Collections: React.FC = () => {
         expandedPaths,
         collapseOther,
         collapseBranch,
-        removeFromCollections
+        removeFromCollections,
+        showContextMenu
     } = useAppStore(
         useShallow((s: AppState) => ({
             leftPanel: s.leftPanel,
@@ -44,7 +47,8 @@ export const Collections: React.FC = () => {
             expandedPaths: s.expandedPaths,
             collapseOther: s.collapseOther,
             collapseBranch: s.collapseBranch,
-            removeFromCollections: s.removeFromCollections
+            removeFromCollections: s.removeFromCollections,
+            showContextMenu: s.showContextMenu
         }))
     );
 
@@ -52,25 +56,6 @@ export const Collections: React.FC = () => {
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editData, setEditData] = useState<{ id: string; label: string; paths: string[]; icon?: string; color?: string } | undefined>(undefined);
-
-    const [contextMenu, setContextMenu] = useState<{ x: number, y: number, collectionId: string } | null>(null);
-    const contextMenuRef = React.useRef<HTMLDivElement>(null);
-
-    React.useEffect(() => {
-        const handleClickOutside = (e: MouseEvent) => {
-            if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
-                setContextMenu(null);
-            }
-        };
-
-        if (contextMenu) {
-            document.addEventListener("mousedown", handleClickOutside);
-        }
-
-        return () => {
-            document.removeEventListener("mousedown", handleClickOutside);
-        };
-    }, [contextMenu]);
 
 
     const handleClick = async (item: { id: string; paths: string[] }, event: React.MouseEvent) => {
@@ -164,13 +149,11 @@ export const Collections: React.FC = () => {
                                         className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""
                                             }`}
                                         onClick={(e) => {
-                                            setContextMenu(null);
                                             handleClick(item, e);
                                         }}
                                         onKeyDown={(e) => {
                                             if (e.key === "Enter") {
                                                 e.preventDefault();
-                                                setContextMenu(null);
                                                 handleClick(item, e as any);
                                             } else if (e.key === " " && canExpand) {
                                                 e.preventDefault();
@@ -180,7 +163,65 @@ export const Collections: React.FC = () => {
                                         onContextMenu={(e) => {
                                             e.preventDefault();
                                             e.stopPropagation();
-                                            setContextMenu({ x: e.clientX, y: e.clientY, collectionId: item.id });
+                                            const vfsPath = `vfs://collection/${item.id}`;
+                                            const targetPath = item.paths.length === 1 ? item.paths[0] : vfsPath;
+
+                                            showContextMenu(e.clientX, e.clientY, [
+                                                {
+                                                    type: "custom_action",
+                                                    id: "openCollection",
+                                                    label: "Open",
+                                                    onClick: () => handleClick(item, { ctrlKey: false } as any)
+                                                },
+                                                {
+                                                    type: "custom_action",
+                                                    id: "openInNewTab",
+                                                    label: "Open in New Tab",
+                                                    onClick: () => {
+                                                        addTab(activePanel, targetPath);
+                                                        const p = activePanel === "left" ? leftPanel : rightPanel;
+                                                        setPanelPath(activePanel, targetPath, p.sortKey, p.sortDir);
+                                                    }
+                                                },
+                                                {
+                                                    type: "custom_action",
+                                                    id: "openInOtherPanel",
+                                                    label: "Open in Other Panel",
+                                                    onClick: () => {
+                                                        const otherPanel = activePanel === "left" ? "right" : "left";
+                                                        addTab(otherPanel, targetPath);
+                                                        const p = otherPanel === "left" ? leftPanel : rightPanel;
+                                                        setPanelPath(otherPanel, targetPath, p.sortKey, p.sortDir);
+                                                    }
+                                                },
+                                                { type: "separator", id: "sep1" },
+                                                {
+                                                    type: "custom_action",
+                                                    id: "editCollection",
+                                                    label: "Edit Collection",
+                                                    icon: <PencilIcon className="fillIcon" />,
+                                                    onClick: () => {
+                                                        const c = collections.find(x => x.id === item.id);
+                                                        if (c) {
+                                                            setEditData({
+                                                                id: c.id,
+                                                                label: c.label,
+                                                                paths: c.paths,
+                                                                icon: c.icon,
+                                                                color: c.color
+                                                            });
+                                                            setModalOpen(true);
+                                                        }
+                                                    }
+                                                },
+                                                {
+                                                    type: "custom_action",
+                                                    id: "deleteCollection",
+                                                    label: "Delete",
+                                                    icon: <TrashIcon className="fillIcon" />,
+                                                    onClick: () => removeFromCollections(item.id)
+                                                }
+                                            ], { panelId: activePanel, target: null, selection: [] });
                                         }}
                                         onAuxClick={async (e) => {
                                             if (e.button === 1) { // Middle click
@@ -306,46 +347,6 @@ export const Collections: React.FC = () => {
                         initialData={editData}
                     />
 
-                    {contextMenu && (
-                        <div
-                            ref={contextMenuRef}
-                            style={{ position: "fixed", top: contextMenu.y, left: contextMenu.x, zIndex: 1000, background: "var(--panel-bg)", border: "1px solid var(--panel-border)", borderRadius: "6px", padding: "4px", boxShadow: "0 4px 6px rgba(0,0,0,0.3)", width: "160px" }}
-                            onClick={(e) => e.stopPropagation()}
-                        >
-                            <div
-                                style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: "var(--panel-text)", borderRadius: "4px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "var(--panel-bg-hover)"}
-                                onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                onClick={() => {
-                                    const c = collections.find(x => x.id === contextMenu.collectionId);
-                                    if (c) {
-                                        setEditData({
-                                            id: c.id,
-                                            label: c.label,
-                                            paths: c.paths,
-                                            icon: c.icon,
-                                            color: c.color
-                                        });
-                                        setModalOpen(true);
-                                    }
-                                    setContextMenu(null);
-                                }}
-                            >
-                                Edit Collection
-                            </div>
-                            <div
-                                style={{ padding: "8px 12px", cursor: "pointer", fontSize: "13px", color: "#f44336", borderRadius: "4px" }}
-                                onMouseEnter={(e) => e.currentTarget.style.background = "var(--panel-bg-hover)"}
-                                onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}
-                                onClick={() => {
-                                    removeFromCollections(contextMenu.collectionId);
-                                    setContextMenu(null);
-                                }}
-                            >
-                                Delete
-                            </div>
-                        </div>
-                    )}
                 </div>
             </div>
         </div>

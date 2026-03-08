@@ -44,20 +44,24 @@ export function ContextMenuOverlay() {
 
     useEffect(() => {
         const handleGlobalClick = (e: MouseEvent) => {
-            hideContextMenu();
+            // If click is outside the menu, hide it
+            if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+                hideContextMenu();
+            }
         };
         const handleGlobalKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape") hideContextMenu();
         };
 
         if (contextMenuState) {
-            window.addEventListener("mousedown", handleGlobalClick);
+            // Use capture phase to ensure we close even if child elements call stopPropagation()
+            window.addEventListener("mousedown", handleGlobalClick, true);
             window.addEventListener("keydown", handleGlobalKeyDown);
             window.addEventListener("resize", hideContextMenu);
         }
 
         return () => {
-            window.removeEventListener("mousedown", handleGlobalClick);
+            window.removeEventListener("mousedown", handleGlobalClick, true);
             window.removeEventListener("keydown", handleGlobalKeyDown);
             window.removeEventListener("resize", hideContextMenu);
         };
