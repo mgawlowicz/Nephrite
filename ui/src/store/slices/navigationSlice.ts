@@ -10,10 +10,40 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
     directoryTree: {},
     expandedPaths: {},
     thumbnailCache: {},
+    thumbnailCacheOrder: [],
 
-    setThumbnailCache: (path, thumb) => set((state) => ({
-        thumbnailCache: { ...state.thumbnailCache, [path]: thumb }
-    })),
+    setThumbnailCache: (path, thumb) => set((state) => {
+        const MAX_CACHE_SIZE = 500;
+
+        // If already cached, just update (no order change needed)
+        if (state.thumbnailCache[path]) {
+            return {
+                thumbnailCache: { ...state.thumbnailCache, [path]: thumb }
+            };
+        }
+
+        let newCache = { ...state.thumbnailCache, [path]: thumb };
+        let newOrder = [...state.thumbnailCacheOrder, path];
+
+        // Evict oldest entries if over limit
+        if (newOrder.length > MAX_CACHE_SIZE) {
+            const toEvict = newOrder.length - MAX_CACHE_SIZE;
+            const evicted = newOrder.splice(0, toEvict);
+            for (const key of evicted) {
+                delete newCache[key];
+            }
+        }
+
+        return {
+            thumbnailCache: newCache,
+            thumbnailCacheOrder: newOrder,
+        };
+    }),
+
+    clearThumbnailCache: () => set({
+        thumbnailCache: {},
+        thumbnailCacheOrder: [],
+    }),
 
     setDisks: (disks) => set({ disks }),
 

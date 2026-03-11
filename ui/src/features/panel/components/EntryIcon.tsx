@@ -6,7 +6,7 @@ import { AppState } from "../../../store/types";
 import baseStyles from "../panel.module.css";
 import listStyles from "../views/ListView.module.css";
 import gridStyles from "../views/GridView.module.css";
-import { getThumbnail } from "../../../ipc/commands";
+import { thumbnailQueue } from "../../../utils/thumbnailQueue";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import FolderFillIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
 import FolderLockFillIcon from "/assets/outlined-icons/new-icons/folder-lock-fill.svg?react";
@@ -14,6 +14,8 @@ import FileFillIcon from "/assets/outlined-icons/new-icons/file-fill.svg?react";
 import FileTextIcon from "/assets/outlined-icons/new-icons/file-text-fill.svg?react";
 import HardDriveFillIcon from "/assets/outlined-icons/new-icons/hard-drive-fill.svg?react";
 import CloudFillIcon from "/assets/outlined-icons/new-icons/cloud-fill.svg?react";
+
+const SUPPORTED_THUMB_EXTS = new Set(["png", "jpg", "jpeg", "gif", "webp", "ico", "bmp", "tiff", "tga", "dds", "svg"]);
 
 interface EntryIconProps {
     entry: DirectoryEntry;
@@ -31,30 +33,28 @@ export const EntryIcon = React.memo(({ entry, variant = "small", isScrolling = f
     React.useEffect(() => {
         if (cachedThumbnail || isScrolling) return;
 
-        let isMounted = true;
-        let timeoutId: ReturnType<typeof setTimeout> | null = null;
         const ext = (entry.ext || "").toLowerCase();
-        const supportsThumbnail = ["png", "jpg", "jpeg", "gif", "webp", "ico", "bmp", "tiff", "tga", "dds", "svg"].includes(ext);
+        if (entry.is_dir || !SUPPORTED_THUMB_EXTS.has(ext)) return;
 
-        if (!entry.is_dir && supportsThumbnail) {
-            timeoutId = setTimeout(() => {
-                getThumbnail(entry.path, 128)
-                    .then((thumbPath: string) => {
-                        if (isMounted) {
-                            setLocalThumbnail(thumbPath);
-                            setThumbnailCache(entry.path, thumbPath);
-                        }
-                    })
-                    .catch((err: unknown) => {
-                        if (!String(err).includes("unsupported")) {
-                            console.warn("Thumbnail error for:", entry.path, err);
-                        }
-                    });
-            }, 150);
-        }
+        const abortController = new AbortController();
+
+        thumbnailQueue
+            .request(entry.path, 128, abortController.signal)
+            .then((thumbPath: string) => {
+                if (!abortController.signal.aborted) {
+                    setLocalThumbnail(thumbPath);
+                    setThumbnailCache(entry.path, thumbPath);
+                }
+            })
+            .catch((err: unknown) => {
+                if (err instanceof DOMException && err.name === "AbortError") return;
+                if (!String(err).includes("unsupported")) {
+                    console.warn("Thumbnail error for:", entry.path, err);
+                }
+            });
+
         return () => {
-            isMounted = false;
-            if (timeoutId) clearTimeout(timeoutId);
+            abortController.abort();
         };
     }, [entry.path, entry.is_dir, entry.ext, cachedThumbnail, setThumbnailCache, isScrolling]);
 
@@ -103,6 +103,8 @@ export const EntryIcon = React.memo(({ entry, variant = "small", isScrolling = f
             <img
                 src={convertFileSrc(thumbnail)}
                 alt="thumbnail"
+                loading="lazy"
+                decoding="async"
                 className={variant === "large" ? gridStyles.gridThumbnail : gridStyles.smallThumbnail}
             />
         );
