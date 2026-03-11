@@ -6,6 +6,7 @@ import {
     calculateFileHash,
     scanDriveCategories,
     setPanelPath,
+    cancelOperation,
 } from "../../../../ipc/commands";
 import type { ExtendedMetadata, FolderSizeResult, StorageScanResultWrapper, TopFileEntry, DirectoryEntry } from "../../../../ipc/types";
 import styles from "./detailsModal.module.css";
@@ -50,6 +51,7 @@ function formatScanTime(epoch: number): string {
 
 interface FolderCacheEntry {
     categories: StorageCategory[];
+    totalSize: number;
     folderSize: FolderSizeResult;
     lastScanned: number;
     topFiles: TopFileEntry[];
@@ -87,13 +89,23 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
     const [categories, setCategories] = useState<StorageCategory[]>(cached ? cached.categories : []);
     const [isScanning, setIsScanning] = useState(false);
     const [lastScanned, setLastScanned] = useState<number | null>(cached ? cached.lastScanned : null);
-    const [topFiles, setTopFiles] = useState<TopFileEntry[]>(cached ? cached.top_files : []);
+    const [topFiles, setTopFiles] = useState<TopFileEntry[]>(cached ? cached.topFiles : []);
     const [isFirstLoad, setIsFirstLoad] = useState(!cached);
 
     const leftSortKey = useAppStore((s) => s.leftPanel.sortKey);
     const leftSortDir = useAppStore((s) => s.leftPanel.sortDir);
     const rightSortKey = useAppStore((s) => s.rightPanel.sortKey);
     const rightSortDir = useAppStore((s) => s.rightPanel.sortDir);
+    const disks = useAppStore((s) => s.disks);
+
+    const driveInfo = useMemo(() => {
+        // Simple check for Windows drive roots (e.g. C:, C:\)
+        if (entry.path.match(/^[a-zA-Z]:\\?$/)) {
+            const driveLetter = entry.path.charAt(0).toUpperCase();
+            return disks.find(d => d.mount_point.toUpperCase().startsWith(driveLetter));
+        }
+        return null;
+    }, [entry.path, disks]);
 
     const handleFileClick = async (e: React.MouseEvent, file: TopFileEntry) => {
         const lastSep = Math.max(file.path.lastIndexOf("/"), file.path.lastIndexOf("\\"));
@@ -132,8 +144,18 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 setLastScanned(res.last_scanned);
                 setTopFiles(res.top_files);
 
+                // Consistency fix: Update folderSize from scan result
+                const updatedFolderSize: FolderSizeResult = {
+                    total_bytes: res.total_size,
+                    file_count: folderSize?.file_count || 0,
+                    folder_count: folderSize?.folder_count || 0
+                };
+                setFolderSize(updatedFolderSize);
+
                 const cache = FRONTEND_CACHE[entry.path] ??= {} as FolderCacheEntry;
                 cache.categories = mapped;
+                cache.totalSize = res.total_size;
+                cache.folderSize = updatedFolderSize;
                 cache.lastScanned = res.last_scanned;
                 cache.topFiles = res.top_files;
 
@@ -203,9 +225,23 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         }
     };
 
+    const handleCancelOperation = async () => {
+        const opId = `file_hash:${entry.path}`;
+        try {
+            await cancelOperation(opId);
+        } catch (e) {
+            console.error("Failed to cancel operation:", e);
+        }
+    };
+
     const segments = useMemo(() => {
         if (!entry.is_dir || categories.length === 0) return [];
-        const total = folderSize?.total_bytes || 0;
+        
+        // Priority: Real Drive Usage > Scanned Folder Size
+        let total = folderSize?.total_bytes || 0;
+        if (driveInfo) {
+            total = driveInfo.total_space - driveInfo.available_space;
+        }
 
         // Group categories by label (Media = images + video + audio)
         const grouped: Record<string, { label: string; size: number; color: string; id: string }> = {};
@@ -221,14 +257,31 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
             grouped[label].size += c.size;
         });
 
-        return Object.values(grouped).map((g) => ({
+        const segs = Object.values(grouped).map((g) => ({
             id: g.id,
             label: g.label,
             size: g.size,
             color: g.color,
             percent: total > 0 ? (g.size / total) * 100 : 0,
         }));
-    }, [categories, folderSize, entry.is_dir]);
+
+        // If we have drive info, we can show "System/Other" overhead
+        if (driveInfo && total > 0) {
+            const accountedSize = segs.reduce((acc, s) => acc + s.size, 0);
+            const unaccounted = total - accountedSize;
+            if (unaccounted > 1024 * 1024 * 100) { // Only show if > 100MB
+                segs.push({
+                    id: "unaccounted" as any,
+                    label: "OS / Unavailable",
+                    size: unaccounted,
+                    color: "#3d3d3d", // Dark gray
+                    percent: (unaccounted / total) * 100
+                });
+            }
+        }
+
+        return segs;
+    }, [categories, folderSize, entry.is_dir, driveInfo]);
 
     const ext = entry.ext ? `.${entry.ext}` : null;
     const fileName = entry.is_dir ? entry.name : entry.name_no_ext;
@@ -308,7 +361,11 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                     <div className={styles.storageContent}>
                                         <div className={styles.storageUsageSummary}>
                                             <span className={styles.storageUsageValue}>
-                                                {folderSizeLoading ? "..." : formatBytes(folderSize?.total_bytes || 0)}
+                                                {folderSizeLoading ? "..." : formatBytes(
+                                                    driveInfo 
+                                                        ? (driveInfo.total_space - driveInfo.available_space)
+                                                        : (folderSize?.total_bytes || 0)
+                                                )}
                                             </span>
                                             <span className={styles.storageUsageTotal}>Used on Disk</span>
                                         </div>
@@ -436,7 +493,16 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                         <span className={styles.rowLabel}>MD5</span>
                                         <div className={`${styles.rowValue} ${styles.hashValueContainer}`}>
                                             {md5HashLoading ? (
-                                                <span style={{ fontStyle: "italic", color: "#666" }}>Calculating...</span>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <span style={{ fontStyle: "italic", color: "#666" }}>Calculating...</span>
+                                                    <button 
+                                                        className={styles.cancelBtnSmall} 
+                                                        onClick={() => handleCancelOperation()}
+                                                        title="Cancel calculation"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                </div>
                                             ) : md5Hash ? (
                                                 <code className={styles.mono} style={{ fontSize: 11, wordBreak: "break-all" }}>
                                                     {md5Hash}
@@ -456,7 +522,16 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                         <span className={styles.rowLabel}>SHA-256</span>
                                         <div className={`${styles.rowValue} ${styles.hashValueContainer}`}>
                                             {sha256HashLoading ? (
-                                                <span style={{ fontStyle: "italic", color: "#666" }}>Calculating...</span>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                                    <span style={{ fontStyle: "italic", color: "#666" }}>Calculating...</span>
+                                                    <button 
+                                                        className={styles.cancelBtnSmall} 
+                                                        onClick={() => handleCancelOperation()}
+                                                        title="Cancel calculation"
+                                                    >
+                                                        ✕
+                                                    </button>
+                                                </div>
                                             ) : sha256Hash ? (
                                                 <code className={styles.mono} style={{ fontSize: 11, wordBreak: "break-all" }}>
                                                     {sha256Hash}

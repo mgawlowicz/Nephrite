@@ -9,8 +9,8 @@ use thread_priority::{set_current_thread_priority, ThreadPriority};
 /// Global scanner thread pool for parallel directory I/O optimized for CPU cores
 static STORAGE_SCANNER_POOL: OnceLock<rayon::ThreadPool> = OnceLock::new();
 
-/// Cached scan results: Mount point -> (Instant of scan, UNIX timestamp ms, Categories, Top5Files)
-type ScanCacheType = HashMap<String, (Instant, u64, Vec<StorageCategory>, Vec<TopFileEntry>)>;
+/// Cached scan results: Mount point -> (Instant of scan, UNIX timestamp ms, Categories, Top5Files, TotalSize)
+type ScanCacheType = HashMap<String, (Instant, u64, Vec<StorageCategory>, Vec<TopFileEntry>, u64)>;
 static SCAN_CACHE: OnceLock<RwLock<ScanCacheType>> = OnceLock::new();
 const CACHE_TTL: Duration = Duration::from_secs(300); // 5 minutes cache
 
@@ -47,9 +47,11 @@ pub struct TopFileEntry {
 #[derive(Debug, Clone, Serialize)]
 pub struct StorageScanResult {
     pub categories: Vec<StorageCategory>,
+    pub total_size: u64,
     pub last_scanned: u64, // UNIX timestamp in milliseconds
     pub top_files: Vec<TopFileEntry>,
 }
+
 
 /// Zero-allocation extension classifier using byte slice matching
 fn classify_extension(ext_bytes: &[u8]) -> CategoryId {
@@ -145,10 +147,11 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
     let cache = SCAN_CACHE.get_or_init(|| RwLock::new(HashMap::new()));
     if !force_refresh {
         if let Ok(read_guard) = cache.read() {
-            if let Some((saved_at, timestamp_ms, categories, top_files)) = read_guard.get(root) {
+            if let Some((saved_at, timestamp_ms, categories, top_files, total_size)) = read_guard.get(root) {
                 if saved_at.elapsed() < CACHE_TTL {
                     return Ok(StorageScanResult {
                         categories: categories.clone(),
+                        total_size: *total_size,
                         last_scanned: *timestamp_ms,
                         top_files: top_files.clone(),
                     });
@@ -252,6 +255,8 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
         (t, top_files)
     });
 
+    let total_size: u64 = totals.values().sum();
+
     // 3. Build the result in a stable order
     let order = [
         CategoryId::Images,
@@ -292,12 +297,14 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
                 now_unix_ms,
                 categories.clone(),
                 top_files.clone(),
+                total_size,
             ),
         );
     }
 
     Ok(StorageScanResult {
         categories,
+        total_size,
         last_scanned: now_unix_ms,
         top_files,
     })
