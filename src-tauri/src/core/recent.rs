@@ -1,9 +1,9 @@
+use lazy_static::lazy_static;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-use std::time::{SystemTime, UNIX_EPOCH};
 use std::sync::Mutex;
-use lazy_static::lazy_static;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct RecentEntry {
@@ -46,7 +46,10 @@ pub fn save_state() {
 }
 
 pub fn log_access(path: &str, is_dir: bool) {
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_secs();
     if let Ok(mut state) = RECENT_STATE.lock() {
         if let Some(entry) = state.iter_mut().find(|e| e.path == path) {
             entry.access_count += 1;
@@ -59,11 +62,15 @@ pub fn log_access(path: &str, is_dir: bool) {
                 is_dir,
             });
         }
-        
+
         // Optional: trim state if it's too large to prevent unbounded growth
         if state.len() > 100 {
             // keep top 50 by access count, to not lose important history but trim tail
-            state.sort_by(|a, b| b.access_count.cmp(&a.access_count).then_with(|| b.last_accessed.cmp(&a.last_accessed)));
+            state.sort_by(|a, b| {
+                b.access_count
+                    .cmp(&a.access_count)
+                    .then_with(|| b.last_accessed.cmp(&a.last_accessed))
+            });
             state.truncate(50);
         }
     }
@@ -78,13 +85,15 @@ pub fn get_top_items() -> Vec<RecentEntry> {
     } else {
         Vec::new()
     };
-    
+
     // Filter out paths that no longer exist
     items.retain(|e| PathBuf::from(&e.path).exists());
-    
+
     items.sort_by(|a, b| {
-        b.access_count.cmp(&a.access_count).then_with(|| b.last_accessed.cmp(&a.last_accessed))
+        b.access_count
+            .cmp(&a.access_count)
+            .then_with(|| b.last_accessed.cmp(&a.last_accessed))
     });
-    
+
     items.into_iter().take(10).collect()
 }

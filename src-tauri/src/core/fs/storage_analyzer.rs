@@ -1,4 +1,4 @@
-use jwalk::{WalkDir, Parallelism};
+use jwalk::{Parallelism, WalkDir};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
@@ -53,48 +53,47 @@ pub struct StorageScanResult {
 
 /// Zero-allocation extension classifier using byte slice matching
 fn classify_extension(ext_bytes: &[u8]) -> CategoryId {
-    // Perform ASCII lowercasing on the fly in the match arm or 
+    // Perform ASCII lowercasing on the fly in the match arm or
     // simply match case-insensitively. Since most extensions are short,
     // we can do a quick check.
     match ext_bytes {
         // Images
-        b"jpg" | b"jpeg" | b"png" | b"gif" | b"bmp" | b"svg" | b"webp" | b"ico"
-        | b"tiff" | b"tif" | b"heic" | b"heif" | b"avif" | b"raw" | b"cr2"
-        | b"nef" | b"arw" | b"dng" | b"psd" | b"ai" | b"eps" => CategoryId::Images,
+        b"jpg" | b"jpeg" | b"png" | b"gif" | b"bmp" | b"svg" | b"webp" | b"ico" | b"tiff"
+        | b"tif" | b"heic" | b"heif" | b"avif" | b"raw" | b"cr2" | b"nef" | b"arw" | b"dng"
+        | b"psd" | b"ai" | b"eps" => CategoryId::Images,
 
         // Video
-        b"mp4" | b"mkv" | b"avi" | b"mov" | b"wmv" | b"flv" | b"webm" | b"m4v"
-        | b"mpg" | b"mpeg" | b"3gp" | b"vob" | b"ogv" | b"mts" => CategoryId::Video,
+        b"mp4" | b"mkv" | b"avi" | b"mov" | b"wmv" | b"flv" | b"webm" | b"m4v" | b"mpg"
+        | b"mpeg" | b"3gp" | b"vob" | b"ogv" | b"mts" => CategoryId::Video,
 
         // Audio
-        b"mp3" | b"wav" | b"flac" | b"aac" | b"ogg" | b"wma" | b"m4a" | b"opus"
-        | b"aiff" | b"alac" | b"mid" | b"midi" => CategoryId::Audio,
+        b"mp3" | b"wav" | b"flac" | b"aac" | b"ogg" | b"wma" | b"m4a" | b"opus" | b"aiff"
+        | b"alac" | b"mid" | b"midi" => CategoryId::Audio,
 
         // Documents
-        b"pdf" | b"doc" | b"docx" | b"xls" | b"xlsx" | b"ppt" | b"pptx" | b"odt"
-        | b"ods" | b"odp" | b"rtf" | b"txt" | b"csv" | b"epub" | b"mobi"
-        | b"djvu" | b"pages" | b"numbers" | b"key" => CategoryId::Documents,
+        b"pdf" | b"doc" | b"docx" | b"xls" | b"xlsx" | b"ppt" | b"pptx" | b"odt" | b"ods"
+        | b"odp" | b"rtf" | b"txt" | b"csv" | b"epub" | b"mobi" | b"djvu" | b"pages"
+        | b"numbers" | b"key" => CategoryId::Documents,
 
         // Archives
-        b"zip" | b"rar" | b"7z" | b"tar" | b"gz" | b"bz2" | b"xz" | b"zst"
-        | b"cab" | b"iso" | b"dmg" | b"img" => CategoryId::Archives,
+        b"zip" | b"rar" | b"7z" | b"tar" | b"gz" | b"bz2" | b"xz" | b"zst" | b"cab" | b"iso"
+        | b"dmg" | b"img" => CategoryId::Archives,
 
         // Apps / Executables
-        b"exe" | b"msi" | b"app" | b"deb" | b"rpm" | b"apk" | b"appx"
-        | b"msix" | b"snap" | b"flatpak" | b"appimage" => CategoryId::Apps,
+        b"exe" | b"msi" | b"app" | b"deb" | b"rpm" | b"apk" | b"appx" | b"msix" | b"snap"
+        | b"flatpak" | b"appimage" => CategoryId::Apps,
 
         // Code
-        b"rs" | b"js" | b"jsx" | b"ts" | b"tsx" | b"py" | b"java" | b"c" | b"cpp"
-        | b"h" | b"hpp" | b"cs" | b"go" | b"rb" | b"php" | b"swift" | b"kt"
-        | b"scala" | b"lua" | b"r" | b"m" | b"sh" | b"bat" | b"ps1" | b"sql"
-        | b"html" | b"css" | b"scss" | b"sass" | b"less" | b"json" | b"xml"
-        | b"yaml" | b"yml" | b"toml" | b"ini" | b"cfg" | b"conf" | b"md"
-        | b"markdown" | b"vue" | b"svelte" | b"wasm" => CategoryId::Code,
+        b"rs" | b"js" | b"jsx" | b"ts" | b"tsx" | b"py" | b"java" | b"c" | b"cpp" | b"h"
+        | b"hpp" | b"cs" | b"go" | b"rb" | b"php" | b"swift" | b"kt" | b"scala" | b"lua" | b"r"
+        | b"m" | b"sh" | b"bat" | b"ps1" | b"sql" | b"html" | b"css" | b"scss" | b"sass"
+        | b"less" | b"json" | b"xml" | b"yaml" | b"yml" | b"toml" | b"ini" | b"cfg" | b"conf"
+        | b"md" | b"markdown" | b"vue" | b"svelte" | b"wasm" => CategoryId::Code,
 
         // System
-        b"dll" | b"sys" | b"drv" | b"ocx" | b"cpl" | b"scr" | b"inf" | b"reg"
-        | b"dat" | b"log" | b"tmp" | b"bak" | b"swp" | b"lock" | b"pid"
-        | b"so" | b"dylib" | b"ko" | b"plist" | b"etl" | b"evt" | b"evtx" => CategoryId::System,
+        b"dll" | b"sys" | b"drv" | b"ocx" | b"cpl" | b"scr" | b"inf" | b"reg" | b"dat" | b"log"
+        | b"tmp" | b"bak" | b"swp" | b"lock" | b"pid" | b"so" | b"dylib" | b"ko" | b"plist"
+        | b"etl" | b"evt" | b"evtx" => CategoryId::System,
 
         // Everything else
         _ => CategoryId::Others,
@@ -111,26 +110,26 @@ fn classify_osstr(os_str: &std::ffi::OsStr) -> CategoryId {
 
     let mut lower: [u8; 16] = [0; 16];
     let len = bytes.len();
-    
+
     for i in 0..len {
         lower[i] = bytes[i].to_ascii_lowercase();
     }
-    
+
     classify_extension(&lower[..len])
 }
 
 /// Default display properties for each category
 fn category_meta(id: CategoryId) -> (&'static str, &'static str) {
     match id {
-        CategoryId::Images    => ("Images",    "#E06C9F"),
-        CategoryId::Video     => ("Video",     "#D46CE0"),
-        CategoryId::Audio     => ("Audio",     "#6C8BE0"),
+        CategoryId::Images => ("Images", "#E06C9F"),
+        CategoryId::Video => ("Video", "#D46CE0"),
+        CategoryId::Audio => ("Audio", "#6C8BE0"),
         CategoryId::Documents => ("Documents", "#6CCFE0"),
-        CategoryId::Archives  => ("Archives",  "#E0C86C"),
-        CategoryId::Apps      => ("Apps",      "#E08A6C"),
-        CategoryId::Code      => ("Code",      "#A3D957"),
-        CategoryId::System    => ("System",    "#7B8794"),
-        CategoryId::Others    => ("Others",    "#4A4A4A"),
+        CategoryId::Archives => ("Archives", "#E0C86C"),
+        CategoryId::Apps => ("Apps", "#E08A6C"),
+        CategoryId::Code => ("Code", "#A3D957"),
+        CategoryId::System => ("System", "#7B8794"),
+        CategoryId::Others => ("Others", "#4A4A4A"),
     }
 }
 
@@ -163,7 +162,7 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
         let cores = std::thread::available_parallelism()
             .map(|p| p.get())
             .unwrap_or(2);
-            
+
         let threads = if cores == 1 {
             1
         } else if cores <= 4 {
@@ -186,7 +185,8 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
                     // Drop thread priority to prevent UI lag and system hogging
                     let _ = set_current_thread_priority(ThreadPriority::Min);
                     thread.run()
-                }).map(|_| ())
+                })
+                .map(|_| ())
             })
             .build()
             .expect("Failed to build storage scanner thread pool")
@@ -198,12 +198,18 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
     let (totals, top_files) = pool.install(move || {
         let mut t: HashMap<CategoryId, u64> = HashMap::with_capacity(9);
         let mut top_files: Vec<TopFileEntry> = Vec::with_capacity(6);
-        
+
         // Ensure all categories exist with 0 bytes if empty
         let all_categories = [
-            CategoryId::Images, CategoryId::Video, CategoryId::Audio,
-            CategoryId::Documents, CategoryId::Archives, CategoryId::Apps,
-            CategoryId::Code, CategoryId::System, CategoryId::Others,
+            CategoryId::Images,
+            CategoryId::Video,
+            CategoryId::Audio,
+            CategoryId::Documents,
+            CategoryId::Archives,
+            CategoryId::Apps,
+            CategoryId::Code,
+            CategoryId::System,
+            CategoryId::Others,
         ];
         for id in &all_categories {
             t.insert(*id, 0);
@@ -214,13 +220,13 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
             .follow_links(false)
             // Use Serial parallelism in jwalk to prevent nested thread-pool explosion.
             // Our custom outer pool manages the background constraint safely.
-            .parallelism(Parallelism::Serial) 
+            .parallelism(Parallelism::Serial)
             .into_iter()
             .filter_map(|e| e.ok())
         {
             if entry_res.file_type().is_file() {
                 let size = entry_res.metadata().map(|m| m.len()).unwrap_or(0);
-                
+
                 // Track top 5 files Space Hogs
                 if top_files.len() < 6 || size > top_files.last().map(|f| f.size).unwrap_or(0) {
                     let name = entry_res.file_name().to_string_lossy().into_owned();
@@ -242,15 +248,21 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
                 *t.entry(cat).or_insert(0) += size;
             }
         }
-        
+
         (t, top_files)
     });
 
     // 3. Build the result in a stable order
     let order = [
-        CategoryId::Images, CategoryId::Video, CategoryId::Audio,
-        CategoryId::Documents, CategoryId::Archives, CategoryId::Apps,
-        CategoryId::Code, CategoryId::System, CategoryId::Others,
+        CategoryId::Images,
+        CategoryId::Video,
+        CategoryId::Audio,
+        CategoryId::Documents,
+        CategoryId::Archives,
+        CategoryId::Apps,
+        CategoryId::Code,
+        CategoryId::System,
+        CategoryId::Others,
     ];
 
     let categories: Vec<StorageCategory> = order
@@ -273,7 +285,15 @@ pub fn analyze_storage(root: &str, force_refresh: bool) -> Result<StorageScanRes
         .as_millis() as u64;
 
     if let Ok(mut write_guard) = cache.write() {
-        write_guard.insert(root.to_string(), (Instant::now(), now_unix_ms, categories.clone(), top_files.clone()));
+        write_guard.insert(
+            root.to_string(),
+            (
+                Instant::now(),
+                now_unix_ms,
+                categories.clone(),
+                top_files.clone(),
+            ),
+        );
     }
 
     Ok(StorageScanResult {

@@ -1,11 +1,12 @@
-use tauri::command;
-use tauri::State;
-use std::sync::Mutex;
+use crate::core::sys::security::check_folder_security;
+use crate::core::vfs::VfsRouter;
+use crate::error::{AppError, AppResult};
 use lazy_static::lazy_static;
 use std::fs;
 use std::path::Path;
-use crate::core::sys::security::check_folder_security;
-use crate::core::vfs::VfsRouter;
+use std::sync::Mutex;
+use tauri::command;
+use tauri::State;
 
 #[derive(Clone)]
 pub struct Clipboard {
@@ -18,11 +19,13 @@ lazy_static! {
 }
 
 #[command]
-pub fn set_clipboard(paths: Vec<String>, mode: String) -> Result<(), String> {
+pub fn set_clipboard(paths: Vec<String>, mode: String) -> AppResult<()> {
     if mode != "copy" && mode != "cut" {
-        return Err("Invalid mode".into());
+        return Err(AppError::Other("Invalid mode".into()));
     }
-    let mut clipboard = CLIPBOARD.lock().unwrap();
+    let mut clipboard = CLIPBOARD
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     *clipboard = Some(Clipboard { paths, mode });
     Ok(())
 }
@@ -46,10 +49,14 @@ fn extract_filename(path: &str) -> String {
 }
 
 #[command]
-pub async fn paste_clipboard(dest: String, vfs: State<'_, VfsRouter>) -> Result<Vec<String>, String> {
+pub async fn paste_clipboard(dest: String, vfs: State<'_, VfsRouter>) -> AppResult<Vec<String>> {
     let cb = {
-        let clipboard_guard = CLIPBOARD.lock().unwrap();
-        clipboard_guard.clone().ok_or("Clipboard is empty")?
+        let clipboard_guard = CLIPBOARD
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        clipboard_guard
+            .clone()
+            .ok_or(AppError::Other("Clipboard is empty".into()))?
     };
 
     let dest_is_remote = is_remote(&dest);
@@ -103,7 +110,7 @@ pub async fn paste_clipboard(dest: String, vfs: State<'_, VfsRouter>) -> Result<
             vfs.upload_file(&target, content).await
         } else {
             // Write to local filesystem
-            fs::write(&target, &content).map_err(|e| e.to_string())
+            fs::write(&target, &content).map_err(|e| AppError::Other(e.to_string()))
         };
 
         match upload_result {
@@ -116,7 +123,11 @@ pub async fn paste_clipboard(dest: String, vfs: State<'_, VfsRouter>) -> Result<
                         let _ = trash::delete(src);
                     }
                 }
-                results.push(format!("{}: {}", filename, if cb.mode == "copy" { "copied" } else { "moved" }));
+                results.push(format!(
+                    "{}: {}",
+                    filename,
+                    if cb.mode == "copy" { "copied" } else { "moved" }
+                ));
             }
             Err(e) => {
                 results.push(format!("{}: upload failed - {}", filename, e));
@@ -128,11 +139,12 @@ pub async fn paste_clipboard(dest: String, vfs: State<'_, VfsRouter>) -> Result<
 }
 
 /// Original local-only paste logic (fast path for local → local transfers)
-async fn paste_local_only(cb: Clipboard, dest: String) -> Result<Vec<String>, String> {
-    tokio::task::spawn_blocking(move || {
-        let dest_path = fs::canonicalize(&dest).map_err(|_| "Invalid destination path")?;
+async fn paste_local_only(cb: Clipboard, dest: String) -> AppResult<Vec<String>> {
+    tokio::task::spawn_blocking(move || -> AppResult<Vec<String>> {
+        let dest_path = fs::canonicalize(&dest)
+            .map_err(|_| AppError::Other("Invalid destination path".into()))?;
         if !dest_path.exists() || !dest_path.is_dir() {
-            return Err("Destination folder does not exist.".into());
+            return Err(AppError::Other("Destination folder does not exist.".into()));
         }
 
         let same_dir = cb.paths.iter().all(|src| {
@@ -144,7 +156,9 @@ async fn paste_local_only(cb: Clipboard, dest: String) -> Result<Vec<String>, St
         });
 
         if same_dir {
-            return Err("Nie można wkleić plików w tym samym katalogu.".into());
+            return Err(AppError::Other(
+                "Nie można wkleić plików w tym samym katalogu.".into(),
+            ));
         }
 
         let mut results = Vec::new();
@@ -184,23 +198,14 @@ async fn paste_local_only(cb: Clipboard, dest: String) -> Result<Vec<String>, St
                 continue;
             }
 
-            let file_name = src_path.file_name().ok_or("Invalid source path")?;
+            let file_name = src_path.file_name().ok_or(AppError::Other("Invalid source path".into()))?;
             let mut target = dest_path.join(file_name);
 
             // Obsługa konfliktów nazw
-            let mut counter = 2;
-            while target.exists() {
+            if target.exists() {
                 let stem = src_path.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_default();
                 let ext = src_path.extension().map(|e| e.to_string_lossy().to_string()).unwrap_or_default();
-
-                let new_name = if ext.is_empty() {
-                    format!("{} ({})", stem, counter)
-                } else {
-                    format!("{} ({}).{}", stem, counter, ext)
-                };
-
-                target = dest_path.join(new_name);
-                counter += 1;
+                target = crate::core::utils::naming::generate_unique_path(&dest_path, &stem, &ext);
             }
 
             // Wykonanie operacji
@@ -236,7 +241,9 @@ async fn paste_local_only(cb: Clipboard, dest: String) -> Result<Vec<String>, St
         }
 
         Ok(results)
-    }).await.map_err(|e| e.to_string())?
+    })
+    .await
+    .map_err(|e| AppError::Other(e.to_string()))?
 }
 
 // Funkcja do kopiowania folderów rekurencyjnie z limitem głębokości

@@ -1,5 +1,5 @@
+use crate::models::{DirectoryChangedPayload, DirectoryChunkPayload, DiskInfo};
 use tauri::AppHandle;
-use crate::models::{DiskInfo, DirectoryChangedPayload};
 use tauri::Emitter;
 
 /// Emituje zdarzenie z aktualną listą dysków do frontendu
@@ -13,5 +13,12 @@ pub fn emit_disk_list(app: &AppHandle, disks: Vec<DiskInfo>) {
 pub fn emit_directory_changed(app: &AppHandle, payload: DirectoryChangedPayload) {
     if let Err(err) = app.emit("DirectoryChanged", payload) {
         eprintln!("[event_bus] Failed to emit DirectoryChanged: {}", err);
+    }
+}
+
+/// Emituje pojedynczy kawałek (chunk) katalogu, aby odciążyć IPC.
+pub fn emit_directory_chunk(app: &AppHandle, payload: DirectoryChunkPayload) {
+    if let Err(err) = app.emit("DirectoryChunk", payload) {
+        eprintln!("[event_bus] Failed to emit DirectoryChunk: {}", err);
     }
 }

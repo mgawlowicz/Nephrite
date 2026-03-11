@@ -1,6 +1,6 @@
-use tauri::command;
-use crate::models::connections::ConnectionProfile;
 use crate::core::net::connections::ConnectionManager;
+use crate::models::connections::ConnectionProfile;
+use tauri::command;
 
 #[command]
 pub fn get_connections() -> Result<Vec<ConnectionProfile>, String> {
@@ -18,7 +18,12 @@ pub fn remove_connection(id: String) -> Result<(), String> {
 }
 
 #[command]
-pub async fn test_ftp_connection(host: String, port: u16, username: Option<String>, password: Option<String>) -> Result<String, String> {
+pub async fn test_ftp_connection(
+    host: String,
+    port: u16,
+    username: Option<String>,
+    password: Option<String>,
+) -> Result<String, String> {
     use suppaftp::tokio::AsyncFtpStream;
 
     let addr = format!("{}:{}", host.trim(), port);
@@ -30,7 +35,8 @@ pub async fn test_ftp_connection(host: String, port: u16, username: Option<Strin
     let user = username.as_deref().unwrap_or("anonymous");
     let pass = password.as_deref().unwrap_or("guest");
 
-    stream.login(user, pass)
+    stream
+        .login(user, pass)
         .await
         .map_err(|e| format!("Login failed: {}", e))?;
 
