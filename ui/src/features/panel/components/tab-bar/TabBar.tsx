@@ -26,7 +26,7 @@ import { usePanelActions } from "../../hooks/usePanelActions";
 import { SortableTab, TabItem } from "./SortableTab";
 
 interface TabBarProps {
-    panelId: "left" | "right";
+    panelId: string;
 }
 
 import { useShallow } from "zustand/react/shallow";
@@ -41,7 +41,7 @@ export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
         collections
     } = useAppStore(
         useShallow((s: AppState) => ({
-            panel: panelId === "left" ? s.leftPanel : s.rightPanel,
+            panel: s.panels[panelId],
             closeTab: s.closeTab,
             moveTab: s.moveTab,
             connections: s.connections,

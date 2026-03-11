@@ -3,7 +3,8 @@ import SectionWrapper from "../components/SectionWrapper";
 import DashboardList from "../components/DashboardList";
 import { useAppStore } from "../../../store/useAppStore";
 import { setPanelPath, handleOpenFileDefault as openFile } from "../../../ipc/commands";
-import { DirectoryEntry } from "../../../store/types";
+import { DirectoryEntry } from "../../../ipc/types";
+import { getOtherPanelId } from "../../../store/types";
 
 interface WrapperProps {
     id: string;
@@ -14,7 +15,7 @@ interface WrapperProps {
 
 export default function RecentWidget(props: WrapperProps) {
     const { recentItems, loadRecentItems, logRecentActivity } = useAppStore();
-    const { activePanel, setActivePanel, leftPanel, rightPanel } = useAppStore();
+    const { activePanel, setActivePanel, panels } = useAppStore();
     const disks = useAppStore((state) => state.disks);
 
     useEffect(() => {
@@ -23,10 +24,20 @@ export default function RecentWidget(props: WrapperProps) {
 
     const handleItemClick = async (e: React.MouseEvent, item: DirectoryEntry) => {
         if (item.is_dir) {
-            const panelId = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
-            setActivePanel(panelId);
-            const panel = panelId === "left" ? leftPanel : rightPanel;
-            await setPanelPath(panelId, item.path, panel.sortKey, panel.sortDir);
+            const state = useAppStore.getState();
+            let targetPanelId = state.layout[0];
+            
+            if (e.ctrlKey) {
+                if (state.layout.length >= 2) {
+                    targetPanelId = state.layout[1];
+                } else {
+                    state.splitPanel(targetPanelId);
+                    targetPanelId = useAppStore.getState().layout[1];
+                }
+            }
+            setActivePanel(targetPanelId);
+            const panel = useAppStore.getState().panels[targetPanelId];
+            await setPanelPath(targetPanelId, item.path, panel?.sortKey || "type", panel?.sortDir || "asc");
         } else {
             await openFile(item.path);
         }

@@ -2,7 +2,7 @@ import { DirectoryEntry } from "../ipc/types";
 import React from "react";
 
 export interface CommandContext {
-    panelId: "left" | "right";
+    panelId: string;
     target: DirectoryEntry | null; // Right-clicked item (if any)
     selection: string[]; // Current selected paths
 }

@@ -11,7 +11,7 @@ export async function initEventListeners() {
   });
 
   await listen<{
-    panel_id: "left" | "right";
+    panel_id: string;
     path: string;
     entries: DirectoryEntry[];
     available_space: number | null;
@@ -26,7 +26,7 @@ export async function initEventListeners() {
   });
 
   await listen<{
-    panel_id: "left" | "right";
+    panel_id: string;
     path: string;
     chunk: DirectoryEntry[];
     available_space: number | null;
@@ -34,8 +34,8 @@ export async function initEventListeners() {
   }>("DirectoryChunk", (event) => {
     const payload = event.payload;
     const store = useAppStore.getState();
-    const isLeft = payload.panel_id === "left";
-    const panel = isLeft ? store.leftPanel : store.rightPanel;
+    const panel = store.panels[payload.panel_id];
+    if (!panel) return;
 
     // Check if it's the first chunk by looking for available_space, or if path completely changed.
     const isFirstChunk = payload.available_space !== null || panel.path !== payload.path;

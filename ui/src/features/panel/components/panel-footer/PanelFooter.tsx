@@ -1,13 +1,16 @@
 import React from "react";
-import { useAppStore, AppState } from "../../../../store/useAppStore";
+import { AppState } from "../../../../store/types";
+import { useAppStore } from "../../../../store/useAppStore";
 import styles from "./panel-footer.module.css";
 
 interface PanelFooterProps {
-    panelId: "left" | "right";
+    panelId: string;
 }
 
 export const PanelFooter: React.FC<PanelFooterProps> = ({ panelId }) => {
-    const panel = useAppStore((state: AppState) => (panelId === "left" ? state.leftPanel : state.rightPanel));
+    const panel = useAppStore((state: AppState) => state.panels[panelId]);
+
+    if (!panel) return null;
 
     const formatSize = (bytes: number): string => {
         if (bytes === 0) return "0 B";

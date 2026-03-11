@@ -2,6 +2,7 @@ import React from "react";
 import { useAppStore } from "../../../store/useAppStore";
 import { setPanelPath } from "../../../ipc/commands";
 import { isSamePath } from "../../../utils/pathUtils";
+import { getOtherPanelId } from "../../../store/types";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
 import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
 import styles from "./sidebarShared.module.css";
@@ -22,8 +23,7 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
     onItemClick
 }) => {
     const {
-        leftPanel,
-        rightPanel,
+        panels,
         activePanel,
         addTab,
         directoryTree,
@@ -34,8 +34,7 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
         collapseBranch
     } = useAppStore(
         useShallow((s: AppState) => ({
-            leftPanel: s.leftPanel,
-            rightPanel: s.rightPanel,
+            panels: s.panels,
             activePanel: s.activePanel,
             addTab: s.addTab,
             directoryTree: s.directoryTree,
@@ -51,12 +50,15 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
     const children = directoryTree[entry.path];
     const canExpand = entry.is_dir && entry.has_subdirs;
 
-    const isActive = isSamePath(leftPanel.path, entry.path) || isSamePath(rightPanel.path, entry.path);
+    const isActive = Object.values(panels).some(p => isSamePath(p.path, entry.path));
 
     const getDirLabel = (path: string) => {
         const labels: string[] = [];
-        if (isSamePath(leftPanel.path, path)) labels.push("1");
-        if (isSamePath(rightPanel.path, path)) labels.push("2");
+        let index = 1;
+        for (const panelId of Object.keys(panels)) {
+            if (isSamePath(panels[panelId].path, path)) labels.push(index.toString());
+            index++;
+        }
         return labels.length > 0 ? labels.join(", ") : null;
     };
 
@@ -95,10 +97,20 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
                     if (e.button === 1) { // Middle click
                         e.stopPropagation();
                         e.preventDefault();
-                        const targetPanel = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
+                        const state = useAppStore.getState();
+                        let targetPanel = state.layout[0];
+                        
+                        if (e.ctrlKey) {
+                            if (state.layout.length >= 2) {
+                                targetPanel = state.layout[1];
+                            } else {
+                                state.splitPanel(targetPanel);
+                                targetPanel = useAppStore.getState().layout[1];
+                            }
+                        }
                         addTab(targetPanel, entry.path);
-                        const targetPanelObj = targetPanel === "left" ? leftPanel : rightPanel;
-                        await setPanelPath(targetPanel, entry.path, targetPanelObj.sortKey, targetPanelObj.sortDir);
+                        const targetPanelObj = useAppStore.getState().panels[targetPanel];
+                        await setPanelPath(targetPanel, entry.path, targetPanelObj?.sortKey || "type", targetPanelObj?.sortDir || "asc");
                     }
                 }}
                 onMouseDown={(e) => {

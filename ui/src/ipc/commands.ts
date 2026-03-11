@@ -17,7 +17,7 @@ export type { ConnectionProfile, CollectionScanPayload } from "./types";
  * Caller is responsible for setting loading state.
  */
 export const setPanelPath = async (
-  panelId: "left" | "right",
+  panelId: string,
   path: string,
   sortKey?: string,
   sortDir?: string,

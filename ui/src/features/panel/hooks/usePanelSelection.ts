@@ -2,7 +2,7 @@
 import { useCallback } from "react";
 import { useAppStore } from "../../../store/useAppStore";
 
-export const usePanelSelection = (panelId: "left" | "right", sortedPaths: string[]) => {
+export const usePanelSelection = (panelId: string, sortedPaths: string[]) => {
     const {
         selectSingle,
         toggleSelect,

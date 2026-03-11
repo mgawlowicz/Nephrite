@@ -13,7 +13,7 @@ interface ListViewProps {
     editingPath: string | null;
     isRoot: boolean;
     isEmpty: boolean;
-    panelId: "left" | "right";
+    panelId: string;
     onSelect: (e: React.MouseEvent, path: string) => void;
     onOpen: (entry: DirectoryEntry | { path: string; is_dir: boolean }) => void;
     onGoUp: () => void;

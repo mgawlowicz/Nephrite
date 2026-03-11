@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import styles from "../dashboard.module.css";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { useAppStore } from "../../../store/useAppStore";
+import { getOtherPanelId } from "../../../store/types";
 import { setPanelPath, ConnectionProfile } from "../../../ipc/commands";
 import { formatBytes } from "../../../utils/formatters";
 import SectionWrapper from "../components/SectionWrapper";
@@ -41,20 +42,25 @@ export default function DrivesWidget(props: WrapperProps) {
 
     const showContextMenu = useAppStore((state) => state.showContextMenu);
 
-    const leftSortKey = useAppStore((state) => state.leftPanel.sortKey);
-    const leftSortDir = useAppStore((state) => state.leftPanel.sortDir);
-    const rightSortKey = useAppStore((state) => state.rightPanel.sortKey);
-    const rightSortDir = useAppStore((state) => state.rightPanel.sortDir);
-    const activePanel = useAppStore((state) => state.activePanel);
+    const activePanelId = useAppStore((state) => state.activePanel);
+    const activePanelState = useAppStore((state) => state.panels[activePanelId]) || { sortKey: 'name', sortDir: 'asc' };
 
     const handleDriveClick = async (e: React.MouseEvent, mountPoint: string) => {
         try {
-            const panelId = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
-            if (panelId === "right") {
-                await setPanelPath("right", mountPoint, rightSortKey, rightSortDir);
-            } else {
-                await setPanelPath("left", mountPoint, leftSortKey, leftSortDir);
+            const state = useAppStore.getState();
+            let targetPanelId = state.layout[0];
+            
+            if (e.ctrlKey) {
+                if (state.layout.length >= 2) {
+                    targetPanelId = state.layout[1];
+                } else {
+                    state.splitPanel(targetPanelId);
+                    targetPanelId = useAppStore.getState().layout[1];
+                }
             }
+            // Need fresh panel obj in case we just created it
+            const panel = useAppStore.getState().panels[targetPanelId];
+            await setPanelPath(targetPanelId, mountPoint, panel?.sortKey || "type", panel?.sortDir || "asc");
         } catch (err: unknown) {
             console.error("Error opening drive from Dashboard:", err);
             useAppStore.getState().addToast(`Failed to open drive: ${getErrorMessage(err)}`, "error");

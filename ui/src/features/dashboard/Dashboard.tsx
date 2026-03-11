@@ -112,10 +112,10 @@ export default function Dashboard() {
             </DndContext>
 
             {modalType === "drive" && (
-                <DriveDetailsModal drive={modalData} onClose={() => setDashboardModal(null)} />
+                <DriveDetailsModal drive={modalData as any} onClose={() => setDashboardModal(null)} />
             )}
             {modalType === "ftp" && (
-                <FtpDetailsModal drive={modalData} onClose={() => setDashboardModal(null)} />
+                <FtpDetailsModal drive={modalData as any} onClose={() => setDashboardModal(null)} />
             )}
         </div>
     );

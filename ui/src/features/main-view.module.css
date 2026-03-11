@@ -1,23 +1,73 @@
 .mainView {
-  display: flex;
-  height: 100%;
-  overflow: hidden;
-  background-color: #ffffff;
+   display: flex;
+   height: 100%;
+   overflow: hidden;
+   background-color: transparent;
+}
+
+/* Hard enforce minimum width on panels to prevent resize to 0 */
+.mainView [data-panel] {
+   min-width: 460px !important;
 }
 
 .mainView>div {
-  flex: 1;
-  min-width: 0;
-  /* Zapobiega wypychaniu panelu przez zawartość flex (np. TabBar) */
-  /* Każdy panel zajmuje 50% MainView */
-  /* border-left: 1px solid #cecece; */
-  display: flex;
-  flex-direction: column;
+   flex: 1;
+   min-width: 0;
+   display: flex;
+   flex-direction: column;
 }
 
-
 .dashboard {
-  flex: 1;
-  display: flex;
-  padding: 24px;
+   flex: 1;
+   display: flex;
+   padding: 24px;
+}
+
+.resizeHandle {
+   width: 1px;
+   background-color: transparent;
+   cursor: col-resize;
+   position: relative;
+   z-index: 10;
+}
+
+/* Invisible thicker hitbox for grabbing */
+.resizeHandle::before {
+   content: "";
+   position: absolute;
+   top: 0;
+   bottom: 0;
+   left: -4px;
+   right: -4px;
+   z-index: 1;
+}
+
+/* Visible 1px border - permanent */
+.resizeHandle::after {
+   content: "";
+   position: absolute;
+   top: 0;
+   bottom: 0;
+   left: 0;
+   width: 1px;
+   background-color: var(--sidebar-border);
+   z-index: 2;
+}
+
+/* Green highlight - contextual */
+.accentLine {
+   position: absolute;
+   top: 1px;
+   bottom: 0;
+   left: 0;
+   width: 1px;
+   background-color: var(--accent);
+   opacity: 0;
+   transition: opacity 0.15s ease;
+   z-index: 3;
+}
+
+.resizeHandle:hover .accentLine,
+.resizeHandle[data-resize-handle-state="drag"] .accentLine {
+   opacity: 1;
 }

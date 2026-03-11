@@ -1,7 +1,7 @@
 
 import React from "react";
 import styles from "./DashboardList.module.css";
-import { DirectoryEntry } from "../../../store/types";
+import { DirectoryEntry } from "../../../ipc/types";
 import { EntryIcon } from "../../panel/components/EntryIcon";
 
 export interface DashboardListItemProps {

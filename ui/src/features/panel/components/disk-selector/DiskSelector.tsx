@@ -13,7 +13,7 @@ import ListIcon from "/assets/outlined-icons/list.svg?react";
 import DatabaseIcon from "/assets/outlined-icons/new-icons/collections-icons/database-fill.svg?react";
 
 interface DiskSelectorProps {
-    panelId: "left" | "right";
+    panelId: string;
 }
 
 export const DiskSelector: React.FC<DiskSelectorProps> = ({ panelId }) => {
@@ -24,9 +24,9 @@ export const DiskSelector: React.FC<DiskSelectorProps> = ({ panelId }) => {
 
     const connections = useAppStore((state) => state.connections);
 
-    const panel = useAppStore((state) =>
-        panelId === "left" ? state.leftPanel : state.rightPanel
-    );
+    const panel = useAppStore((state) => state.panels[panelId]);
+
+    if (!panel) return null;
 
     const isFtp = panel.path.startsWith("ftp://");
     const currentDisk = !isFtp ? disks.find((d) => panel.path.startsWith(d.mount_point)) : null;
