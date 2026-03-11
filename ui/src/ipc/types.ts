@@ -75,6 +75,8 @@ export interface TopFileEntry {
 
 export interface StorageScanResultWrapper {
     categories: StorageCategoryResult[];
+    total_size: number;
     last_scanned: number;
     top_files: TopFileEntry[];
 }
+

@@ -137,3 +137,8 @@ export async function getRecentActivity(): Promise<DirectoryEntry[]> {
 export async function logRecentActivity(path: string, isDir: boolean): Promise<void> {
   return invoke("log_recent_activity", { path, isDir });
 }
+
+export async function cancelOperation(operationId: string): Promise<boolean> {
+  return invoke("cancel_operation", { operation_id: operationId });
+}
+
