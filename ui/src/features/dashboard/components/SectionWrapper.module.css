@@ -35,8 +35,8 @@
 }
 
 .sectionHeaderIcon {
-    width: 14px;
-    height: 14px;
+    width: 10px;
+    height: 10px;
     -webkit-mask-image: url('/assets/outlined-icons/new-icons/circle-fill-orange.svg');
     mask-image: url('/assets/outlined-icons/new-icons/circle-fill-orange.svg');
     -webkit-mask-size: contain;

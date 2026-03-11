@@ -16,7 +16,7 @@
 
 .card:hover {
     background-color: var(--dash-hover-bg);
-    border-color: var(--dash-accent);
+    /* border-color: var(--dash-accent); */ /* Removed accent on hover */
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
@@ -171,6 +171,5 @@
 }
 
 .detailsIcon:hover {
-    background-color: var(--dash-accent);
-    transform: scale(1.15);
+    background-color: var(--dash-text);
 }
