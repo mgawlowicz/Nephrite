@@ -9,6 +9,10 @@ import SectionWrapper from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
 import cardStyles from "../components/DashboardCard.module.css";
 import { AddCollectionsModal } from "../../../ui/modals/AddCollectionsModal";
+import PencilIcon from "/assets/outlined-icons/new-icons/pen.svg?react";
+import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
+import { useShallow } from "zustand/react/shallow";
+import { AppState } from "../../../store/types";
 
 function formatBytes(bytes: bigint): string {
     if (bytes === BigInt(0)) return "0 B";
@@ -33,19 +37,37 @@ interface WrapperProps {
 }
 
 export default function CollectionsWidget(props: WrapperProps) {
-    const collections = useAppStore((state) => state.collections);
-    const scannedData = useAppStore((state) => state.collectionStats);
-    const scanningIds = useAppStore((state) => state.scanningCollectionIds);
-    const updateCollectionStats = useAppStore((state) => state.updateCollectionStats);
-    const setCollectionScanning = useAppStore((state) => state.setCollectionScanning);
+
+    const {
+        collections,
+        scannedData,
+        scanningIds,
+        updateCollectionStats,
+        setCollectionScanning,
+        activePanel,
+        leftPanel,
+        rightPanel,
+        addTab,
+        removeFromCollections,
+        showContextMenu
+    } = useAppStore(
+        useShallow((s: AppState) => ({
+            collections: s.collections,
+            scannedData: s.collectionStats,
+            scanningIds: s.scanningCollectionIds,
+            updateCollectionStats: s.updateCollectionStats,
+            setCollectionScanning: s.setCollectionScanning,
+            activePanel: s.activePanel,
+            leftPanel: s.leftPanel,
+            rightPanel: s.rightPanel,
+            addTab: s.addTab,
+            removeFromCollections: s.removeFromCollections,
+            showContextMenu: s.showContextMenu
+        }))
+    );
 
     const [modalOpen, setModalOpen] = useState(false);
-
-    const leftSortKey = useAppStore((state) => state.leftPanel.sortKey);
-    const leftSortDir = useAppStore((state) => state.leftPanel.sortDir);
-    const rightSortKey = useAppStore((state) => state.rightPanel.sortKey);
-    const rightSortDir = useAppStore((state) => state.rightPanel.sortDir);
-    const activePanel = useAppStore((state) => state.activePanel);
+    const [editData, setEditData] = useState<{ id: string; label: string; paths: string[]; icon?: string; color?: string } | undefined>(undefined);
 
     // Initial trigger and collection listener
     useEffect(() => {
@@ -88,15 +110,78 @@ export default function CollectionsWidget(props: WrapperProps) {
                 : `vfs://collection/${collection.id}`;
 
             const panelId = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
-            if (panelId === "right") {
-                await setPanelPath("right", targetPath, rightSortKey, rightSortDir);
-            } else {
-                await setPanelPath("left", targetPath, leftSortKey, leftSortDir);
-            }
+            const p = panelId === "left" ? leftPanel : rightPanel;
+            await setPanelPath(panelId, targetPath, p.sortKey, p.sortDir);
         } catch (err: unknown) {
             console.error("Error opening collection:", err);
             useAppStore.getState().addToast(`Failed to open collection: ${getErrorMessage(err)}`, "error");
         }
+    };
+
+    const handleContextMenu = (e: React.MouseEvent, collectionId: string) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const item = collections.find(c => c.id === collectionId);
+        if (!item) return;
+
+        const targetPath = item.paths.length === 1
+            ? item.paths[0]
+            : `vfs://collection/${item.id}`;
+
+        showContextMenu(e.clientX, e.clientY, [
+            {
+                type: "custom_action",
+                id: "openCollection",
+                label: "Open",
+                onClick: () => handleClick(e, item.id)
+            },
+            {
+                type: "custom_action",
+                id: "openInNewTab",
+                label: "Open in New Tab",
+                onClick: () => {
+                    addTab(activePanel, targetPath);
+                    const p = activePanel === "left" ? leftPanel : rightPanel;
+                    setPanelPath(activePanel, targetPath, p.sortKey, p.sortDir);
+                }
+            },
+            {
+                type: "custom_action",
+                id: "openInOtherPanel",
+                label: "Open in Other Panel",
+                onClick: () => {
+                    const otherPanel = activePanel === "left" ? "right" : "left";
+                    addTab(otherPanel, targetPath);
+                    const p = otherPanel === "left" ? leftPanel : rightPanel;
+                    setPanelPath(otherPanel, targetPath, p.sortKey, p.sortDir);
+                }
+            },
+            { type: "separator", id: "sep1" },
+            {
+                type: "custom_action",
+                id: "editCollection",
+                label: "Edit Collection",
+                icon: <PencilIcon className="fillIcon" />,
+                onClick: () => {
+                    setEditData({
+                        id: item.id,
+                        label: item.label,
+                        paths: item.paths,
+                        icon: item.icon,
+                        color: item.color
+                    });
+                    setModalOpen(true);
+                }
+            },
+            {
+                type: "custom_action",
+                id: "deleteCollection",
+                label: "Delete",
+                icon: <TrashIcon className="fillIcon" />,
+                onClick: () => removeFromCollections(item.id)
+            }
+        ], { panelId: activePanel, target: null, selection: [] });
     };
 
     return (
@@ -129,6 +214,7 @@ export default function CollectionsWidget(props: WrapperProps) {
                                 iconMask={{ color: iconColor }}
                                 tooltip={c.id}
                                 onClick={(e) => handleClick(e, c.id)}
+                                onContextMenu={(e) => handleContextMenu(e, c.id)}
                                 isScanning={isScanning}
                                 files={stats?.files}
                                 folders={stats?.folders}
@@ -138,7 +224,10 @@ export default function CollectionsWidget(props: WrapperProps) {
                     })}
 
                     {collections.length < 10 && (
-                        <div className={cardStyles.addCard} onClick={() => setModalOpen(true)}>
+                        <div className={cardStyles.addCard} onClick={() => {
+                            setEditData(undefined);
+                            setModalOpen(true);
+                        }}>
                             <img
                                 src="/assets/outlined-icons/new-icons/plus.svg"
                                 className={cardStyles.autoInvert}
@@ -153,6 +242,7 @@ export default function CollectionsWidget(props: WrapperProps) {
             <AddCollectionsModal
                 open={modalOpen}
                 onClose={() => setModalOpen(false)}
+                initialData={editData}
             />
         </>
     );
