@@ -1,30 +1,35 @@
+use crate::core::vfs::VfsRouter;
+use crate::error::{AppError, AppResult};
+use crate::models::{ExtendedMetadata, FolderSizeResult};
 use tauri::command;
 use tauri::State;
-use crate::core::vfs::VfsRouter;
-use crate::models::{ExtendedMetadata, FolderSizeResult};
 
 #[command]
-pub async fn create_folder(path: String, vfs: State<'_, VfsRouter>) -> Result<(), String> {
+pub async fn create_folder(path: String, vfs: State<'_, VfsRouter>) -> AppResult<()> {
     vfs.create_folder(&path).await
 }
 
 #[command]
-pub async fn create_file(path: String, vfs: State<'_, VfsRouter>) -> Result<(), String> {
+pub async fn create_file(path: String, vfs: State<'_, VfsRouter>) -> AppResult<()> {
     vfs.create_file(&path).await
 }
 
 #[command]
-pub async fn rename_file(old_path: String, new_name: String, vfs: State<'_, VfsRouter>) -> Result<(), String> {
+pub async fn rename_file(
+    old_path: String,
+    new_name: String,
+    vfs: State<'_, VfsRouter>,
+) -> AppResult<()> {
     vfs.rename(&old_path, &new_name).await
 }
 
 #[command]
-pub async fn delete_file(path: String, vfs: State<'_, VfsRouter>) -> Result<(), String> {
+pub async fn delete_file(path: String, vfs: State<'_, VfsRouter>) -> AppResult<()> {
     vfs.delete(&path).await
 }
 
 #[command]
-pub async fn get_parent_path(path: String) -> Result<Option<String>, String> {
+pub async fn get_parent_path(path: String) -> AppResult<Option<String>> {
     // Handle URI-based paths (ftp://conn_id/remote/path)
     if let Some(pos) = path.find("://") {
         let scheme = &path[..pos]; // e.g. "ftp"
@@ -68,22 +73,39 @@ pub async fn get_parent_path(path: String) -> Result<Option<String>, String> {
 }
 
 #[command]
-pub async fn get_extended_metadata(path: String, vfs: State<'_, VfsRouter>) -> Result<ExtendedMetadata, String> {
+pub async fn get_extended_metadata(
+    path: String,
+    vfs: State<'_, VfsRouter>,
+) -> AppResult<ExtendedMetadata> {
     vfs.get_metadata(&path).await
 }
 
 #[command]
-pub async fn calculate_folder_size(path: String, vfs: State<'_, VfsRouter>) -> Result<FolderSizeResult, String> {
+pub async fn calculate_folder_size(
+    path: String,
+    vfs: State<'_, VfsRouter>,
+) -> AppResult<FolderSizeResult> {
     vfs.calculate_folder_size(&path).await
 }
 
 #[command]
-pub async fn calculate_file_hash(path: String, algo: String, vfs: State<'_, VfsRouter>) -> Result<String, String> {
+pub async fn calculate_file_hash(
+    path: String,
+    algo: String,
+    vfs: State<'_, VfsRouter>,
+) -> AppResult<String> {
     vfs.calculate_file_hash(&path, &algo).await
 }
 
+/// Cancel a long-running operation (e.g. file hash or folder size calculation).
+/// The operation_id follows the pattern: "file_hash:{path}" or "folder_size:{path}"
 #[command]
-pub fn open_terminal(path: String) -> Result<(), String> {
+pub fn cancel_operation(operation_id: String) -> AppResult<bool> {
+    Ok(crate::core::cancellation::cancel_operation(&operation_id))
+}
+
+#[command]
+pub fn open_terminal(path: String) -> AppResult<()> {
     let mut cmd;
     #[cfg(target_os = "windows")]
     {
@@ -104,10 +126,10 @@ pub fn open_terminal(path: String) -> Result<(), String> {
             cmd.arg("--working-directory").arg(&path);
         }
     }
-    
+
     #[cfg(target_os = "windows")]
     cmd.current_dir(&path);
-    
-    cmd.spawn().map_err(|e| e.to_string())?;
+
+    cmd.spawn().map_err(AppError::Io)?;
     Ok(())
 }

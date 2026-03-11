@@ -1,7 +1,7 @@
-use crate::models::{DirectoryEntry, DirectoryChangedPayload};
-use crate::core::sys::event_bus::emit_directory_changed;
 use crate::core::fs::fs_watcher::FsWatcherManager;
 use crate::core::vfs::VfsRouter;
+use crate::error::{AppError, AppResult};
+use crate::models::DirectoryEntry;
 use tauri::Manager;
 use tauri::State;
 
@@ -11,49 +11,74 @@ use crate::core::collections::watcher::CollectionWatcherManager;
 pub struct AppState {
     pub watcher_manager: FsWatcherManager,
     pub collection_watcher: CollectionWatcherManager,
+    pub shared_disks: std::sync::Arc<tokio::sync::RwLock<sysinfo::Disks>>,
 }
 
-use crate::core::fs::disk_manager::get_available_space;
+// use crate::core::fs::disk_manager::get_available_space; // removed in favor of shared disks state
+
+#[derive(serde::Deserialize)]
+pub struct OpenDirectoryOptions {
+    pub sort_key: String,
+    pub sort_dir: String,
+    pub sort_grouped: bool,
+}
 
 #[tauri::command]
 pub async fn open_directory(
-    panel_id: String, 
-    path: String, 
-    sort_key: String, 
-    sort_dir: String, 
-    sort_grouped: bool,
-    app: tauri::AppHandle, 
-    vfs: State<'_, VfsRouter>
-) -> Result<(), String> {
-
-    // Odczyt katalogu przez VFS (VFS sam waliduje czy ścieżka istnieje i czy to katalog)
-    let entries = read_directory(&path, &sort_key, &sort_dir, sort_grouped, &vfs).await?;
-    
+    panel_id: String,
+    path: String,
+    options: OpenDirectoryOptions,
+    app: tauri::AppHandle,
+    vfs: State<'_, VfsRouter>,
+    state: State<'_, AppState>,
+) -> AppResult<()> {
     // Pobieranie wolnego miejsca na dysku (jeśli ścieżka lokalna)
     let available_space = if !path.contains("://") || path.starts_with("local://") {
         let clean_path = path.replace("local://", "");
-        get_available_space(&clean_path)
+        let disks = state.shared_disks.read().await;
+        crate::core::fs::disk_manager::get_available_space_from_disks(&disks, &clean_path)
     } else {
         None
-    };
-
-    let payload = DirectoryChangedPayload {
-        panel_id,
-        path: path.clone(),
-        entries,
-        available_space,
     };
 
     // ✅ Dynamicznie rozszerzamy uprawnienia dla protokołu assetów tylko dla lokalnych ścieżek
     if !path.contains("://") || path.starts_with("local://") {
         let clean_path = path.replace("local://", "");
-        if let Ok(abs_path) = std::fs::canonicalize(clean_path) {
-            #[cfg(desktop)]
-            let _ = app.asset_protocol_scope().allow_directory(&abs_path, true);
+        if let Ok(abs_path) = std::fs::canonicalize(&clean_path) {
+            if is_path_within_mounted_drives(&abs_path) {
+                #[cfg(desktop)]
+                let _ = app.asset_protocol_scope().allow_directory(&abs_path, true);
+            }
         }
     }
 
-    emit_directory_changed(&app, payload);
+    let mut rx = vfs
+        .list_dir(&path, &options.sort_key, &options.sort_dir, options.sort_grouped)
+        .await?;
+    let mut is_first = true;
+
+    while let Some(chunk_res) = rx.recv().await {
+        let chunk = chunk_res?;
+        let payload = crate::models::DirectoryChunkPayload {
+            panel_id: panel_id.clone(),
+            path: path.clone(),
+            chunk,
+            available_space: if is_first { available_space } else { None },
+            is_last: false,
+        };
+        crate::events::emit_directory_chunk(&app, payload);
+        is_first = false;
+    }
+
+    // Ostatni pakiet (kończący streamowanie)
+    let final_payload = crate::models::DirectoryChunkPayload {
+        panel_id,
+        path,
+        chunk: vec![],
+        available_space: if is_first { available_space } else { None },
+        is_last: true,
+    };
+    crate::events::emit_directory_chunk(&app, final_payload);
 
     Ok(())
 }
@@ -66,44 +91,63 @@ pub async fn set_panel_path(
     sort_dir: String,
     sort_grouped: bool,
     state: tauri::State<'_, AppState>,
-    vfs: State<'_, VfsRouter>
-) -> Result<(), String> {
+    vfs: State<'_, VfsRouter>,
+) -> AppResult<()> {
     // Sprawdzenie poprawności ścieżki w VFS robi list_dir (lub get_metadata)
     // Pomijamy walidację dla ścieżek zdalnych (ftp://, smb://), aby opóźnienie sieciowe nie zamykało panelu
     let should_validate = path.starts_with("local://") || !path.contains("://");
     if should_validate && vfs.get_metadata(&path).await.is_err() {
-         return Err(format!("Niepoprawna ścieżka lub brak dostępu: {}", path));
+        return Err(AppError::Other(format!(
+            "Niepoprawna ścieżka lub brak dostępu: {}",
+            path
+        )));
     }
 
-    state.watcher_manager
+    state
+        .watcher_manager
         .set_watcher(panel_id, path, sort_key, sort_dir, sort_grouped)
         .await
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| AppError::Other(e.to_string()))?;
 
     Ok(())
 }
 
 /// Funkcja pomocnicza – odczytuje zawartość katalogu przez VFS
-async fn read_directory(path: &str, sort_key: &str, sort_dir: &str, sort_grouped: bool, vfs: &VfsRouter) -> Result<Vec<DirectoryEntry>, String> {
-    vfs.list_dir(path, sort_key, sort_dir, sort_grouped).await
+async fn read_directory(
+    path: &str,
+    sort_key: &str,
+    sort_dir: &str,
+    sort_grouped: bool,
+    vfs: &VfsRouter,
+) -> AppResult<Vec<DirectoryEntry>> {
+    let mut rx = vfs.list_dir(path, sort_key, sort_dir, sort_grouped).await?;
+    let mut entries = Vec::new();
+    while let Some(chunk_res) = rx.recv().await {
+        entries.extend(chunk_res?);
+    }
+    Ok(entries)
 }
 
 #[tauri::command]
 pub async fn list_directory(
-    app_handle: tauri::AppHandle, 
-    path: String, 
-    sort_key: Option<String>, 
-    sort_dir: Option<String>, 
+    app_handle: tauri::AppHandle,
+    path: String,
+    sort_key: Option<String>,
+    sort_dir: Option<String>,
     sort_grouped: Option<bool>,
-    vfs: State<'_, VfsRouter>
-) -> Result<Vec<DirectoryEntry>, String> {
-
+    vfs: State<'_, VfsRouter>,
+) -> AppResult<Vec<DirectoryEntry>> {
     // ✅ Dynamicznie pozwalamy na dostęp do plików w tym katalogu (np. dla SVG) dla ścieżek lokalnych
+    // Security: walidujemy czy ścieżka mieści się w granicach zamontowanych dysków
     if !path.contains("://") || path.starts_with("local://") {
         let clean_path = path.replace("local://", "");
-        if let Ok(abs_path) = std::fs::canonicalize(clean_path) {
-            #[cfg(desktop)]
-            let _ = app_handle.asset_protocol_scope().allow_directory(&abs_path, true);
+        if let Ok(abs_path) = std::fs::canonicalize(&clean_path) {
+            if is_path_within_mounted_drives(&abs_path) {
+                #[cfg(desktop)]
+                let _ = app_handle
+                    .asset_protocol_scope()
+                    .allow_directory(&abs_path, true);
+            }
         }
     }
 
@@ -113,4 +157,16 @@ pub async fn list_directory(
 
     // używamy dokładnie tej samej logiki co panele
     read_directory(&path, &sk, &sd, sg, &vfs).await
+}
+
+/// Security: sprawdza czy ścieżka mieści się w granicach zamontowanych dysków.
+/// Zapobiega path traversal (np. dostep do C:\Windows\System32 z frontendu).
+fn is_path_within_mounted_drives(path: &std::path::Path) -> bool {
+    let disks = sysinfo::Disks::new_with_refreshed_list();
+    for disk in disks.list() {
+        if path.starts_with(disk.mount_point()) {
+            return true;
+        }
+    }
+    false
 }

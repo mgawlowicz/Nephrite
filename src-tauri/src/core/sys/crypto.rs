@@ -2,8 +2,8 @@ use aes_gcm::{
     aead::{Aead, KeyInit},
     Aes256Gcm, Nonce,
 };
-use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
-use sha2::{Sha256, Digest};
+use base64::{engine::general_purpose::STANDARD as BASE64, Engine as _};
+use sha2::{Digest, Sha256};
 
 const SALT: &[u8] = b"FluxCommander_v1_conn_salt";
 
@@ -27,14 +27,15 @@ fn derive_key() -> [u8; 32] {
 /// Encrypt a plaintext string. Returns a base64-encoded "nonce:ciphertext" string.
 pub fn encrypt(plaintext: &str) -> Result<String, String> {
     let key = derive_key();
-    let cipher = Aes256Gcm::new_from_slice(&key)
-        .map_err(|e| format!("Cipher init failed: {}", e))?;
+    let cipher =
+        Aes256Gcm::new_from_slice(&key).map_err(|e| format!("Cipher init failed: {}", e))?;
 
     // Generate a random 96-bit nonce
     let nonce_bytes: [u8; 12] = rand_nonce();
     let nonce = Nonce::from_slice(&nonce_bytes);
 
-    let ciphertext = cipher.encrypt(nonce, plaintext.as_bytes())
+    let ciphertext = cipher
+        .encrypt(nonce, plaintext.as_bytes())
         .map_err(|e| format!("Encryption failed: {}", e))?;
 
     // Combine nonce + ciphertext and encode as base64
@@ -54,7 +55,8 @@ pub fn decrypt(data: &str) -> Result<String, String> {
     }
 
     let encoded = &data[4..];
-    let combined = BASE64.decode(encoded)
+    let combined = BASE64
+        .decode(encoded)
         .map_err(|e| format!("Base64 decode failed: {}", e))?;
 
     if combined.len() < 12 {
@@ -63,22 +65,22 @@ pub fn decrypt(data: &str) -> Result<String, String> {
 
     let (nonce_bytes, ciphertext) = combined.split_at(12);
     let key = derive_key();
-    let cipher = Aes256Gcm::new_from_slice(&key)
-        .map_err(|e| format!("Cipher init failed: {}", e))?;
+    let cipher =
+        Aes256Gcm::new_from_slice(&key).map_err(|e| format!("Cipher init failed: {}", e))?;
 
     let nonce = Nonce::from_slice(nonce_bytes);
-    let plaintext = cipher.decrypt(nonce, ciphertext)
+    let plaintext = cipher
+        .decrypt(nonce, ciphertext)
         .map_err(|_| "Decryption failed: wrong key or corrupted data".to_string())?;
 
-    String::from_utf8(plaintext)
-        .map_err(|e| format!("UTF-8 decode failed: {}", e))
+    String::from_utf8(plaintext).map_err(|e| format!("UTF-8 decode failed: {}", e))
 }
 
 /// Generate a random 12-byte nonce using simple entropy sources.
 fn rand_nonce() -> [u8; 12] {
-    use std::time::{SystemTime, UNIX_EPOCH};
     use std::collections::hash_map::DefaultHasher;
     use std::hash::{Hash, Hasher};
+    use std::time::{SystemTime, UNIX_EPOCH};
 
     let time_ns = SystemTime::now()
         .duration_since(UNIX_EPOCH)

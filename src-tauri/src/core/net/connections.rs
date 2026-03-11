@@ -1,14 +1,13 @@
+use crate::core::sys::crypto;
+use crate::models::connections::ConnectionProfile;
 use std::fs;
 use std::path::PathBuf;
-use crate::models::connections::ConnectionProfile;
-use crate::core::sys::crypto;
 
 pub struct ConnectionManager;
 
 impl ConnectionManager {
     fn get_config_path() -> Result<PathBuf, String> {
-        let mut path = dirs::config_dir()
-            .ok_or("Could not find config directory")?;
+        let mut path = dirs::config_dir().ok_or("Could not find config directory")?;
         path.push("FluxCommander");
         if !path.exists() {
             let _ = fs::create_dir_all(&path);
@@ -36,9 +35,8 @@ impl ConnectionManager {
         // Decrypt passwords on load
         for conn in &mut connections {
             if let Some(ref encrypted_pw) = conn.password {
-                match crypto::decrypt(encrypted_pw) {
-                    Ok(plain) => conn.password = Some(plain),
-                    Err(_) => {} // Keep as-is if decryption fails
+                if let Ok(plain) = crypto::decrypt(encrypted_pw) {
+                    conn.password = Some(plain);
                 }
             }
         }
@@ -68,16 +66,19 @@ impl ConnectionManager {
     /// Write all connections to disk with passwords encrypted.
     fn save_all(connections: Vec<ConnectionProfile>) -> Result<(), String> {
         // Encrypt passwords before saving
-        let encrypted: Vec<ConnectionProfile> = connections.into_iter().map(|mut conn| {
-            if let Some(ref plain_pw) = conn.password {
-                if !plain_pw.is_empty() {
-                    if let Ok(enc) = crypto::encrypt(plain_pw) {
-                        conn.password = Some(enc);
+        let encrypted: Vec<ConnectionProfile> = connections
+            .into_iter()
+            .map(|mut conn| {
+                if let Some(ref plain_pw) = conn.password {
+                    if !plain_pw.is_empty() {
+                        if let Ok(enc) = crypto::encrypt(plain_pw) {
+                            conn.password = Some(enc);
+                        }
                     }
                 }
-            }
-            conn
-        }).collect();
+                conn
+            })
+            .collect();
 
         let path = Self::get_config_path()?;
         let content = serde_json::to_string_pretty(&encrypted)

@@ -1,8 +1,7 @@
-use jwalk::{WalkDir, Parallelism};
-use std::path::{Path, PathBuf};
-use thread_priority::{set_current_thread_priority, ThreadPriority};
-use std::time::Duration;
+use jwalk::{Parallelism, WalkDir};
+use std::path::Path;
 use std::sync::OnceLock;
+use thread_priority::{set_current_thread_priority, ThreadPriority};
 
 static SCANNER_POOL: OnceLock<rayon::ThreadPool> = OnceLock::new();
 
@@ -20,7 +19,7 @@ pub fn scan_directory<P: AsRef<Path>>(path: P) -> Result<ScanResult, String> {
         let cores = std::thread::available_parallelism()
             .map(|p| p.get())
             .unwrap_or(2);
-            
+
         let threads = if cores == 1 {
             1 // Wymuszone minimum, bo sprzęt ma tylko 1 rdzeń
         } else if cores <= 4 {
@@ -43,7 +42,8 @@ pub fn scan_directory<P: AsRef<Path>>(path: P) -> Result<ScanResult, String> {
                     // Drop thread priority to prevent UI lag and system hogging
                     let _ = set_current_thread_priority(ThreadPriority::Min);
                     thread.run()
-                }).map(|_| ())
+                })
+                .map(|_| ())
             })
             .build()
             .expect("Failed to build global scanner thread pool")
@@ -57,25 +57,25 @@ pub fn scan_directory<P: AsRef<Path>>(path: P) -> Result<ScanResult, String> {
         let mut d = 0;
         let mut b: u128 = 0;
 
-        for entry_res in WalkDir::new(path_buf)
+        for entry in WalkDir::new(path_buf)
             .skip_hidden(false)
             // Fix for 0 bytes: Using RayonDefaultPool inside another custom `pool.install` can cause silent deadlocks or skips.
             // Since we are already queuing entire directories on our custom ThreadPool,
             // we can just use Serial per-directory, or let jwalk manage its own internal pool without RayonDefaultPool
-            .parallelism(Parallelism::Serial) 
+            .parallelism(Parallelism::Serial)
+            .into_iter()
+            .flatten()
         {
-            if let Ok(entry) = entry_res {
-                if entry.file_type().is_symlink() {
-                    continue; // Skip symlinks
-                }
+            if entry.file_type().is_symlink() {
+                continue; // Skip symlinks
+            }
 
-                if entry.file_type().is_dir() {
-                    d += 1;
-                } else if entry.file_type().is_file() {
-                    f += 1;
-                    if let Ok(metadata) = entry.metadata() {
-                        b += metadata.len() as u128;
-                    }
+            if entry.file_type().is_dir() {
+                d += 1;
+            } else if entry.file_type().is_file() {
+                f += 1;
+                if let Ok(metadata) = entry.metadata() {
+                    b += metadata.len() as u128;
                 }
             }
         }

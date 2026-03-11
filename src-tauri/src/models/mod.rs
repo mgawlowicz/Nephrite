@@ -1,10 +1,9 @@
 pub mod connections;
 
-use serde::{Serialize, Deserialize};
-use chrono::{DateTime, Local};
-use std::fs;
 use crate::core::sys::security::check_folder_security;
-
+use chrono::{DateTime, Local};
+use serde::{Deserialize, Serialize};
+use std::fs;
 
 #[derive(Serialize, Clone, PartialEq)]
 pub struct DiskInfo {
@@ -38,53 +37,54 @@ pub struct DirectoryEntry {
 impl DirectoryEntry {
     pub fn from_path(path: &std::path::Path) -> Result<Self, String> {
         let metadata = fs::metadata(path).map_err(|e| e.to_string())?;
-        let mut file_name = path.file_name()
-            .map(|n| n.to_string_lossy().to_string())
-            .unwrap_or_default();
-        
-        // Root directories (e.g. "C:\") return None for file_name(), 
-        // so we use the path itself as a fallback.
-        if file_name.is_empty() {
-            file_name = path.to_string_lossy().to_string();
-        }
-        
-        let ext = path.extension()
-            .map(|e| e.to_string_lossy().to_string())
+        let mut file_name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
 
+        // Root directories (e.g. "C:\") return None for file_name(),
+        // so we use the path itself as a fallback.
+        if file_name.is_empty() {
+            file_name = path.to_string_lossy().into_owned();
+        }
+
+        let ext = path
+            .extension()
+            .map(|e| e.to_string_lossy().into_owned())
+            .unwrap_or_default();
+
+        // Avoid clone: compute name_no_ext by slicing the already-owned file_name
         let name_no_ext = if let Some(pos) = file_name.rfind('.') {
-            if pos > 0 { file_name[..pos].to_string() } else { file_name.clone() }
+            if pos > 0 {
+                file_name[..pos].to_owned()
+            } else {
+                file_name.clone()
+            }
         } else {
             file_name.clone()
         };
 
-        let modified = metadata.modified()
+        let modified = metadata
+            .modified()
             .map_err(|e| e.to_string())?
             .duration_since(std::time::UNIX_EPOCH)
-            .map_err(|e| e.to_string())?
+            .unwrap_or_default()
             .as_secs();
 
-        let full_path = path.to_string_lossy().to_string();
+        let full_path = path.to_string_lossy().into_owned();
         let is_dir = metadata.is_dir();
         let (is_system, restricted) = check_folder_security(&full_path, &metadata);
 
-        let has_subdirs = if is_dir {
-            match fs::read_dir(path) {
-                Ok(mut iter) => iter.any(|e_res| {
-                    if let Ok(e) = e_res {
-                        if let Ok(ft) = e.file_type() {
-                            return ft.is_dir();
-                        }
-                    }
-                    false
-                }),
-                Err(_) => false,
-            }
-        } else {
-            false
-        };
+        // Performance: has_subdirs defaults to true for directories.
+        // Evaluating this lazily avoids opening every subdirectory (N+1 I/O penalty),
+        // which is critical for HDD, SMB, and FTP performance.
+        let has_subdirs = is_dir;
 
-        let formatted_size = if is_dir { "".to_string() } else { Self::format_size(metadata.len()) };
+        let formatted_size = if is_dir {
+            String::new()
+        } else {
+            Self::format_size(metadata.len())
+        };
         let formatted_date = Self::format_date(modified);
 
         Ok(Self {
@@ -103,22 +103,52 @@ impl DirectoryEntry {
         })
     }
 
+    /// Optimized size formatter using integer division (no floating-point log).
     pub fn format_size(size: u64) -> String {
-        if size == 0 { return "0 B".to_string(); }
-        let units = ["B", "KB", "MB", "GB", "TB"];
-        let i = ((size as f64).ln() / (1024.0f64).ln()).floor() as usize;
-        if i >= units.len() { return format!("{} B", size); }
-        format!("{:.1} {}", size as f64 / 1024.0f64.powi(i as i32), units[i])
+        if size == 0 {
+            return "0 B".to_owned();
+        }
+
+        const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+        let mut val = size as f64;
+        let mut idx = 0;
+        while val >= 1024.0 && idx < UNITS.len() - 1 {
+            val /= 1024.0;
+            idx += 1;
+        }
+
+        if idx == 0 {
+            // Bytes - no decimal
+            format!("{} B", size)
+        } else {
+            format!("{:.1} {}", val, UNITS[idx])
+        }
     }
 
+    /// Optimized date formatter with cached UTC offset per thread.
     pub fn format_date(seconds: u64) -> String {
-        let st = std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds);
-        let dt: DateTime<Local> = st.into();
-        dt.format("%d-%m-%Y").to_string()
+        use chrono::{Datelike, FixedOffset, TimeZone};
+        use std::cell::Cell;
+
+        // Cache the local UTC offset once per thread to avoid repeated OS calls
+        thread_local! {
+            static CACHED_OFFSET: Cell<i32> = Cell::new({
+                let local_now: DateTime<Local> = Local::now();
+                local_now.offset().local_minus_utc()
+            });
+        }
+
+        let offset_secs = CACHED_OFFSET.with(|c| c.get());
+        let offset =
+            FixedOffset::east_opt(offset_secs).unwrap_or_else(|| FixedOffset::east_opt(0).unwrap());
+        let dt = offset
+            .timestamp_opt(seconds as i64, 0)
+            .single()
+            .unwrap_or_else(|| offset.timestamp_opt(0, 0).unwrap());
+
+        format!("{:02}-{:02}-{:04}", dt.day(), dt.month(), dt.year())
     }
 }
-
-
 
 #[derive(Serialize, Clone)]
 pub struct DirectoryChangedPayload {
@@ -126,6 +156,15 @@ pub struct DirectoryChangedPayload {
     pub path: String,
     pub entries: Vec<DirectoryEntry>,
     pub available_space: Option<u64>,
+}
+
+#[derive(Serialize, Clone)]
+pub struct DirectoryChunkPayload {
+    pub panel_id: String,
+    pub path: String,
+    pub chunk: Vec<DirectoryEntry>,
+    pub available_space: Option<u64>,
+    pub is_last: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -153,7 +192,12 @@ pub struct FolderSizeResult {
     pub folder_count: u64,
 }
 
-pub fn sort_entries(entries: &mut [DirectoryEntry], sort_key: &str, sort_dir: &str, sort_grouped: bool) {
+pub fn sort_entries(
+    entries: &mut [DirectoryEntry],
+    sort_key: &str,
+    sort_dir: &str,
+    sort_grouped: bool,
+) {
     entries.sort_by(|a, b| {
         if sort_grouped {
             match a.is_dir.cmp(&b.is_dir).reverse() {
@@ -170,7 +214,7 @@ pub fn sort_entries(entries: &mut [DirectoryEntry], sort_key: &str, sort_dir: &s
                     } else {
                         cmp
                     }
-                },
+                }
                 other => other,
             }
         } else {
@@ -189,4 +233,3 @@ pub fn sort_entries(entries: &mut [DirectoryEntry], sort_key: &str, sort_dir: &s
         }
     });
 }
-

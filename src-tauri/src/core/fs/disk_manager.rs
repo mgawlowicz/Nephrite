@@ -1,6 +1,5 @@
-
-use sysinfo::Disks;
 use crate::models::DiskInfo;
+use sysinfo::Disks;
 
 pub fn get_disks(disks: &mut Disks) -> Vec<DiskInfo> {
     disks.refresh_list();
@@ -29,8 +28,8 @@ pub fn get_disks(disks: &mut Disks) -> Vec<DiskInfo> {
 
             DiskInfo {
                 name: display_name,
-                mount_point,      // pełna ścieżka
-                short_label,      // skrócona wersja
+                mount_point, // pełna ścieżka
+                short_label, // skrócona wersja
                 total_space: disk.total_space(),
                 available_space: disk.available_space(),
                 removable: disk.is_removable(),
@@ -41,14 +40,18 @@ pub fn get_disks(disks: &mut Disks) -> Vec<DiskInfo> {
         .collect()
 }
 pub fn get_available_space(path: &str) -> Option<u64> {
-    let mut disks = Disks::new_with_refreshed_list();
+    let disks = Disks::new_with_refreshed_list();
+    get_available_space_from_disks(&disks, path)
+}
+
+pub fn get_available_space_from_disks(disks: &Disks, path: &str) -> Option<u64> {
     let path_buf = std::path::Path::new(path);
-    
+
     // Sortuj dyski po długości punktu montowania malejąco, aby znaleźć najdokładniejszy mount
     let mut disk_list: Vec<_> = disks.iter().collect();
     disk_list.sort_by_key(|d| d.mount_point().as_os_str().len());
     disk_list.reverse();
-    
+
     for disk in disk_list {
         if path_buf.starts_with(disk.mount_point()) {
             return Some(disk.available_space());

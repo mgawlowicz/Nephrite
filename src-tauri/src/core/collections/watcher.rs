@@ -1,9 +1,9 @@
-use notify::{RecommendedWatcher, RecursiveMode, Watcher, Event};
+use crate::core::collections::scanner::scan_directory;
+use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher};
 use std::{collections::HashMap, path::Path, sync::Arc, time::Duration};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tokio::sync::{mpsc, Mutex};
 use tokio::time::sleep;
-use crate::core::collections::scanner::scan_directory;
 
 pub struct CollectionWatcherManager {
     watchers: Arc<Mutex<HashMap<String, WatcherState>>>,
@@ -12,7 +12,6 @@ pub struct CollectionWatcherManager {
 
 struct WatcherState {
     _watcher: RecommendedWatcher,
-    paths: Vec<String>,
 }
 
 impl CollectionWatcherManager {
@@ -23,21 +22,26 @@ impl CollectionWatcherManager {
         }
     }
 
-    pub async fn register_collection(&self, collection_id: String, paths: Vec<String>) -> Result<(), String> {
+    pub async fn register_collection(
+        &self,
+        collection_id: String,
+        paths: Vec<String>,
+    ) -> Result<(), String> {
         let mut watchers_guard = self.watchers.lock().await;
 
         // Remove old watcher definition for this collection
         watchers_guard.remove(&collection_id);
 
         let app_handle = self.app_handle.clone();
-        
+
         // Multi-producer, single-consumer channel for debouncer
         let (tx, mut rx) = mpsc::channel::<notify::Result<Event>>(100);
 
         let tx_clone = tx.clone();
         let mut watcher: RecommendedWatcher = notify::recommended_watcher(move |res| {
             let _ = tx_clone.try_send(res);
-        }).map_err(|e| e.to_string())?;
+        })
+        .map_err(|e| e.to_string())?;
 
         // Start watching all paths recursively
         for path in &paths {
@@ -119,10 +123,12 @@ impl CollectionWatcherManager {
             }
         });
 
-        watchers_guard.insert(collection_id, WatcherState {
-            _watcher: watcher,
-            paths,
-        });
+        watchers_guard.insert(
+            collection_id,
+            WatcherState {
+                _watcher: watcher,
+            },
+        );
 
         Ok(())
     }
