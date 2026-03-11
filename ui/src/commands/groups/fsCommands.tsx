@@ -22,7 +22,7 @@ export function registerFsCommands() {
         isEnabled: (ctx) => !ctx.target?.restricted,
         execute: async (ctx) => {
             const state = useAppStore.getState();
-            const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+            const panel = state.panels[ctx.panelId];
             if (panel.path.startsWith("vfs://collection/") || ctx.selection.length === 0) return;
             try {
                 await setClipboard(ctx.selection, "cut");
@@ -44,7 +44,7 @@ export function registerFsCommands() {
         isEnabled: (ctx) => !ctx.target?.restricted,
         execute: async (ctx) => {
             const state = useAppStore.getState();
-            const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+            const panel = state.panels[ctx.panelId];
             if (panel.path.startsWith("vfs://collection/") || ctx.selection.length === 0) return;
             try {
                 await setClipboard(ctx.selection, "copy");
@@ -64,12 +64,12 @@ export function registerFsCommands() {
         icon: <PasteIcon className="pasteIcon" />,
         isEnabled: (ctx) => {
             const state = useAppStore.getState();
-            const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+            const panel = state.panels[ctx.panelId];
             return state.clipboardAvailable && panel.path !== "" && panel.path !== state.clipboardSourceDir;
         },
         execute: async (ctx) => {
             const state = useAppStore.getState();
-            const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+            const panel = state.panels[ctx.panelId];
             if (panel.path.startsWith("vfs://collection/")) return;
             try {
                 await pasteClipboard(panel.path);
@@ -90,7 +90,7 @@ export function registerFsCommands() {
         isEnabled: (ctx) => ctx.selection.length <= 1 && !ctx.target?.restricted,
         execute: async (ctx) => {
             const state = useAppStore.getState();
-            const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+            const panel = state.panels[ctx.panelId];
             if (panel.path.startsWith("vfs://collection/")) return;
             if (ctx.target) {
                 state.setEditingPath(ctx.panelId, ctx.target.path);
@@ -107,7 +107,7 @@ export function registerFsCommands() {
         isEnabled: (ctx) => !ctx.target?.restricted,
         execute: async (ctx) => {
             const state = useAppStore.getState();
-            const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+            const panel = state.panels[ctx.panelId];
             if (panel.path.startsWith("vfs://collection/") || ctx.selection.length === 0) return;
 
             const isConfirmed = await confirm(`Are you sure you want to move ${ctx.selection.length} item(s) to trash?`, {
@@ -138,7 +138,7 @@ export function registerFsCommands() {
         isVisible: (ctx) => ctx.target === null,
         execute: async (ctx) => {
             const state = useAppStore.getState();
-            const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+            const panel = state.panels[ctx.panelId];
             if (!panel.path) return;
             const separator = panel.path.endsWith("\\") || panel.path.endsWith("/") ? "" : "/";
             const newFolderPath = `${panel.path}${separator}New Folder`;
@@ -157,7 +157,7 @@ export function registerFsCommands() {
         isVisible: (ctx) => ctx.target === null,
         execute: async (ctx) => {
             const state = useAppStore.getState();
-            const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+            const panel = state.panels[ctx.panelId];
             if (!panel.path) return;
             const separator = panel.path.endsWith("\\") || panel.path.endsWith("/") ? "" : "/";
             const newFilePath = `${panel.path}${separator}New File.txt`;

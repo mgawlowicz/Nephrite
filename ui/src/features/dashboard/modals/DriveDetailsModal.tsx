@@ -4,6 +4,7 @@ import { formatBytes } from "../../../utils/formatters";
 import { scanDriveCategories, setPanelPath } from "../../../ipc/commands";
 import type { StorageCategoryResult, StorageScanResultWrapper, TopFileEntry } from "../../../ipc/types";
 import { useAppStore } from "../../../store/useAppStore";
+import { getOtherPanelId } from "../../../store/types";
 
 export type StorageCategoryId = "images" | "video" | "audio" | "documents" | "archives" | "apps" | "code" | "system" | "others" | "free";
 
@@ -60,18 +61,22 @@ export function DriveDetailsModal({ drive, onClose }: { drive: DriveModalData; o
     const [topFiles, setTopFiles] = useState<TopFileEntry[]>(cached ? cached.top_files : []);
     const [activeTab, setActiveTab] = useState<"overview" | "largest_files">("overview");
 
-    const leftSortKey = useAppStore((s) => s.leftPanel.sortKey);
-    const leftSortDir = useAppStore((s) => s.leftPanel.sortDir);
-    const rightSortKey = useAppStore((s) => s.rightPanel.sortKey);
-    const rightSortDir = useAppStore((s) => s.rightPanel.sortDir);
+    const activePanelId = useAppStore((s) => s.activePanel);
+    const activePanelState = useAppStore((s) => s.panels[activePanelId]) || { sortKey: "name", sortDir: "asc" };
 
     const handleFileClick = async (e: React.MouseEvent, file: TopFileEntry) => {
         const lastSep = Math.max(file.path.lastIndexOf("/"), file.path.lastIndexOf("\\"));
         if (lastSep <= 0) return;
         const parentDir = file.path.substring(0, lastSep);
-        const panelId = e.ctrlKey || e.metaKey ? "right" : "left";
-        const sortKey = panelId === "right" ? rightSortKey : leftSortKey;
-        const sortDir = panelId === "right" ? rightSortDir : leftSortDir;
+
+        let panelId = activePanelId;
+        if (e.ctrlKey || e.metaKey) {
+            panelId = getOtherPanelId(useAppStore.getState(), activePanelId);
+        }
+
+        const targetPanel = useAppStore.getState().panels[panelId];
+        const sortKey = targetPanel?.sortKey || "name";
+        const sortDir = targetPanel?.sortDir || "asc";
         onClose();
         try {
             await setPanelPath(panelId, parentDir, sortKey, sortDir);

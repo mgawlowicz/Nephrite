@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import styles from "../dashboard.module.css";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { useAppStore } from "../../../store/useAppStore";
+import { getOtherPanelId } from "../../../store/types";
 import { setPanelPath } from "../../../ipc/commands";
 import { scanCollection, CollectionScanPayload } from "../../../ipc/commands";
 import SectionWrapper from "../components/SectionWrapper";
@@ -45,8 +46,7 @@ export default function CollectionsWidget(props: WrapperProps) {
         updateCollectionStats,
         setCollectionScanning,
         activePanel,
-        leftPanel,
-        rightPanel,
+        panels,
         addTab,
         removeFromCollections,
         showContextMenu
@@ -58,8 +58,7 @@ export default function CollectionsWidget(props: WrapperProps) {
             updateCollectionStats: s.updateCollectionStats,
             setCollectionScanning: s.setCollectionScanning,
             activePanel: s.activePanel,
-            leftPanel: s.leftPanel,
-            rightPanel: s.rightPanel,
+            panels: s.panels,
             addTab: s.addTab,
             removeFromCollections: s.removeFromCollections,
             showContextMenu: s.showContextMenu
@@ -109,9 +108,19 @@ export default function CollectionsWidget(props: WrapperProps) {
                 ? collection.paths[0]
                 : `vfs://collection/${collection.id}`;
 
-            const panelId = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
-            const p = panelId === "left" ? leftPanel : rightPanel;
-            await setPanelPath(panelId, targetPath, p.sortKey, p.sortDir);
+            const state = useAppStore.getState();
+            let targetPanelId = state.layout[0];
+            
+            if (e.ctrlKey) {
+                if (state.layout.length >= 2) {
+                    targetPanelId = state.layout[1];
+                } else {
+                    state.splitPanel(targetPanelId);
+                    targetPanelId = useAppStore.getState().layout[1];
+                }
+            }
+            const p = useAppStore.getState().panels[targetPanelId];
+            await setPanelPath(targetPanelId, targetPath, p?.sortKey || "type", p?.sortDir || "asc");
         } catch (err: unknown) {
             console.error("Error opening collection:", err);
             useAppStore.getState().addToast(`Failed to open collection: ${getErrorMessage(err)}`, "error");
@@ -142,8 +151,8 @@ export default function CollectionsWidget(props: WrapperProps) {
                 label: "Open in New Tab",
                 onClick: () => {
                     addTab(activePanel, targetPath);
-                    const p = activePanel === "left" ? leftPanel : rightPanel;
-                    setPanelPath(activePanel, targetPath, p.sortKey, p.sortDir);
+                    const p = useAppStore.getState().panels[activePanel];
+                    setPanelPath(activePanel, targetPath, p?.sortKey || "name", p?.sortDir || "asc");
                 }
             },
             {
@@ -151,10 +160,15 @@ export default function CollectionsWidget(props: WrapperProps) {
                 id: "openInOtherPanel",
                 label: "Open in Other Panel",
                 onClick: () => {
-                    const otherPanel = activePanel === "left" ? "right" : "left";
+                    const state = useAppStore.getState();
+                    let otherPanel = getOtherPanelId(state, activePanel);
+                    if (otherPanel === activePanel && Object.keys(state.panels).length === 1) {
+                        state.splitPanel(activePanel);
+                        otherPanel = useAppStore.getState().activePanel;
+                    }
                     addTab(otherPanel, targetPath);
-                    const p = otherPanel === "left" ? leftPanel : rightPanel;
-                    setPanelPath(otherPanel, targetPath, p.sortKey, p.sortDir);
+                    const p = useAppStore.getState().panels[otherPanel];
+                    setPanelPath(otherPanel, targetPath, p?.sortKey || "type", p?.sortDir || "asc");
                 }
             },
             { type: "separator", id: "sep1" },

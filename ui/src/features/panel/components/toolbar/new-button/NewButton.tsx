@@ -15,9 +15,7 @@ export const NewButton: React.FC = () => {
     const [open, setOpen] = useState(false);
     const wrapperRef = useRef<HTMLDivElement>(null);
     const activePanel = useAppStore((state) => state.activePanel);
-    const panelPath = useAppStore((state) =>
-        activePanel === "left" ? state.leftPanel.path : state.rightPanel.path
-    );
+    const panelPath = useAppStore((state) => state.panels[activePanel]?.path || "");
 
     // Zamknięcie dropdown po kliknięciu poza komponentem
     useEffect(() => {

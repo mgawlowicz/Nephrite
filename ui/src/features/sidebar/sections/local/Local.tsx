@@ -6,6 +6,7 @@ import { AppState } from "../../../../store/types";
 import { setPanelPath } from "../../../../ipc/commands";
 import type { DirectoryEntry } from "../../../../ipc/types";
 import { isSamePath } from "../../../../utils/pathUtils";
+import { getOtherPanelId } from "../../../../store/types";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
 import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
 import OrangeCircleIcon from "/assets/outlined-icons/new-icons/circle-fill-orange.svg?react";
@@ -29,8 +30,7 @@ export const Local: React.FC = () => {
         disks,
         connections,
         removeConnection,
-        leftPanel,
-        rightPanel,
+        panels,
         activePanel,
         addTab,
         loadDirectoryForTree,
@@ -46,8 +46,7 @@ export const Local: React.FC = () => {
             disks: s.disks,
             connections: s.connections,
             removeConnection: s.removeConnection,
-            leftPanel: s.leftPanel,
-            rightPanel: s.rightPanel,
+            panels: s.panels,
             activePanel: s.activePanel,
             addTab: s.addTab,
             loadDirectoryForTree: s.loadDirectoryForTree,
@@ -64,33 +63,51 @@ export const Local: React.FC = () => {
     const [confirmModalData, setConfirmModalData] = useState<{ open: boolean, id: string, name: string }>({ open: false, id: "", name: "" });
 
     const handleClick = async (path: string, event: React.MouseEvent) => {
-        const panelId = event.ctrlKey ? "right" : "left";
-        const panel = panelId === "left" ? leftPanel : rightPanel;
+        const state = useAppStore.getState();
+        let panelId = state.layout[0];
+        
+        if (event.ctrlKey) {
+            if (state.layout.length >= 2) {
+                panelId = state.layout[1];
+            } else {
+                state.splitPanel(panelId);
+                panelId = useAppStore.getState().layout[1];
+            }
+        }
+        const panel = useAppStore.getState().panels[panelId];
 
-        if (isSamePath(panel.path, path)) {
+        if (panel && isSamePath(panel.path, path)) {
             useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
             return;
         }
 
         // If panel has no tabs (e.g. right panel is closed), create one first
-        if (panel.tabs.length === 0) {
+        if (!panel || panel.tabs.length === 0) {
             addTab(panelId, path);
         }
 
-        await setPanelPath(panelId, path, panel.sortKey, panel.sortDir);
+        const sortKey = panel?.sortKey || "type";
+        const sortDir = panel?.sortDir || "asc";
+        await setPanelPath(panelId, path, sortKey, sortDir);
     };
 
     const getDiskLabel = (mount: string) => {
         const labels: string[] = [];
-        if (isSamePath(leftPanel.path, mount)) labels.push("1");
-        if (isSamePath(rightPanel.path, mount)) labels.push("2");
+        let index = 1;
+        for (const panelId of Object.keys(panels)) {
+            if (isSamePath(panels[panelId].path, mount)) labels.push(index.toString());
+            index++;
+        }
         return labels.length > 0 ? labels.join(", ") : null;
     };
 
     const getDirLabel = (path: string) => {
         const labels: string[] = [];
-        if (isSamePath(leftPanel.path, path)) labels.push("1");
-        if (isSamePath(rightPanel.path, path)) labels.push("2");
+        let index = 1;
+        for (const panelId of Object.keys(panels)) {
+            if (isSamePath(panels[panelId].path, path)) labels.push(index.toString());
+            index++;
+        }
         return labels.length > 0 ? labels.join(", ") : null;
     };
 
@@ -148,7 +165,7 @@ export const Local: React.FC = () => {
                                 path={d.mount_point}
                                 label={`Disk (${d.short_label})`}
                                 Icon={HardDriveIcon}
-                                isActive={isSamePath(leftPanel.path, d.mount_point) || isSamePath(rightPanel.path, d.mount_point)}
+                                isActive={Object.values(panels).some(p => isSamePath(p.path, d.mount_point))}
                                 isExpanded={!!expandedPaths[d.mount_point]}
                                 onExpand={handleExpand}
                                 onClick={handleClick}
@@ -167,7 +184,7 @@ export const Local: React.FC = () => {
                                 path={d.mount_point}
                                 label={`USB (${d.short_label})`}
                                 Icon={UsbIcon}
-                                isActive={isSamePath(leftPanel.path, d.mount_point) || isSamePath(rightPanel.path, d.mount_point)}
+                                isActive={Object.values(panels).some(p => isSamePath(p.path, d.mount_point))}
                                 isExpanded={!!expandedPaths[d.mount_point]}
                                 onExpand={handleExpand}
                                 onClick={handleClick}
@@ -187,7 +204,7 @@ export const Local: React.FC = () => {
                                     label={`FTP: ${conn.label}`}
                                     Icon={DatabaseIcon}
                                     iconStyle={{ filter: "invert(63%) sepia(87%) saturate(2227%) hue-rotate(301deg) brightness(97%) contrast(92%)" }}
-                                    isActive={isSamePath(leftPanel.path, path) || isSamePath(rightPanel.path, path)}
+                                    isActive={Object.values(panels).some(p => isSamePath(p.path, path))}
                                     isExpanded={!!expandedPaths[path]}
                                     onExpand={handleExpand}
                                     onClick={handleClick}
@@ -210,7 +227,7 @@ export const Local: React.FC = () => {
                                                     });
                                                 }
                                             }
-                                        ], { panelId: "left", target: null, selection: [] });
+                                        ], { panelId: activePanel, target: null, selection: [] });
                                     }}
                                 />
                             );

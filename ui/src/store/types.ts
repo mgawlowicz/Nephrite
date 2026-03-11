@@ -80,30 +80,31 @@ export interface UISlice {
 export interface SelectionSlice {
     multiSelectMode: boolean;
     setMultiSelectMode: (value: boolean) => void;
-    selectSingle: (panelId: "left" | "right", path: string) => void;
-    toggleSelect: (panelId: "left" | "right", path: string) => void;
-    selectRange: (panelId: "left" | "right", start: string, end: string, visiblePaths: string[]) => void;
-    selectAll: (panelId: "left" | "right") => void;
-    clearSelection: (panelId: "left" | "right") => void;
+    selectSingle: (panelId: string, path: string) => void;
+    toggleSelect: (panelId: string, path: string) => void;
+    selectRange: (panelId: string, start: string, end: string, visiblePaths: string[]) => void;
+    selectAll: (panelId: string) => void;
+    clearSelection: (panelId: string) => void;
 }
 
 export interface PanelSlice {
-    leftPanel: PanelState;
-    rightPanel: PanelState;
-    activePanel: "left" | "right";
-    leftEditingPath: string | null;
-    rightEditingPath: string | null;
-    setViewMode: (panelId: "left" | "right", mode: "list" | "grid") => void;
-    setPanel: (panelId: "left" | "right", data: Partial<PanelState>) => void;
-    setActivePanel: (panelId: "left" | "right") => void;
-    setEditingPath: (panelId: "left" | "right", path: string | null) => void;
-    setFilter: (panelId: "left" | "right", query: string) => void;
-    setFilterType: (panelId: "left" | "right", type: string | null) => void;
-    setFilterActive: (panelId: "left" | "right", active: boolean) => void;
-    toggleFilter: (panelId: "left" | "right") => void;
-    setSortGrouped: (panelId: "left" | "right", grouped: boolean) => void;
-    setSortActive: (panelId: "left" | "right", active: boolean) => void;
-    toggleSort: (panelId: "left" | "right") => void;
+    panels: Record<string, PanelState>;
+    layout: string[];
+    activePanel: string;
+    editingPaths: Record<string, string | null>;
+    setViewMode: (panelId: string, mode: "list" | "grid") => void;
+    setPanel: (panelId: string, data: Partial<PanelState>) => void;
+    setActivePanel: (panelId: string) => void;
+    setEditingPath: (panelId: string, path: string | null) => void;
+    setFilter: (panelId: string, query: string) => void;
+    setFilterType: (panelId: string, type: string | null) => void;
+    setFilterActive: (panelId: string, active: boolean) => void;
+    toggleFilter: (panelId: string) => void;
+    setSortGrouped: (panelId: string, grouped: boolean) => void;
+    setSortActive: (panelId: string, active: boolean) => void;
+    toggleSort: (panelId: string) => void;
+    splitPanel: (panelId: string) => void;
+    closePanel: (panelId: string) => void;
 }
 
 export interface NavigationSlice {
@@ -141,10 +142,10 @@ export interface RecentSlice {
 }
 
 export interface TabSlice {
-    addTab: (panelId: "left" | "right", path?: string) => void;
-    closeTab: (panelId: "left" | "right", index: number) => void;
-    switchTab: (panelId: "left" | "right", index: number) => void;
-    moveTab: (panelId: "left" | "right", fromIndex: number, toIndex: number) => void;
+    addTab: (panelId: string, path?: string) => void;
+    closeTab: (panelId: string, index: number) => void;
+    switchTab: (panelId: string, index: number) => void;
+    moveTab: (panelId: string, fromIndex: number, toIndex: number) => void;
 }
 
 export interface ConnectionSlice {
@@ -183,8 +184,11 @@ export interface AppState extends
 
 // --- Helpers ---
 
-export const getPanelKey = (panelId: "left" | "right"): "leftPanel" | "rightPanel" =>
-    panelId === "left" ? "leftPanel" : "rightPanel";
+export const getPanel = (state: AppState, panelId: string): PanelState => state.panels[panelId];
 
-export const getOtherPanelKey = (panelId: "left" | "right"): "leftPanel" | "rightPanel" =>
-    panelId === "left" ? "rightPanel" : "leftPanel";
+export const getOtherPanelId = (state: AppState, panelId: string): string => {
+    const allIds = Object.keys(state.panels);
+    if (allIds.length <= 1) return panelId;
+    const idx = allIds.indexOf(panelId);
+    return allIds[(idx + 1) % allIds.length];
+};

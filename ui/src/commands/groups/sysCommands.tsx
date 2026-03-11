@@ -9,7 +9,7 @@ export function registerSysCommands() {
         label: (ctx) => ctx.selection.length > 1 ? `Reveal ${ctx.selection.length} in Explorer` : (ctx.target === null ? "Open Here in Explorer" : "Reveal in Explorer"),
         isEnabled: (ctx) => ctx.selection.length <= 1,
         execute: async (ctx) => {
-            const path = ctx.target ? ctx.target.path : useAppStore.getState()[ctx.panelId === "left" ? "leftPanel" : "rightPanel"].path;
+            const path = ctx.target ? ctx.target.path : useAppStore.getState().panels[ctx.panelId]?.path;
             if (path) {
                 try {
                     await handleRevealInExplorer(path);
@@ -25,7 +25,7 @@ export function registerSysCommands() {
         label: "Open Terminal Here",
         isEnabled: (ctx) => ctx.selection.length <= 1,
         execute: async (ctx) => {
-            const path = ctx.target ? ctx.target.path : useAppStore.getState()[ctx.panelId === "left" ? "leftPanel" : "rightPanel"].path;
+            const path = ctx.target ? ctx.target.path : useAppStore.getState().panels[ctx.panelId]?.path;
             if (path) {
                 try {
                     await openTerminal(path);

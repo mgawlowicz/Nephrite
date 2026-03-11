@@ -4,8 +4,8 @@ import { DirectoryEntry } from "../../../ipc/types";
 import { buildPanelContextMenu } from "../../../ui/context-menu/buildContextMenu";
 import { CommandContext } from "../../../commands/types";
 
-export const usePanelContextMenu = (panelId: "left" | "right") => {
-    const panel = useAppStore((state) => (panelId === "left" ? state.leftPanel : state.rightPanel));
+export const usePanelContextMenu = (panelId: string) => {
+    const panel = useAppStore((state) => state.panels[panelId]);
     const selectSingle = useAppStore((s) => s.selectSingle);
     const clearSelection = useAppStore((s) => s.clearSelection);
     const showContextMenu = useAppStore((s) => s.showContextMenu);

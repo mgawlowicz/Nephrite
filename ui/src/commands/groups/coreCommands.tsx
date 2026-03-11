@@ -1,6 +1,7 @@
 import { commandRegistry } from "../CommandRegistry";
 import { getErrorMessage } from "../../utils/errorUtils";
 import { useAppStore } from "../../store/useAppStore";
+import { getOtherPanelId } from "../../store/types";
 import { handleOpenFileDefault, handleOpenWithDialog, setPanelPath } from "../../ipc/commands";
 
 export function registerCoreCommands() {
@@ -14,7 +15,7 @@ export function registerCoreCommands() {
             const state = useAppStore.getState();
             if (!ctx.target) return;
             if (ctx.target.is_dir) {
-                const panel = ctx.panelId === "left" ? state.leftPanel : state.rightPanel;
+                const panel = state.panels[ctx.panelId];
                 state.setPanel(ctx.panelId, { loading: true });
                 state.logRecentActivity?.(ctx.target.path, true);
                 try {
@@ -50,7 +51,7 @@ export function registerCoreCommands() {
             const state = useAppStore.getState();
             if (!ctx.target) return;
             const targetId = ctx.panelId;
-            const targetPanelObj = targetId === "left" ? state.leftPanel : state.rightPanel;
+            const targetPanelObj = state.panels[targetId];
 
             state.addTab(targetId, ctx.target.path);
             state.setPanel(targetId, { loading: true });
@@ -72,16 +73,22 @@ export function registerCoreCommands() {
         execute: async (ctx) => {
             const state = useAppStore.getState();
             if (!ctx.target) return;
-            const targetId = ctx.panelId === "left" ? "right" : "left";
-            const targetPanelObj = targetId === "left" ? state.leftPanel : state.rightPanel;
+            
+            let targetId = getOtherPanelId(state, ctx.panelId);
+            if (targetId === ctx.panelId && Object.keys(state.panels).length === 1) {
+                state.splitPanel(ctx.panelId);
+                targetId = useAppStore.getState().activePanel;
+            }
+            
+            const targetPanelObj = useAppStore.getState().panels[targetId];
 
-            state.addTab(targetId, ctx.target.path);
-            state.setPanel(targetId, { loading: true });
+            useAppStore.getState().addTab(targetId, ctx.target.path);
+            useAppStore.getState().setPanel(targetId, { loading: true });
             try {
-                await setPanelPath(targetId, ctx.target.path, targetPanelObj.sortKey, targetPanelObj.sortDir, targetPanelObj.sortGrouped);
+                await setPanelPath(targetId, ctx.target.path, targetPanelObj?.sortKey || "type", targetPanelObj?.sortDir || "asc", targetPanelObj?.sortGrouped ?? true);
             } catch (err: unknown) {
-                state.addToast(`Access Denied: Could not open "${ctx.target.path}". \n${getErrorMessage(err)}`, "warning");
-                state.setPanel(targetId, { loading: false });
+                useAppStore.getState().addToast(`Access Denied: Could not open "${ctx.target.path}". \n${getErrorMessage(err)}`, "warning");
+                useAppStore.getState().setPanel(targetId, { loading: false });
             }
         }
     });

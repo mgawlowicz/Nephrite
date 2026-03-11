@@ -4,6 +4,7 @@ import { useAppStore } from "../../../../store/useAppStore";
 import { setPanelPath } from "../../../../ipc/commands";
 import type { DirectoryEntry } from "../../../../ipc/types";
 import { isSamePath } from "../../../../utils/pathUtils";
+import { getOtherPanelId } from "../../../../store/types";
 import { AddCollectionsModal } from "../../../../ui/modals/AddCollectionsModal";
 import { SidebarTreeNode } from "../../common/SidebarTreeNode";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
@@ -21,8 +22,7 @@ import { AppState } from "../../../../store/types";
 
 export const Collections: React.FC = () => {
     const {
-        leftPanel,
-        rightPanel,
+        panels,
         activePanel,
         addTab,
         collections,
@@ -36,8 +36,7 @@ export const Collections: React.FC = () => {
         showContextMenu
     } = useAppStore(
         useShallow((s: AppState) => ({
-            leftPanel: s.leftPanel,
-            rightPanel: s.rightPanel,
+            panels: s.panels,
             activePanel: s.activePanel,
             addTab: s.addTab,
             collections: s.collections,
@@ -67,26 +66,41 @@ export const Collections: React.FC = () => {
             ? item.paths[0]
             : vfsPath;
 
-        const panelId = event.ctrlKey ? "right" : "left";
-        const panel = panelId === "left" ? leftPanel : rightPanel;
+        const state = useAppStore.getState();
+        let panelId = state.layout[0];
+        
+        if (event.ctrlKey) {
+            if (state.layout.length >= 2) {
+                panelId = state.layout[1];
+            } else {
+                state.splitPanel(panelId);
+                panelId = useAppStore.getState().layout[1];
+            }
+        }
+        const panel = useAppStore.getState().panels[panelId];
 
-        if (isSamePath(panel.path, targetPath)) {
+        if (panel && isSamePath(panel.path, targetPath)) {
             useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
             return;
         }
 
         // Jeśli w danym oknie nie ma otwartych tabów, to przy kliknięciu tworzymy nowy
-        if (panel.tabs.length === 0) {
+        if (!panel || panel.tabs.length === 0) {
             addTab(panelId, targetPath);
         }
 
-        await setPanelPath(panelId, targetPath, panel.sortKey, panel.sortDir);
+        const sortKey = panel?.sortKey || "type";
+        const sortDir = panel?.sortDir || "asc";
+        await setPanelPath(panelId, targetPath, sortKey, sortDir);
     };
 
     const getDirLabel = (path: string) => {
         const labels: string[] = [];
-        if (isSamePath(leftPanel.path, path)) labels.push("1");
-        if (isSamePath(rightPanel.path, path)) labels.push("2");
+        let index = 1;
+        for (const panelId of Object.keys(panels)) {
+            if (isSamePath(panels[panelId].path, path)) labels.push(index.toString());
+            index++;
+        }
         return labels.length > 0 ? labels.join(", ") : null;
     };
 
@@ -139,7 +153,7 @@ export const Collections: React.FC = () => {
                             const targetPath = item.paths.length === 1 ? item.paths[0] : vfsPath;
 
                             const children = directoryTree[targetPath];
-                            const isActive = isSamePath(leftPanel.path, targetPath) || isSamePath(rightPanel.path, targetPath);
+                            const isActive = Object.values(panels).some(p => isSamePath(p.path, targetPath));
 
                             const canExpand = item.is_dir && item.has_subdirs;
 
@@ -179,8 +193,8 @@ export const Collections: React.FC = () => {
                                                     label: "Open in New Tab",
                                                     onClick: () => {
                                                         addTab(activePanel, targetPath);
-                                                        const p = activePanel === "left" ? leftPanel : rightPanel;
-                                                        setPanelPath(activePanel, targetPath, p.sortKey, p.sortDir);
+                                                        const p = panels[activePanel];
+                                                        setPanelPath(activePanel, targetPath, p?.sortKey || "name", p?.sortDir || "asc");
                                                     }
                                                 },
                                                 {
@@ -188,10 +202,10 @@ export const Collections: React.FC = () => {
                                                     id: "openInOtherPanel",
                                                     label: "Open in Other Panel",
                                                     onClick: () => {
-                                                        const otherPanel = activePanel === "left" ? "right" : "left";
+                                                        const otherPanel = getOtherPanelId(useAppStore.getState(), activePanel);
                                                         addTab(otherPanel, targetPath);
-                                                        const p = otherPanel === "left" ? leftPanel : rightPanel;
-                                                        setPanelPath(otherPanel, targetPath, p.sortKey, p.sortDir);
+                                                        const p = panels[otherPanel];
+                                                        setPanelPath(otherPanel, targetPath, p?.sortKey || "name", p?.sortDir || "asc");
                                                     }
                                                 },
                                                 { type: "separator", id: "sep1" },
@@ -227,10 +241,20 @@ export const Collections: React.FC = () => {
                                             if (e.button === 1) { // Middle click
                                                 e.stopPropagation();
                                                 e.preventDefault();
-                                                const targetPanel = e.ctrlKey ? (activePanel === "left" ? "right" : "left") : activePanel;
+                                                const state = useAppStore.getState();
+                                                let targetPanel = state.layout[0];
+                                                
+                                                if (e.ctrlKey) {
+                                                    if (state.layout.length >= 2) {
+                                                        targetPanel = state.layout[1];
+                                                    } else {
+                                                        state.splitPanel(targetPanel);
+                                                        targetPanel = useAppStore.getState().layout[1];
+                                                    }
+                                                }
                                                 addTab(targetPanel, targetPath);
-                                                const targetPanelObj = targetPanel === "left" ? leftPanel : rightPanel;
-                                                await setPanelPath(targetPanel, targetPath, targetPanelObj.sortKey, targetPanelObj.sortDir);
+                                                const targetPanelObj = useAppStore.getState().panels[targetPanel];
+                                                await setPanelPath(targetPanel, targetPath, targetPanelObj?.sortKey || "type", targetPanelObj?.sortDir || "asc");
                                             }
                                         }}
                                         onMouseDown={(e) => {
@@ -301,19 +325,31 @@ export const Collections: React.FC = () => {
                                                             key={entry.path}
                                                             entry={entry}
                                                             onItemClick={async (path, e) => {
-                                                                const panelId = e.ctrlKey ? "right" : "left";
-                                                                const panel = panelId === "left" ? leftPanel : rightPanel;
+                                                                const state = useAppStore.getState();
+                                                                let panelId = state.layout[0];
+                                                                
+                                                                if (e.ctrlKey) {
+                                                                    if (state.layout.length >= 2) {
+                                                                        panelId = state.layout[1];
+                                                                    } else {
+                                                                        state.splitPanel(panelId);
+                                                                        panelId = useAppStore.getState().layout[1];
+                                                                    }
+                                                                }
+                                                                const panel = useAppStore.getState().panels[panelId];
 
-                                                                if (isSamePath(panel.path, path)) {
+                                                                if (panel && isSamePath(panel.path, path)) {
                                                                     useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
                                                                     return;
                                                                 }
 
-                                                                if (panel.tabs.length === 0) {
+                                                                if (!panel || panel.tabs.length === 0) {
                                                                     addTab(panelId, path);
                                                                 }
 
-                                                                await setPanelPath(panelId, path, panel.sortKey, panel.sortDir);
+                                                                const sortKey = panel?.sortKey || "type";
+                                                                const sortDir = panel?.sortDir || "asc";
+                                                                await setPanelPath(panelId, path, sortKey, sortDir);
                                                             }}
                                                         />
                                                     ))}

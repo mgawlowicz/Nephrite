@@ -7,7 +7,7 @@
 type LogLevel = "debug" | "info" | "warn" | "error";
 
 class Logger {
-    private isDev = import.meta.env.DEV;
+    private isDev = (import.meta as any).env?.DEV;
 
     private log(level: LogLevel, message: string, ...args: any[]) {
         const timestamp = new Date().toISOString();

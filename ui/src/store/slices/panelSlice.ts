@@ -1,58 +1,44 @@
-
 import { StateCreator } from "zustand";
-import { AppState, PanelSlice, getPanelKey } from "../types";
+import { AppState, PanelSlice, PanelState } from "../types";
+
+const defaultPanelState = (id: string): PanelState => ({
+    path: "",
+    entries: [],
+    selected: [],
+    viewMode: "list",
+    sortKey: "type",
+    sortDir: "asc",
+    tabs: [{ id: `tab-${id}-1`, path: "", entries: [], selected: [] }],
+    activeTabIndex: 0,
+    loading: false,
+    availableSpace: null,
+    filterQuery: "",
+    filterType: null,
+    isFilterActive: false,
+    isSortActive: false,
+    sortGrouped: true
+});
 
 export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set) => ({
-    leftPanel: {
-        path: "",
-        entries: [],
-        selected: [],
-        viewMode: "list",
-        sortKey: "type",
-        sortDir: "asc",
-        tabs: [{ id: "init-left", path: "", entries: [], selected: [] }],
-        activeTabIndex: 0,
-        loading: false,
-        availableSpace: null,
-        filterQuery: "",
-        filterType: null,
-        isFilterActive: false,
-        isSortActive: false,
-        sortGrouped: true
+    panels: {
+        "panel-1": defaultPanelState("panel-1"),
     },
-    rightPanel: {
-        path: "",
-        entries: [],
-        selected: [],
-        viewMode: "list",
-        sortKey: "type",
-        sortDir: "asc",
-        tabs: [],
-        activeTabIndex: 0,
-        loading: false,
-        availableSpace: null,
-        filterQuery: "",
-        filterType: null,
-        isFilterActive: false,
-        isSortActive: false,
-        sortGrouped: true
-    },
-    activePanel: "left",
-    leftEditingPath: null,
-    rightEditingPath: null,
+    layout: ["panel-1"],
+    activePanel: "panel-1",
+    editingPaths: {},
 
     setViewMode: (panelId, mode) =>
-        set((state) => {
-            const key = getPanelKey(panelId);
-            return {
-                [key]: { ...state[key], viewMode: mode },
-            };
-        }),
+        set((state) => ({
+            panels: {
+                ...state.panels,
+                [panelId]: { ...state.panels[panelId], viewMode: mode },
+            }
+        })),
 
     setPanel: (panelId, data) =>
         set((state) => {
-            const key = getPanelKey(panelId);
-            const panel = state[key];
+            const panel = state.panels[panelId];
+            if (!panel) return state;
             const newTabs = [...panel.tabs];
             const activeIdx = panel.activeTabIndex;
 
@@ -66,11 +52,14 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             }
 
             return {
-                [key]: {
-                    ...panel,
-                    ...data,
-                    tabs: newTabs
-                },
+                panels: {
+                    ...state.panels,
+                    [panelId]: {
+                        ...panel,
+                        ...data,
+                        tabs: newTabs
+                    }
+                }
             };
         }),
 
@@ -78,75 +67,152 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
 
     setEditingPath: (panelId, path) =>
         set((state) => ({
-            leftEditingPath: panelId === "left" ? path : state.leftEditingPath,
-            rightEditingPath: panelId === "right" ? path : state.rightEditingPath,
+            editingPaths: {
+                ...state.editingPaths,
+                [panelId]: path
+            }
         })),
 
     setFilter: (panelId, query) =>
-        set((state) => {
-            const key = getPanelKey(panelId);
-            return { [key]: { ...state[key], filterQuery: query } };
-        }),
+        set((state) => ({
+            panels: {
+                ...state.panels,
+                [panelId]: { ...state.panels[panelId], filterQuery: query },
+            }
+        })),
 
     setFilterType: (panelId, type) =>
-        set((state) => {
-            const key = getPanelKey(panelId);
-            return { [key]: { ...state[key], filterType: type } };
-        }),
+        set((state) => ({
+            panels: {
+                ...state.panels,
+                [panelId]: { ...state.panels[panelId], filterType: type },
+            }
+        })),
 
     setFilterActive: (panelId, active) =>
         set((state) => {
-            const key = getPanelKey(panelId);
+            const panel = state.panels[panelId];
+            if (!panel) return state;
             return {
-                [key]: {
-                    ...state[key],
-                    isFilterActive: active,
-                    isSortActive: active ? false : state[key].isSortActive,
-                },
+                panels: {
+                    ...state.panels,
+                    [panelId]: {
+                        ...panel,
+                        isFilterActive: active,
+                        isSortActive: active ? false : panel.isSortActive,
+                    }
+                }
             };
         }),
 
     toggleFilter: (panelId) =>
         set((state) => {
-            const key = getPanelKey(panelId);
-            const panel = state[key];
+            const panel = state.panels[panelId];
+            if (!panel) return state;
             return {
-                [key]: {
-                    ...panel,
-                    isFilterActive: !panel.isFilterActive,
-                    isSortActive: !panel.isFilterActive ? false : panel.isSortActive,
-                },
+                panels: {
+                    ...state.panels,
+                    [panelId]: {
+                        ...panel,
+                        isFilterActive: !panel.isFilterActive,
+                        isSortActive: !panel.isFilterActive ? false : panel.isSortActive,
+                    }
+                }
             };
         }),
 
     setSortGrouped: (panelId, grouped) =>
-        set((state) => {
-            const key = getPanelKey(panelId);
-            return { [key]: { ...state[key], sortGrouped: grouped } };
-        }),
+        set((state) => ({
+            panels: {
+                ...state.panels,
+                [panelId]: { ...state.panels[panelId], sortGrouped: grouped },
+            }
+        })),
 
     setSortActive: (panelId, active) =>
         set((state) => {
-            const key = getPanelKey(panelId);
+            const panel = state.panels[panelId];
+            if (!panel) return state;
             return {
-                [key]: {
-                    ...state[key],
-                    isSortActive: active,
-                    isFilterActive: active ? false : state[key].isFilterActive,
-                },
+                panels: {
+                    ...state.panels,
+                    [panelId]: {
+                        ...panel,
+                        isSortActive: active,
+                        isFilterActive: active ? false : panel.isFilterActive,
+                    }
+                }
             };
         }),
 
     toggleSort: (panelId) =>
         set((state) => {
-            const key = getPanelKey(panelId);
-            const panel = state[key];
+            const panel = state.panels[panelId];
+            if (!panel) return state;
             return {
-                [key]: {
-                    ...panel,
-                    isSortActive: !panel.isSortActive,
-                    isFilterActive: !panel.isSortActive ? false : panel.isFilterActive,
-                },
+                panels: {
+                    ...state.panels,
+                    [panelId]: {
+                        ...panel,
+                        isSortActive: !panel.isSortActive,
+                        isFilterActive: !panel.isSortActive ? false : panel.isFilterActive,
+                    }
+                }
             };
         }),
+
+    splitPanel: (panelId) => 
+        set((state) => {
+            if (state.layout.length >= 2) return state; // Only 2 columns max
+
+            const targetColIdx = state.layout.indexOf(panelId);
+            if (targetColIdx === -1) return state; 
+            
+            const newId = `panel-${Date.now()}`;
+            const originPanel = state.panels[panelId];
+
+            const newPanelState = {
+                ...defaultPanelState(newId),
+                path: originPanel.path,
+                entries: originPanel.entries,
+                selected: [...originPanel.selected],
+                tabs: originPanel.tabs.map((t) => ({ ...t, id: `tab-${newId}-${Math.random()}` })),
+                activeTabIndex: originPanel.activeTabIndex,
+            };
+
+            const newLayout = [...state.layout];
+            newLayout.splice(targetColIdx + 1, 0, newId);
+
+            return {
+                layout: newLayout,
+                panels: {
+                    ...state.panels,
+                    [newId]: newPanelState
+                },
+                activePanel: newId
+            };
+        }),
+
+    closePanel: (panelId) => 
+        set((state) => {
+            // Can't close if only 1 panel remains
+            if (state.layout.length <= 1) return state;
+
+            const newLayout = state.layout.filter(id => id !== panelId);
+            if (newLayout.length === state.layout.length) return state;
+
+            const newPanels = { ...state.panels };
+            delete newPanels[panelId];
+
+            let newActive = state.activePanel;
+            if (newActive === panelId) {
+                newActive = newLayout[newLayout.length - 1];
+            }
+
+            return {
+                layout: newLayout,
+                panels: newPanels,
+                activePanel: newActive
+            };
+        })
 });

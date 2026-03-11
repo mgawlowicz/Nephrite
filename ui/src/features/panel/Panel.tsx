@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect, useCallback } from "react";
 import { useAppStore } from "../../store/useAppStore";
+import { getPanel, getOtherPanelId } from "../../store/types";
 import { DirectoryEntry } from "../../ipc/types";
 import { setPanelPath } from "../../ipc/commands";
 import styles from "./panel.module.css";
@@ -20,7 +21,7 @@ import { CommandContext } from "../../commands/types";
 import { DetailsModal } from "./modals/details-modal/DetailsModal";
 
 interface PanelProps {
-  panelId: "left" | "right";
+  panelId: string;
 }
 
 import { useShallow } from "zustand/react/shallow";
@@ -40,8 +41,8 @@ export default function Panel({ panelId }: PanelProps) {
     detailsModal
   } = useAppStore(
     useShallow((s) => ({
-      panel: panelId === "left" ? s.leftPanel : s.rightPanel,
-      editingPath: panelId === "left" ? s.leftEditingPath : s.rightEditingPath,
+      panel: getPanel(s, panelId),
+      editingPath: s.editingPaths[panelId] || null,
       activePanel: s.activePanel,
       setFilterType: s.setFilterType,
       setFilter: s.setFilter,
@@ -149,10 +150,16 @@ export default function Panel({ panelId }: PanelProps) {
     if (e.button === 1 && entry.is_dir) {
       e.preventDefault();
       e.stopPropagation();
-      // Read ctrlKey synchronously — React recycles SyntheticEvent objects after the handler returns,
-      // so accessing e.ctrlKey after any await would return undefined/false.
       const isCtrl = e.ctrlKey;
-      const targetId = isCtrl ? (panelId === "left" ? "right" : "left") : panelId;
+      let targetId = panelId;
+      if (isCtrl) {
+          const state = useAppStore.getState();
+          targetId = getOtherPanelId(state, panelId);
+          if (targetId === panelId && Object.keys(state.panels).length === 1) {
+              state.splitPanel(panelId);
+              targetId = useAppStore.getState().activePanel;
+          }
+      }
       addTabAndNavigate(entry.path, targetId);
     }
   }, [panelId, addTabAndNavigate]);
@@ -195,6 +202,15 @@ export default function Panel({ panelId }: PanelProps) {
         if (panel.selected.length === 1) {
           commandRegistry.execute("core.openInOtherPanel", context);
         }
+      } else if (e.ctrlKey && e.key === "ArrowRight") {
+        e.preventDefault();
+        commandRegistry.execute("ui.navigateRight", context);
+      } else if (e.ctrlKey && e.key === "ArrowLeft") {
+        e.preventDefault();
+        commandRegistry.execute("ui.navigateLeft", context);
+      } else if (e.ctrlKey && (e.key === "?" || e.key === "/")) {
+        e.preventDefault();
+        commandRegistry.execute("ui.splitPanel", context);
       } else if (e.key === "Delete") {
         e.preventDefault();
         commandRegistry.execute("fs.delete", context);

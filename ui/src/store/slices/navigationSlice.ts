@@ -58,7 +58,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
 
     collapseOther: (clickedPath: string) => {
         set((state) => {
-            const { expandedPaths, leftPanel, rightPanel, disks } = state;
+            const { expandedPaths, panels, disks } = state;
 
             const isOnActiveBranch = (nodePath: string, activePath: string | null) => {
                 if (!activePath) return false;
@@ -74,8 +74,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
             };
 
             const clickedParent = getParent(clickedPath);
-            const activeLeft = leftPanel.path;
-            const activeRight = rightPanel.path;
+            const activePaths = Object.values(panels).map(p => p.path);
 
             const newExpanded: Record<string, boolean> = {};
 
@@ -85,9 +84,9 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
                 if (isExpanded) {
                     const isClicked = p === clickedPath;
 
-                    const onActiveBranch =
-                        isOnActiveBranch(p, activeLeft) ||
-                        isOnActiveBranch(p, activeRight);
+                    const onActiveBranch = activePaths.some((activePath) =>
+                        isOnActiveBranch(p, activePath)
+                    );
 
                     const isRootDisk = disks.some((d) => d.mount_point === p);
                     const sameParent = getParent(p) === clickedParent;

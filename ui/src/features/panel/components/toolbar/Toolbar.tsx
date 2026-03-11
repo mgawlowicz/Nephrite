@@ -26,7 +26,7 @@ import { commandRegistry } from "../../../../commands/CommandRegistry";
 import type { CommandContext } from "../../../../commands/types";
 
 interface ToolbarProps {
-    panelId: "left" | "right";
+    panelId: string;
     uniqueExtensions: string[];
 }
 
@@ -36,7 +36,7 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
     const filterRef = React.useRef<HTMLDivElement>(null);
     const sortRef = React.useRef<HTMLDivElement>(null);
 
-    const panel = useAppStore((s) => panelId === "left" ? s.leftPanel : s.rightPanel);
+    const panel = useAppStore((s) => s.panels[panelId]);
     const clipboardAvailable = useAppStore((s) => s.clipboardAvailable);
     const clipboardSourceDir = useAppStore((s) => s.clipboardSourceDir);
 
@@ -52,9 +52,9 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
         return entry?.restricted;
     });
 
-    const isVirtualRoot = panel.path.startsWith("vfs://collection/");
+    const isVirtualRoot = panel?.path?.startsWith("vfs://collection/") || false;
     const isRestricted = hasRestrictedSelected || isVirtualRoot;
-    const canPaste = clipboardAvailable && panel.path !== "" && panel.path !== clipboardSourceDir;
+    const canPaste = clipboardAvailable && panel?.path !== "" && panel?.path !== clipboardSourceDir;
 
     const setViewMode = useAppStore((s) => s.setViewMode);
     const setFilter = useAppStore((s) => s.setFilter);
@@ -79,7 +79,9 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [panel.isFilterActive, panel.isSortActive, panelId, toggleFilter, setSortActive]);
+    }, [panel?.isFilterActive, panel?.isSortActive, panelId, toggleFilter, setSortActive]);
+
+    if (!panel) return null;
 
     return (
         <>
