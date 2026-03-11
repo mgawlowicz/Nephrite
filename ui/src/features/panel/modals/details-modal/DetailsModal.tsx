@@ -28,20 +28,24 @@ export interface StorageCategory {
 }
 
 const CATEGORY_DEFAULTS: Record<StorageCategoryId, { label: string; color: string }> = {
-    images: { label: "Images", color: "#E06C9F" },
-    video: { label: "Video", color: "#D46CE0" },
-    audio: { label: "Audio", color: "#6C8BE0" },
-    documents: { label: "Documents", color: "#6CCFE0" },
-    archives: { label: "Archives", color: "#E0C86C" },
-    apps: { label: "Apps", color: "#E08A6C" },
-    code: { label: "Code", color: "#A3D957" },
-    system: { label: "System", color: "#7B8794" },
-    others: { label: "Others", color: "#4A4A4A" },
+    images: { label: "Media", color: "#f04a25" },
+    video: { label: "Media", color: "#f04a25" },
+    audio: { label: "Media", color: "#f04a25" },
+    documents: { label: "Documents", color: "#724ccb" },
+    archives: { label: "Archives", color: "#f7e340" },
+    apps: { label: "Apps", color: "#aacf53" },
+    code: { label: "Code", color: "#45b1ff" },
+    system: { label: "System", color: "#7b8794" },
+    others: { label: "Others", color: "#6d6d6d" },
 };
 
 function formatTimestamp(ts: number | null | undefined): string {
     if (!ts) return "—";
     return new Date(ts * 1000).toLocaleString();
+}
+
+function formatScanTime(epoch: number): string {
+    return new Date(epoch).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
 interface FolderCacheEntry {
@@ -80,11 +84,11 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
 
     const [sha256Hash, setSha256Hash] = useState<string | null>(null);
     const [sha256HashLoading, setSha256HashLoading] = useState(false);
-
     const [categories, setCategories] = useState<StorageCategory[]>(cached ? cached.categories : []);
     const [isScanning, setIsScanning] = useState(false);
     const [lastScanned, setLastScanned] = useState<number | null>(cached ? cached.lastScanned : null);
-    const [topFiles, setTopFiles] = useState<TopFileEntry[]>(cached ? cached.topFiles : []);
+    const [topFiles, setTopFiles] = useState<TopFileEntry[]>(cached ? cached.top_files : []);
+    const [isFirstLoad, setIsFirstLoad] = useState(!cached);
 
     const leftSortKey = useAppStore((s) => s.leftPanel.sortKey);
     const leftSortDir = useAppStore((s) => s.leftPanel.sortDir);
@@ -110,12 +114,14 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         }
     };
 
-    const performScan = useCallback((forceRefresh: boolean = false) => {
+    const performScan = useCallback((forceRefresh: boolean = false, mountedRef?: { current: boolean }) => {
         if (!entry.is_dir) return;
+
 
         setIsScanning(true);
         scanDriveCategories(entry.path, forceRefresh)
             .then((res: StorageScanResultWrapper) => {
+                if (mountedRef && !mountedRef.current) return;
                 const mapped: StorageCategory[] = res.categories.map((r) => ({
                     id: r.id as StorageCategoryId,
                     label: r.label,
@@ -126,49 +132,52 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 setLastScanned(res.last_scanned);
                 setTopFiles(res.top_files);
 
-                if (!FRONTEND_CACHE[entry.path]) {
-                    FRONTEND_CACHE[entry.path] = {} as FolderCacheEntry;
+                const cache = FRONTEND_CACHE[entry.path] ??= {} as FolderCacheEntry;
+                cache.categories = mapped;
+                cache.lastScanned = res.last_scanned;
+                cache.topFiles = res.top_files;
+
+                // Set first load to false shortly after data arrives to prevent re-animation on tab switch
+                // Set first load to false shortly after data arrives to trigger/allow animation
+                if (isFirstLoad || forceRefresh) {
+                    setIsFirstLoad(true);
+                    setTimeout(() => setIsFirstLoad(false), 800);
                 }
-                FRONTEND_CACHE[entry.path].categories = mapped;
-                FRONTEND_CACHE[entry.path].lastScanned = res.last_scanned;
-                FRONTEND_CACHE[entry.path].topFiles = res.top_files;
             })
             .catch((err: unknown) => {
                 console.error("Failed to scan folder categories:", err);
                 useAppStore.getState().addToast(`Scan failed: ${getErrorMessage(err)}`, "error");
             })
             .finally(() => {
+                if (mountedRef && !mountedRef.current) return;
                 setIsScanning(false);
             });
     }, [entry.path, entry.is_dir]);
 
     useEffect(() => {
-        let mounted = true;
+        const mountedRef = { current: true };
         getExtendedMetadata(entry.path).then((meta) => {
-            if (mounted) setExtMeta(meta);
+            if (mountedRef.current) setExtMeta(meta);
         }).catch((err: unknown) => console.error(err));
 
         if (entry.is_dir) {
             if (!cached) setFolderSizeLoading(true);
             calculateFolderSize(entry.path)
                 .then((res) => {
-                    if (mounted) {
-                        setFolderSize(res);
-                        if (!FRONTEND_CACHE[entry.path]) {
-                            FRONTEND_CACHE[entry.path] = {} as FolderCacheEntry;
-                        }
-                        FRONTEND_CACHE[entry.path].folderSize = res;
-                    }
+                    if (!mountedRef.current) return;
+                    setFolderSize(res);
+                    const cache = FRONTEND_CACHE[entry.path] ??= {} as FolderCacheEntry;
+                    cache.folderSize = res;
                 })
                 .catch((err: unknown) => console.error(err))
                 .finally(() => {
-                    if (mounted) setFolderSizeLoading(false);
+                    if (mountedRef.current) setFolderSizeLoading(false);
                 });
 
-            performScan(false);
+            performScan(false, mountedRef);
         }
 
-        return () => { mounted = false; };
+        return () => { mountedRef.current = false; };
     }, [entry.path, entry.is_dir, performScan, cached]);
 
     const handleCalculateHash = async (algo: "md5" | "sha256") => {
@@ -195,26 +204,30 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
     };
 
     const segments = useMemo(() => {
-        if (!entry.is_dir) return [];
+        if (!entry.is_dir || categories.length === 0) return [];
         const total = folderSize?.total_bytes || 0;
 
-        if (categories.length === 0) {
-            return Object.entries(CATEGORY_DEFAULTS).map(([key, val]) => ({
-                id: key as StorageCategoryId,
-                label: val.label,
-                size: 0,
-                color: val.color,
-                percent: 0,
-            }));
-        }
+        // Group categories by label (Media = images + video + audio)
+        const grouped: Record<string, { label: string; size: number; color: string; id: string }> = {};
 
-        return categories.map((c) => {
-            const p = total > 0 ? (c.size / total) * 100 : 0;
-            return {
-                ...c,
-                percent: Number(p.toFixed(3)),
-            };
+        categories.forEach((c) => {
+            const def = CATEGORY_DEFAULTS[c.id as StorageCategoryId];
+            const label = def?.label || c.label;
+            const color = def?.color || c.color;
+
+            if (!grouped[label]) {
+                grouped[label] = { label, size: 0, color, id: c.id };
+            }
+            grouped[label].size += c.size;
         });
+
+        return Object.values(grouped).map((g) => ({
+            id: g.id,
+            label: g.label,
+            size: g.size,
+            color: g.color,
+            percent: total > 0 ? (g.size / total) * 100 : 0,
+        }));
     }, [categories, folderSize, entry.is_dir]);
 
     const ext = entry.ext ? `.${entry.ext}` : null;
@@ -242,7 +255,6 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                         <div className={styles.headerName}>
                             {fileName}{ext && <span style={{ color: "#555" }}>{ext}</span>}
                         </div>
-                        <div className={styles.headerSub}>{entry.path}</div>
                     </div>
                     <button className={styles.closeBtn} onClick={onClose} title="Close (Esc)">✕</button>
                 </div>
@@ -269,7 +281,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                     {activeTab === "overview" && (
                         <>
                             {entry.is_dir && (
-                                <>
+                                <div className={`${styles.rowGroup} ${styles.rowGroupFull}`}>
                                     <div className={styles.storageSectionHeader}>
                                         <p className={styles.sectionLabel}>Storage</p>
                                         <div className={styles.storageActionHeader}>
@@ -279,7 +291,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                                 </span>
                                             ) : lastScanned ? (
                                                 <span className={styles.storageLastScanned}>
-                                                    Scanned: {new Date(lastScanned).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                                    Scanned: {formatScanTime(lastScanned)}
                                                 </span>
                                             ) : null}
                                             <button
@@ -293,124 +305,114 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                         </div>
                                     </div>
 
-                                    <div className={styles.storageUsageSummary}>
-                                        <span className={styles.storageUsageValue} style={{ color: "var(--dash-accent, #A3D957)" }}>
-                                            {folderSizeLoading ? "..." : formatBytes(folderSize?.total_bytes || 0)}
-                                        </span>
-                                        <span className={styles.storageUsageTotal}>Used on Disk</span>
-                                    </div>
-
-                                    {/* Stacked horizontal bar */}
-                                    {isScanning && categories.length === 0 ? (
-                                        <div className={styles.storageScanningState}>
-                                            <div className={styles.storageScanningBar} />
+                                    <div className={styles.storageContent}>
+                                        <div className={styles.storageUsageSummary}>
+                                            <span className={styles.storageUsageValue}>
+                                                {folderSizeLoading ? "..." : formatBytes(folderSize?.total_bytes || 0)}
+                                            </span>
+                                            <span className={styles.storageUsageTotal}>Used on Disk</span>
                                         </div>
-                                    ) : categories.length > 0 ? (
-                                        <div className={styles.storageBarTrack}>
+
+                                        <div
+                                            key={lastScanned || "initial"}
+                                            className={`${styles.storageBarTrack} ${segments.length > 0 ? styles.hasData : ""} ${!isFirstLoad ? styles.noAnim : ""}`}
+                                        >
                                             {segments.filter(s => s.size > 0).map((seg) => (
                                                 <div
                                                     key={seg.id}
                                                     className={styles.storageBarSegment}
                                                     style={{
-                                                        width: `${Math.max(seg.percent, 0.4)}%`,
+                                                        width: `${Math.max(seg.percent, 0.8)}%`,
+                                                        minWidth: '8px',
                                                         backgroundColor: seg.color,
                                                     }}
                                                     title={`${seg.label}: ${formatBytes(seg.size)} (${seg.percent.toFixed(1)}%)`}
                                                 />
                                             ))}
                                         </div>
-                                    ) : (
-                                        <div className={styles.storageScanningState}>
-                                            <div className={styles.storageScanningBar} />
-                                        </div>
-                                    )}
 
-                                    {/* Legend Grid */}
-                                    <div className={styles.storageLegendGrid}>
-                                        {segments.map((seg) => (
-                                            <div key={seg.id} className={styles.storageLegendItem}>
+                                        <div className={styles.storageLegendInline}>
+                                            {segments.filter(seg => seg.size > 0).map((seg, i) => (
                                                 <div
-                                                    className={styles.storageLegendDot}
-                                                    style={{ backgroundColor: seg.color }}
-                                                />
-                                                <span className={styles.storageLegendLabel}>{seg.label}</span>
-                                                <span className={styles.storageLegendSize}>
-                                                    {(isScanning && categories.length === 0) ? "..." : formatBytes(seg.size)}
-                                                </span>
-                                            </div>
-                                        ))}
+                                                    key={seg.id}
+                                                    className={styles.storageLegendItem}
+                                                    title={`${seg.label}: ${formatBytes(seg.size)} (${seg.percent.toFixed(1)}%)`}
+                                                >
+                                                    <div
+                                                        className={styles.storageLegendDot}
+                                                        style={{ backgroundColor: seg.color }}
+                                                    />
+                                                    <span className={styles.storageLegendLabel}>{seg.label}</span>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
-                                </>
-                            )}
-
-                            <p className={styles.sectionLabel}>General</p>
-
-                            <div className={styles.row}>
-                                <span className={styles.rowLabel}>Full Path</span>
-                                <span className={`${styles.rowValue} ${styles.mono}`}>{entry.path}</span>
-                            </div>
-
-                            <div className={styles.row}>
-                                <span className={styles.rowLabel}>Type</span>
-                                <span className={styles.rowValue}>
-                                    <span className={`${styles.badge} ${entry.is_dir ? styles.badgeFolder : styles.badgeFile}`}>
-                                        {entry.is_dir ? "Folder" : "File"}
-                                    </span>
-                                    {entry.restricted && (
-                                        <span className={`${styles.badge} ${styles.badgeRestricted}`} style={{ marginLeft: 6 }}>
-                                            Restricted
-                                        </span>
-                                    )}
-                                    {extMeta?.is_readonly && (
-                                        <span className={`${styles.badge} ${styles.badgeReadOnly}`} style={{ marginLeft: 6 }}>
-                                            Read-Only
-                                        </span>
-                                    )}
-                                </span>
-                            </div>
-
-                            {!entry.is_dir && ext && (
-                                <div className={styles.row}>
-                                    <span className={styles.rowLabel}>Extension</span>
-                                    <span className={`${styles.rowValue} ${styles.mono}`}>{ext}</span>
                                 </div>
                             )}
 
-                            {!entry.is_dir && (
+                            <div className={styles.rowGroup}>
+                                <p className={styles.sectionLabel}>General</p>
                                 <div className={styles.row}>
-                                    <span className={styles.rowLabel}>Size</span>
-                                    <span className={`${styles.rowValue} ${styles.accent}`}>
-                                        {entry.formatted_size || formatBytes(entry.size)}
+                                    <span className={styles.rowLabel}>Full Path</span>
+                                    <span className={`${styles.rowValue} ${styles.mono}`}>{entry.path}</span>
+                                </div>
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>Type</span>
+                                    <span className={styles.rowValue}>
+                                        <span className={`${styles.badge} ${entry.is_dir ? styles.badgeFolder : styles.badgeFile}`}>
+                                            {entry.is_dir ? "Folder" : "File"}
+                                        </span>
+                                        {entry.restricted && (
+                                            <span className={`${styles.badge} ${styles.badgeRestricted}`} style={{ marginLeft: 6 }}>
+                                                Restricted
+                                            </span>
+                                        )}
+                                        {extMeta?.is_readonly && (
+                                            <span className={`${styles.badge} ${styles.badgeReadOnly}`} style={{ marginLeft: 6 }}>
+                                                Read-Only
+                                            </span>
+                                        )}
                                     </span>
                                 </div>
-                            )}
-
-                            <p className={styles.sectionLabel}>Dates</p>
-
-                            <div className={styles.row}>
-                                <span className={styles.rowLabel}>Created</span>
-                                <span className={styles.rowValue}>
-                                    {extMeta ? formatTimestamp(extMeta.created) : "Loading..."}
-                                </span>
+                                {!entry.is_dir && ext && (
+                                    <div className={styles.row}>
+                                        <span className={styles.rowLabel}>Extension</span>
+                                        <span className={`${styles.rowValue} ${styles.mono}`}>{ext}</span>
+                                    </div>
+                                )}
+                                {!entry.is_dir && (
+                                    <div className={styles.row}>
+                                        <span className={styles.rowLabel}>Size</span>
+                                        <span className={`${styles.rowValue} ${styles.accent}`}>
+                                            {entry.formatted_size || formatBytes(entry.size)}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
 
-                            <div className={styles.row}>
-                                <span className={styles.rowLabel}>Modified</span>
-                                <span className={styles.rowValue}>
-                                    {formatTimestamp(entry.modified)}
-                                </span>
-                            </div>
-
-                            <div className={styles.row}>
-                                <span className={styles.rowLabel}>Accessed</span>
-                                <span className={styles.rowValue}>
-                                    {extMeta ? formatTimestamp(extMeta.accessed) : "Loading..."}
-                                </span>
+                            <div className={styles.rowGroup}>
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>Created</span>
+                                    <span className={styles.rowValue}>
+                                        {extMeta ? formatTimestamp(extMeta.created) : "Loading..."}
+                                    </span>
+                                </div>
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>Modified</span>
+                                    <span className={styles.rowValue}>
+                                        {formatTimestamp(entry.modified)}
+                                    </span>
+                                </div>
+                                <div className={styles.row}>
+                                    <span className={styles.rowLabel}>Accessed</span>
+                                    <span className={styles.rowValue}>
+                                        {extMeta ? formatTimestamp(extMeta.accessed) : "Loading..."}
+                                    </span>
+                                </div>
                             </div>
 
                             {entry.is_dir && (
-                                <>
-                                    <p className={styles.sectionLabel}>Contents</p>
+                                <div className={styles.rowGroup}>
                                     <div className={styles.row}>
                                         <span className={styles.rowLabel}>Items</span>
                                         <span className={styles.rowValue}>
@@ -425,18 +427,16 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                             )}
                                         </span>
                                     </div>
-                                </>
+                                </div>
                             )}
 
                             {!entry.is_dir && (
-                                <>
-                                    <p className={styles.sectionLabel}>Integrity</p>
-
-                                    <div className={styles.row} style={{ alignItems: "flex-start" }}>
+                                <div className={styles.rowGroup}>
+                                    <div className={`${styles.row} ${styles.rowAlignTop}`}>
                                         <span className={styles.rowLabel}>MD5</span>
-                                        <span className={styles.rowValue} style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+                                        <div className={`${styles.rowValue} ${styles.hashValueContainer}`}>
                                             {md5HashLoading ? (
-                                                <span style={{ fontStyle: "italic", opacity: 0.7 }}>Calculating...</span>
+                                                <span style={{ fontStyle: "italic", color: "#666" }}>Calculating...</span>
                                             ) : md5Hash ? (
                                                 <code className={styles.mono} style={{ fontSize: 11, wordBreak: "break-all" }}>
                                                     {md5Hash}
@@ -449,14 +449,14 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                                     Calculate MD5
                                                 </button>
                                             )}
-                                        </span>
+                                        </div>
                                     </div>
 
-                                    <div className={styles.row} style={{ alignItems: "flex-start" }}>
+                                    <div className={`${styles.row} ${styles.rowAlignTop}`}>
                                         <span className={styles.rowLabel}>SHA-256</span>
-                                        <span className={styles.rowValue} style={{ flex: 1, display: "flex", flexDirection: "column", gap: 8 }}>
+                                        <div className={`${styles.rowValue} ${styles.hashValueContainer}`}>
                                             {sha256HashLoading ? (
-                                                <span style={{ fontStyle: "italic", opacity: 0.7 }}>Calculating...</span>
+                                                <span style={{ fontStyle: "italic", color: "#666" }}>Calculating...</span>
                                             ) : sha256Hash ? (
                                                 <code className={styles.mono} style={{ fontSize: 11, wordBreak: "break-all" }}>
                                                     {sha256Hash}
@@ -469,15 +469,15 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                                     Calculate SHA-256
                                                 </button>
                                             )}
-                                        </span>
+                                        </div>
                                     </div>
-                                </>
+                                </div>
                             )}
                         </>
                     )}
 
                     {entry.is_dir && activeTab === "largest_files" && (
-                        <>
+                        <div className={styles.rowGroup}>
                             <div className={styles.storageSectionHeader}>
                                 <p className={styles.sectionLabel}>Largest Files</p>
                                 <div className={styles.storageActionHeader}>
@@ -487,7 +487,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                         </span>
                                     ) : lastScanned ? (
                                         <span className={styles.storageLastScanned}>
-                                            Scanned: {new Date(lastScanned).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                            Scanned: {formatScanTime(lastScanned)}
                                         </span>
                                     ) : null}
                                     <button
@@ -501,47 +501,47 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                 </div>
                             </div>
 
-                            {isScanning && topFiles.length === 0 ? (
-                                <div className={styles.storageScanningState} style={{ marginTop: '12px' }}>
-                                    <div className={styles.storageScanningBar} />
-                                </div>
-                            ) : topFiles.length > 0 ? (
-                                <div className={styles.largestFilesList}>
-                                    {topFiles.map((file, idx) => (
-                                        <div
-                                            key={idx}
-                                            className={styles.largestFileItem}
-                                            onClick={(e) => handleFileClick(e, file)}
-                                            title={`Click to open in left panel\nCtrl + Click to open in right panel`}
-                                        >
-                                            <div className={styles.largestFileInfo}>
-                                                <p className={styles.largestFileName}>{file.name}</p>
-                                                <p className={styles.largestFilePath}>{file.path}</p>
+                            <div className={styles.largestFilesList}>
+                                {isScanning && topFiles.length === 0 ? (
+                                    <div className={styles.storageScanningState}>
+                                        <div className={styles.storageScanningBar} />
+                                    </div>
+                                ) : topFiles.length > 0 ? (
+                                    <div className={styles.largestFilesScrollArea}>
+                                        {topFiles.map((file, idx) => (
+                                            <div
+                                                key={idx}
+                                                className={styles.largestFileItem}
+                                                onClick={(e) => handleFileClick(e, file)}
+                                                title={`Click to open in left panel\nCtrl + Click to open in right panel`}
+                                            >
+                                                <div className={styles.largestFileInfo}>
+                                                    <p className={styles.largestFileName}>{file.name}</p>
+                                                    <p className={styles.largestFilePath}>{file.path}</p>
+                                                </div>
+                                                <span className={styles.largestFileSize}>{formatBytes(file.size)}</span>
                                             </div>
-                                            <span className={styles.largestFileSize}>{formatBytes(file.size)}</span>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className={styles.storageLastScanned} style={{ padding: "8px 0" }}>
-                                    No significant large files found.
-                                </p>
-                            )}
-                        </>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className={styles.storageLastScanned} style={{ padding: "8px 0" }}>
+                                        No significant large files found.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
                     )}
                 </div>
 
                 {/* Footer */}
                 <div className={styles.footer}>
-                    {entry.is_dir === false ? (
+                    {!entry.is_dir && (
                         <button
                             className={styles.footerBtn}
                             onClick={() => handleRevealInExplorer(entry.path)}
                         >
                             Reveal in Explorer
                         </button>
-                    ) : (
-                        <div style={{ flex: 1 }} />
                     )}
                     <button
                         className={styles.footerBtn}
