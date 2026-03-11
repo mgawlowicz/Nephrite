@@ -118,7 +118,9 @@ export interface NavigationSlice {
     collapseOther: (clickedPath: string) => void;
     collapseBranch: (rootPath: string) => void;
     thumbnailCache: Record<string, string>;
+    thumbnailCacheOrder: string[];
     setThumbnailCache: (path: string, thumb: string) => void;
+    clearThumbnailCache: () => void;
 }
 
 export interface NotificationSlice {

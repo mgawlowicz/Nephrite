@@ -1,7 +1,5 @@
 use crate::core::vfs::VfsRouter;
 use crate::error::{AppError, AppResult};
-use image::imageops::FilterType;
-use image::DynamicImage;
 use std::collections::hash_map::DefaultHasher;
 use std::fs;
 use std::hash::{Hash, Hasher};
@@ -73,26 +71,89 @@ pub async fn get_thumbnail(
     }
 
     // Slow path: Generate thumbnail
-    let data = if is_remote {
+    let is_remote_clone = is_remote;
+    let path_clone = path.clone();
+
+    // If remote, await the download natively in async
+    let remote_data = if is_remote_clone {
         println!(
             "Thumbnails: Downloading remote file for thumbnail: {}",
-            path
+            path_clone
         );
-        vfs.download_file(&path).await?
+        Some(vfs.download_file(&path_clone).await?)
     } else {
-        let clean_local = path.replace("local://", "");
-        fs::read(&clean_local)
-            .map_err(|e| AppError::Other(format!("Thumbnail read error: {}", e)))?
+        None
     };
 
     let thumb_path_clone = thumb_path.clone();
     tokio::task::spawn_blocking(move || -> AppResult<()> {
-        let img = image::load_from_memory(&data)
-            .map_err(|e| AppError::Other(format!("Image load error: {}", e)))?;
-        let thumbnail: DynamicImage = img.resize(size, size, FilterType::Triangle);
-        thumbnail
+        let img = if is_remote_clone {
+            // decode from memory for remote files
+            image::load_from_memory(remote_data.as_ref().unwrap())
+                .map_err(|e| AppError::Other(format!("Image load error: {}", e)))?
+        } else {
+            // directly open and parse file streaming (saves memory over fs::read)
+            let clean_local = path_clone.replace("local://", "");
+            image::ImageReader::open(&clean_local)
+                .map_err(|e| AppError::Other(format!("Cannot open local file: {}", e)))?
+                .with_guessed_format()
+                .map_err(|e| AppError::Other(format!("Cannot guess format: {}", e)))?
+                .decode()
+                .map_err(|e| AppError::Other(format!("Image decode error: {}", e)))?
+        };
+
+        // Aspect ratio calculation matching `thumbnail()`
+        let (width, height) = (img.width(), img.height());
+        let mut target_w = width;
+        let mut target_h = height;
+
+        if width > size || height > size {
+            let xr = size as f32 / width as f32;
+            let yr = size as f32 / height as f32;
+            let ratio = xr.min(yr);
+            target_w = (width as f32 * ratio).round() as u32;
+            target_h = (height as f32 * ratio).round() as u32;
+        }
+        
+        target_w = target_w.max(1);
+        target_h = target_h.max(1);
+
+        // Convert to RGBA8 for SIMD processing
+        let img_rgba8 = img.into_rgba8();
+        let src_width = std::num::NonZeroU32::new(width).unwrap();
+        let src_height = std::num::NonZeroU32::new(height).unwrap();
+        
+        let src_image = fast_image_resize::Image::from_vec_u8(
+            src_width,
+            src_height,
+            img_rgba8.into_raw(),
+            fast_image_resize::PixelType::U8x4,
+        ).map_err(|e| AppError::Other(format!("SIMD src initialization error: {:?}", e)))?;
+
+        let dst_width = std::num::NonZeroU32::new(target_w).unwrap();
+        let dst_height = std::num::NonZeroU32::new(target_h).unwrap();
+        
+        let mut dst_image = fast_image_resize::Image::new(
+            dst_width,
+            dst_height,
+            src_image.pixel_type()
+        );
+
+        // Fast bilinear convolution resize using SIMD
+        let mut resizer = fast_image_resize::Resizer::new(
+            fast_image_resize::ResizeAlg::Convolution(fast_image_resize::FilterType::Bilinear)
+        );
+        resizer.resize(&src_image.view(), &mut dst_image.view_mut())
+            .map_err(|e| AppError::Other(format!("SIMD resize error: {:?}", e)))?;
+
+        let result_buf = image::RgbaImage::from_raw(target_w, target_h, dst_image.into_vec())
+            .ok_or_else(|| AppError::Other("Failed to construct final RgbaImage".into()))?;
+        
+        let final_dyn = image::DynamicImage::ImageRgba8(result_buf);
+        final_dyn
             .save(&thumb_path_clone)
             .map_err(|e| AppError::Other(format!("Thumbnail save error: {}", e)))?;
+            
         Ok(())
     })
     .await
