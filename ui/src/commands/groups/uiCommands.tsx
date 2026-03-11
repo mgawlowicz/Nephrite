@@ -93,4 +93,25 @@ export function registerUiCommands() {
             }
         }
     });
+
+    commandRegistry.register({
+        id: "ui.toggleQuickView",
+        label: "Toggle Quick View",
+        shortcut: "Ctrl + Q",
+        execute: async (ctx) => {
+            const state = useAppStore.getState();
+            const allPanels = Object.keys(state.panels);
+            if (allPanels.length < 2) return;
+
+            const inactivePanelId = allPanels.find(p => p !== ctx.panelId);
+            if (!inactivePanelId) return;
+
+            const inactivePanel = state.panels[inactivePanelId];
+            if (inactivePanel.viewMode === "quick-view") {
+                state.setViewMode(inactivePanelId, "list");
+            } else {
+                state.setViewMode(inactivePanelId, "quick-view");
+            }
+        }
+    });
 }

@@ -6,6 +6,7 @@ const defaultPanelState = (id: string): PanelState => ({
     entries: [],
     selected: [],
     viewMode: "list",
+    previewingFilePath: null,
     sortKey: "type",
     sortDir: "asc",
     tabs: [{ id: `tab-${id}-1`, path: "", entries: [], selected: [] }],

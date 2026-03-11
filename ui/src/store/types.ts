@@ -8,13 +8,15 @@ export interface Tab {
     path: string;
     entries: DirectoryEntry[];
     selected: string[];
+    isTransient?: boolean;
 }
 
 export interface PanelState {
     path: string;
     entries: DirectoryEntry[];
     selected: string[];
-    viewMode: "list" | "grid";
+    viewMode: "list" | "grid" | "quick-view";
+    previewingFilePath?: string | null;
     sortKey: "name" | "type" | "size" | "modified";
     sortDir: "asc" | "desc";
     tabs: Tab[];
@@ -92,7 +94,7 @@ export interface PanelSlice {
     layout: string[];
     activePanel: string;
     editingPaths: Record<string, string | null>;
-    setViewMode: (panelId: string, mode: "list" | "grid") => void;
+    setViewMode: (panelId: string, mode: "list" | "grid" | "quick-view") => void;
     setPanel: (panelId: string, data: Partial<PanelState>) => void;
     setActivePanel: (panelId: string) => void;
     setEditingPath: (panelId: string, path: string | null) => void;
@@ -144,7 +146,7 @@ export interface RecentSlice {
 }
 
 export interface TabSlice {
-    addTab: (panelId: string, path?: string) => void;
+    addTab: (panelId: string, path?: string, isTransient?: boolean) => void;
     closeTab: (panelId: string, index: number) => void;
     switchTab: (panelId: string, index: number) => void;
     moveTab: (panelId: string, fromIndex: number, toIndex: number) => void;

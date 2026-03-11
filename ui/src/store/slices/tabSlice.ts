@@ -2,7 +2,7 @@ import { StateCreator } from "zustand";
 import { AppState, TabSlice, Tab } from "../types";
 
 export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) => ({
-    addTab: (panelId, path) =>
+    addTab: (panelId, path, isTransient) =>
         set((state) => {
             const panel = state.panels[panelId];
             if (!panel) return state;
@@ -14,7 +14,8 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     id: Math.random().toString(),
                     path: newPath,
                     entries: [],
-                    selected: []
+                    selected: [],
+                    isTransient
                 };
                 return {
                     panels: {
@@ -36,7 +37,8 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     ...panel.tabs[0],
                     path: path,
                     entries: [],
-                    selected: []
+                    selected: [],
+                    isTransient
                 };
                 return {
                     panels: {
@@ -53,11 +55,38 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 };
             }
 
+            // Check if we already have a transient tab
+            const activeTab = panel.tabs[panel.activeTabIndex];
+            if (activeTab?.isTransient && isTransient) {
+                // Replace the active transient tab
+                const updatedTabs = [...panel.tabs];
+                updatedTabs[panel.activeTabIndex] = {
+                    ...activeTab,
+                    path: newPath,
+                    entries: [],
+                    selected: [],
+                    isTransient
+                };
+                return {
+                    panels: {
+                        ...state.panels,
+                        [panelId]: {
+                            ...panel,
+                            tabs: updatedTabs,
+                            path: newPath,
+                            entries: [],
+                            selected: []
+                        }
+                    }
+                };
+            }
+
             const newTab: Tab = {
                 id: Math.random().toString(),
                 path: newPath,
                 entries: [],
-                selected: []
+                selected: [],
+                isTransient
             };
             const newTabs = [...panel.tabs, newTab];
             return {

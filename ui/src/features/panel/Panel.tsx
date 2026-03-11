@@ -19,6 +19,7 @@ import { usePanelContextMenu } from "./hooks/usePanelContextMenu";
 import { commandRegistry } from "../../commands/CommandRegistry";
 import { CommandContext } from "../../commands/types";
 import { DetailsModal } from "./modals/details-modal/DetailsModal";
+import { FilePreviewer } from "../preview/FilePreviewer";
 
 interface PanelProps {
   panelId: string;
@@ -129,6 +130,18 @@ export default function Panel({ panelId }: PanelProps) {
   const sortedPaths = useMemo(() => filteredEntries.map((e) => e.path), [filteredEntries]);
 
   const { handleSelect } = usePanelSelection(panelId, sortedPaths);
+
+  const previewPath = useAppStore((state) => {
+    if (panel.viewMode !== "quick-view") return null;
+    const aPanelId = state.activePanel;
+    if (aPanelId !== panelId && state.panels[aPanelId]) {
+      const activeState = state.panels[aPanelId];
+      if (activeState.selected.length === 1) {
+          return activeState.selected[0];
+      }
+    }
+    return null;
+  });
 
   // --- Handlers ---
   const handleSortChange = async (key: typeof panel.sortKey) => {
@@ -252,7 +265,7 @@ export default function Panel({ panelId }: PanelProps) {
 
           <div className={styles.viewContainer} onMouseDown={() => clearSelection(panelId)} onContextMenu={handleEmptyContextMenu}>
             {showSkeleton ? (
-              <SkeletonView viewMode={panel.viewMode} />
+              <SkeletonView viewMode={panel.viewMode === "grid" ? "grid" : "list"} />
             ) : (
               <>
                 {panel.viewMode === "list" ? (
@@ -270,7 +283,7 @@ export default function Panel({ panelId }: PanelProps) {
                     onAuxClick={handleAuxClick}
                     onRename={rename}
                   />
-                ) : (
+                ) : panel.viewMode === "grid" ? (
                   <GridView
                     entries={filteredEntries}
                     selectedPaths={panel.selected}
@@ -283,6 +296,8 @@ export default function Panel({ panelId }: PanelProps) {
                     onAuxClick={handleAuxClick}
                     onRename={rename}
                   />
+                ) : (
+                  <FilePreviewer filePath={previewPath} />
                 )}
               </>
             )}
