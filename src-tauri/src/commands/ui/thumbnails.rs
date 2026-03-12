@@ -76,10 +76,6 @@ pub async fn get_thumbnail(
 
     // If remote, await the download natively in async
     let remote_data = if is_remote_clone {
-        println!(
-            "Thumbnails: Downloading remote file for thumbnail: {}",
-            path_clone
-        );
         Some(vfs.download_file(&path_clone).await?)
     } else {
         None
