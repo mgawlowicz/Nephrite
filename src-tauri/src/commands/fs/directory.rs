@@ -73,6 +73,7 @@ pub async fn open_directory(
             sequence_id: current_seq,
             is_first,
             is_last: false,
+            error: None,
         };
         crate::events::emit_directory_chunk(&app, payload);
         is_first = false;
@@ -88,6 +89,7 @@ pub async fn open_directory(
             sequence_id: current_seq,
             is_first,
             is_last: true,
+            error: None,
         };
         crate::events::emit_directory_chunk(&app, final_payload);
     }

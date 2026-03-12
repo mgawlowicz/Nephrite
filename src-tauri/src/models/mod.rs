@@ -211,6 +211,7 @@ pub struct DirectoryChangedPayload {
     pub entries: Vec<DirectoryEntry>,
     pub available_space: Option<u64>,
     pub sequence_id: u64,
+    pub error: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -222,6 +223,7 @@ pub struct DirectoryChunkPayload {
     pub sequence_id: u64,
     pub is_first: bool,
     pub is_last: bool,
+    pub error: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug, Clone)]

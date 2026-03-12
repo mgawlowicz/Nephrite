@@ -71,24 +71,26 @@ export const Local: React.FC = () => {
                 panelId = state.layout[1];
             } else {
                 state.splitPanel(panelId);
+                // After split, we need the new state to get layout[1]
                 panelId = useAppStore.getState().layout[1];
             }
         }
+        
         const panel = useAppStore.getState().panels[panelId];
 
-        if (panel && isSamePath(panel.path, path)) {
+        // Only close tab if it's a normal click (toggle behavior)
+        if (!event.ctrlKey && panel && isSamePath(panel.path, path)) {
             useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
             return;
         }
 
-        // If panel has no tabs (e.g. right panel is closed), create one first
+        // If panel has no tabs, create one. On splitPanel, a tab is inherited, but safety check remains.
         if (!panel || panel.tabs.length === 0) {
             addTab(panelId, path);
         }
 
-        const sortKey = panel?.sortKey || "type";
-        const sortDir = panel?.sortDir || "asc";
-        await setPanelPath(panelId, path, sortKey, sortDir);
+        const pUpdated = useAppStore.getState().panels[panelId];
+        await setPanelPath(panelId, path, pUpdated?.sortKey || "type", pUpdated?.sortDir || "asc");
     };
 
     const getDiskLabel = (mount: string) => {

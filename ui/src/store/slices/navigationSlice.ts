@@ -1,9 +1,8 @@
-
 import { StateCreator } from "zustand";
 import { AppState, NavigationSlice } from "../types";
-import type { DirectoryEntry } from "../../ipc/types";
+import { getParent } from "../../utils/pathUtils";
 import { listDirectory } from "../../ipc/commands";
-import { getParent, isSamePath, isUnderPath } from "../../utils/pathUtils";
+import type { DirectoryEntry } from "../../ipc/types";
 
 export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSlice> = (set) => ({
     disks: [],
@@ -45,55 +44,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
         thumbnailCacheOrder: [],
     }),
 
-    setDisks: (disks) => set((state) => {
-        const oldDisks = state.disks;
-        const newDisks = disks;
-
-        // Find disks that were removed
-        const removedDisks = oldDisks.filter(
-            (oldD) => !newDisks.some((newD) => isSamePath(newD.mount_point, oldD.mount_point))
-        );
-
-        if (removedDisks.length === 0) {
-            return { disks: newDisks };
-        }
-
-        const newPanels = { ...state.panels };
-        let panelsChanged = false;
-
-        for (const disk of removedDisks) {
-            const mountPoint = disk.mount_point;
-            
-            for (const [panelId, panel] of Object.entries(newPanels)) {
-                let tabsChanged = false;
-                const newTabs = panel.tabs.map((tab) => {
-                    if (isUnderPath(mountPoint, tab.path)) {
-                        tabsChanged = true;
-                        return { ...tab, path: "", entries: [], selected: [] };
-                    }
-                    return tab;
-                });
-
-                if (tabsChanged) {
-                    panelsChanged = true;
-                    const activeTab = newTabs[panel.activeTabIndex];
-                    newPanels[panelId] = {
-                        ...panel,
-                        tabs: newTabs,
-                        path: activeTab.path,
-                        entries: activeTab.entries,
-                        selected: activeTab.selected,
-                        lastSequenceId: panel.lastSequenceId + 1000 // Barrier to block stale events
-                    };
-                }
-            }
-        }
-
-        return { 
-            disks: newDisks,
-            ...(panelsChanged && { panels: newPanels })
-        };
-    }),
+    setDisks: (disks) => set({ disks }),
 
     loadDirectoryForTree: async (path: string) => {
         const entries = await listDirectory(path);

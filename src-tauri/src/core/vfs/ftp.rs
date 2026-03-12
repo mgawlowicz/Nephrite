@@ -217,7 +217,18 @@ impl VfsProvider for FtpProvider {
         Ok(())
     }
 
-    async fn get_metadata(&self, _path: &str) -> AppResult<ExtendedMetadata> {
+    async fn get_metadata(&self, path: &str) -> AppResult<ExtendedMetadata> {
+        let (conn_id, _) = crate::core::net::ftp_pool::FtpPool::parse_path(path);
+        
+        // Check if connection exists in ConnectionManager
+        use crate::core::net::connections::ConnectionManager;
+        let conns = ConnectionManager::load_connections()
+            .map_err(|e| AppError::Vfs(format!("Failed to load connections: {}", e)))?;
+            
+        if !conns.iter().any(|c| c.id == conn_id) {
+            return Err(AppError::Vfs(format!("Connection {} no longer exists", conn_id)));
+        }
+
         Ok(ExtendedMetadata {
             created: None,
             accessed: None,
