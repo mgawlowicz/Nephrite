@@ -45,7 +45,55 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
         thumbnailCacheOrder: [],
     }),
 
-    setDisks: (disks) => set({ disks }),
+    setDisks: (disks) => set((state) => {
+        const oldDisks = state.disks;
+        const newDisks = disks;
+
+        // Find disks that were removed
+        const removedDisks = oldDisks.filter(
+            (oldD) => !newDisks.some((newD) => newD.mount_point === oldD.mount_point)
+        );
+
+        if (removedDisks.length === 0) {
+            return { disks: newDisks };
+        }
+
+        const newPanels = { ...state.panels };
+        let panelsChanged = false;
+
+        for (const disk of removedDisks) {
+            const mountPoint = disk.mount_point;
+            
+            for (const [panelId, panel] of Object.entries(newPanels)) {
+                let tabsChanged = false;
+                const newTabs = panel.tabs.map((tab) => {
+                    if (tab.path === mountPoint || tab.path.startsWith(mountPoint + (mountPoint.endsWith('/') || mountPoint.endsWith('\\') ? '' : '/')) || 
+                        tab.path.startsWith(mountPoint + (mountPoint.endsWith('/') || mountPoint.endsWith('\\') ? '' : '\\'))) {
+                        tabsChanged = true;
+                        return { ...tab, path: "", entries: [], selected: [] };
+                    }
+                    return tab;
+                });
+
+                if (tabsChanged) {
+                    panelsChanged = true;
+                    const activeTab = newTabs[panel.activeTabIndex];
+                    newPanels[panelId] = {
+                        ...panel,
+                        tabs: newTabs,
+                        path: activeTab.path,
+                        entries: activeTab.entries,
+                        selected: activeTab.selected
+                    };
+                }
+            }
+        }
+
+        return { 
+            disks: newDisks,
+            ...(panelsChanged && { panels: newPanels })
+        };
+    }),
 
     loadDirectoryForTree: async (path: string) => {
         const entries = await listDirectory(path);
