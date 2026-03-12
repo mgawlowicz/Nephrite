@@ -210,6 +210,7 @@ pub struct DirectoryChangedPayload {
     pub path: String,
     pub entries: Vec<DirectoryEntry>,
     pub available_space: Option<u64>,
+    pub sequence_id: u64,
 }
 
 #[derive(Serialize, Clone)]
@@ -218,6 +219,8 @@ pub struct DirectoryChunkPayload {
     pub path: String,
     pub chunk: Vec<DirectoryEntry>,
     pub available_space: Option<u64>,
+    pub sequence_id: u64,
+    pub is_first: bool,
     pub is_last: bool,
 }
 

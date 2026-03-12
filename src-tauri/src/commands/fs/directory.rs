@@ -52,18 +52,26 @@ pub async fn open_directory(
         }
     }
 
+    let current_seq = state.watcher_manager.get_next_sequence(&panel_id).await;
+
     let mut rx = vfs
         .list_dir(&path, &options.sort_key, &options.sort_dir, options.sort_grouped)
         .await?;
     let mut is_first = true;
 
     while let Some(chunk_res) = rx.recv().await {
+        if !state.watcher_manager.is_sequence_current(&panel_id, current_seq).await {
+            break;
+        }
+
         let chunk = chunk_res?;
         let payload = crate::models::DirectoryChunkPayload {
             panel_id: panel_id.clone(),
             path: path.clone(),
             chunk,
             available_space: if is_first { available_space } else { None },
+            sequence_id: current_seq,
+            is_first,
             is_last: false,
         };
         crate::events::emit_directory_chunk(&app, payload);
@@ -71,14 +79,18 @@ pub async fn open_directory(
     }
 
     // Ostatni pakiet (kończący streamowanie)
-    let final_payload = crate::models::DirectoryChunkPayload {
-        panel_id,
-        path,
-        chunk: vec![],
-        available_space: if is_first { available_space } else { None },
-        is_last: true,
-    };
-    crate::events::emit_directory_chunk(&app, final_payload);
+    if state.watcher_manager.is_sequence_current(&panel_id, current_seq).await {
+        let final_payload = crate::models::DirectoryChunkPayload {
+            panel_id,
+            path,
+            chunk: vec![],
+            available_space: if is_first { available_space } else { None },
+            sequence_id: current_seq,
+            is_first,
+            is_last: true,
+        };
+        crate::events::emit_directory_chunk(&app, final_payload);
+    }
 
     Ok(())
 }

@@ -26,7 +26,7 @@ pub fn start_disk_polling(app_handle: AppHandle, shared_disks: Arc<RwLock<sysinf
 
                 // ✅ Walidacja paneli z użyciem asynchronicznego wacher_manager'a
                 let state = app_handle.state::<AppState>();
-                for (panel_id, watcher_path) in state.watcher_manager.get_active_paths().await {
+                for (panel_id, watcher_path, watcher_seq) in state.watcher_manager.get_active_paths().await {
                     let is_local =
                         watcher_path.starts_with("local://") || !watcher_path.contains("://");
 
@@ -39,6 +39,7 @@ pub fn start_disk_polling(app_handle: AppHandle, shared_disks: Arc<RwLock<sysinf
                                 path: watcher_path,
                                 entries: vec![],
                                 available_space: None,
+                                sequence_id: watcher_seq,
                             };
                             events::emit_directory_changed(&app_handle, payload);
                         }

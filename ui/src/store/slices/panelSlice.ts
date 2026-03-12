@@ -16,7 +16,8 @@ const defaultPanelState = (id: string): PanelState => ({
     filterType: null,
     isFilterActive: false,
     isSortActive: false,
-    sortGrouped: true
+    sortGrouped: true,
+    lastSequenceId: 0
 });
 
 export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set) => ({
