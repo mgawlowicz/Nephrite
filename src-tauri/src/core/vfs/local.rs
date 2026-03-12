@@ -29,7 +29,8 @@ impl VfsProvider for LocalProvider {
         sort_dir: &str,
         sort_grouped: bool,
     ) -> AppResult<tokio::sync::mpsc::Receiver<AppResult<Vec<DirectoryEntry>>>> {
-        let p = PathBuf::from(path);
+        let clean_path = path.replace("local://", "");
+        let p = PathBuf::from(clean_path);
 
         let path_clone = p.clone();
         let sort_key_clone = sort_key.to_string();
@@ -88,7 +89,8 @@ impl VfsProvider for LocalProvider {
     }
 
     async fn create_folder(&self, path: &str) -> AppResult<()> {
-        let path_obj = path.to_string();
+        let clean_path = path.replace("local://", "");
+        let path_obj = clean_path.to_string();
         task::spawn_blocking(move || -> AppResult<()> {
             let folder_path = Path::new(&path_obj);
             
@@ -110,7 +112,8 @@ impl VfsProvider for LocalProvider {
     }
 
     async fn create_file(&self, path: &str) -> AppResult<()> {
-        let path_obj = path.to_string();
+        let clean_path = path.replace("local://", "");
+        let path_obj = clean_path.to_string();
         task::spawn_blocking(move || -> AppResult<()> {
             let file_path = Path::new(&path_obj);
             
@@ -136,7 +139,8 @@ impl VfsProvider for LocalProvider {
     }
 
     async fn rename(&self, old_path: &str, new_name: &str) -> AppResult<()> {
-        let old_path_str = old_path.to_string();
+        let clean_old_path = old_path.replace("local://", "");
+        let old_path_str = clean_old_path.to_string();
         let new_name_str = new_name.to_string();
 
         task::spawn_blocking(move || -> AppResult<()> {
@@ -168,7 +172,8 @@ impl VfsProvider for LocalProvider {
     }
 
     async fn delete(&self, path: &str) -> AppResult<()> {
-        let path_obj = path.to_string();
+        let clean_path = path.replace("local://", "");
+        let path_obj = clean_path.to_string();
         task::spawn_blocking(move || -> AppResult<()> {
             let target_path = Path::new(&path_obj);
             
@@ -189,7 +194,8 @@ impl VfsProvider for LocalProvider {
     }
 
     async fn get_metadata(&self, path: &str) -> AppResult<ExtendedMetadata> {
-        let path_obj = path.to_string();
+        let clean_path = path.replace("local://", "");
+        let path_obj = clean_path.to_string();
         task::spawn_blocking(move || -> AppResult<ExtendedMetadata> {
             let metadata = std::fs::metadata(&path_obj).map_err(AppError::Io)?;
             let created = metadata.created().ok().map(|t| {
@@ -215,7 +221,8 @@ impl VfsProvider for LocalProvider {
     }
 
     async fn calculate_folder_size(&self, path: &str) -> AppResult<FolderSizeResult> {
-        let path_obj = PathBuf::from(path);
+        let clean_path = path.replace("local://", "");
+        let path_obj = PathBuf::from(clean_path);
         let op_id = format!("folder_size:{}", path);
         let cancel_flag = crate::core::cancellation::register_operation(&op_id);
         let op_id_cleanup = op_id.clone();
@@ -273,7 +280,8 @@ impl VfsProvider for LocalProvider {
     }
 
     async fn calculate_file_hash(&self, path: &str, algo: &str) -> AppResult<String> {
-        let path_buf = PathBuf::from(path);
+        let clean_path = path.replace("local://", "");
+        let path_buf = PathBuf::from(clean_path);
         let algo = algo.to_string();
         let op_id = format!("file_hash:{}", path);
         let cancel_flag = crate::core::cancellation::register_operation(&op_id);
@@ -332,7 +340,8 @@ impl VfsProvider for LocalProvider {
     }
 
     async fn get_entry(&self, path: &str) -> AppResult<DirectoryEntry> {
-        let path_obj = path.to_string();
+        let clean_path = path.replace("local://", "");
+        let path_obj = clean_path.to_string();
         task::spawn_blocking(move || -> AppResult<DirectoryEntry> {
             let p = PathBuf::from(&path_obj);
             DirectoryEntry::from_path(&p).map_err(|e| AppError::Vfs(e.to_string()))

@@ -120,6 +120,7 @@ impl FsWatcherManager {
                                 entries: vec![],
                                 available_space: None,
                                 sequence_id: current_seq,
+                                error: Some("Path no longer exists".to_string()),
                             };
                             emit_directory_changed(&app_handle, payload);
                             break;
@@ -148,6 +149,7 @@ impl FsWatcherManager {
                                         sequence_id: current_seq,
                                         is_first,
                                         is_last: false,
+                                        error: None,
                                     };
                                     crate::events::emit_directory_chunk(&app_handle, payload);
                                     is_first = false;
@@ -167,6 +169,7 @@ impl FsWatcherManager {
                                     sequence_id: current_seq,
                                     is_first,
                                     is_last: true,
+                                    error: None,
                                 };
                                 crate::events::emit_directory_chunk(&app_handle, final_payload);
                             } else {
@@ -204,6 +207,7 @@ impl FsWatcherManager {
                         sequence_id: current_seq,
                         is_first,
                         is_last: false,
+                        error: None,
                     };
                     crate::events::emit_directory_chunk(&self.app_handle, payload);
                     is_first = false;
@@ -223,6 +227,7 @@ impl FsWatcherManager {
                     sequence_id: current_seq,
                     is_first,
                     is_last: true,
+                    error: None,
                 };
                 crate::events::emit_directory_chunk(&self.app_handle, final_payload);
             }

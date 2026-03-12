@@ -1,9 +1,8 @@
-
 import { StateCreator } from "zustand";
 import { AppState, NavigationSlice } from "../types";
-import type { DirectoryEntry } from "../../ipc/types";
-import { listDirectory } from "../../ipc/commands";
 import { getParent } from "../../utils/pathUtils";
+import { listDirectory } from "../../ipc/commands";
+import type { DirectoryEntry } from "../../ipc/types";
 
 export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSlice> = (set) => ({
     disks: [],

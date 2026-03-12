@@ -149,6 +149,14 @@
     background-color: var(--sidebar-hover-bg);
 }
 
+.sidebarSectionItem:hover .sidebarSectionItemLabel {
+    color: var(--sidebar-active-text);
+}
+
+.sidebarSectionItem:hover .sidebarSectionItemIcon {
+    filter: brightness(1.4);
+}
+
 .sidebarSectionItemIcon {
     flex-shrink: 0;
     height: 18px;

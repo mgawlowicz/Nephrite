@@ -59,12 +59,7 @@ export const Collections: React.FC = () => {
 
     const handleClick = async (item: { id: string; paths: string[] }, event: React.MouseEvent) => {
         const vfsPath = `vfs://collection/${item.id}`;
-
-        // Jeśli kolekcja ma dokładnie jeden folder, używamy go bezpośrednio.
-        // W przeciwnym razie używamy widoku wirtualnego vfs://
-        const targetPath = item.paths.length === 1
-            ? item.paths[0]
-            : vfsPath;
+        const targetPath = item.paths.length === 1 ? item.paths[0] : vfsPath;
 
         const state = useAppStore.getState();
         let panelId = state.layout[0];
@@ -77,21 +72,20 @@ export const Collections: React.FC = () => {
                 panelId = useAppStore.getState().layout[1];
             }
         }
+        
         const panel = useAppStore.getState().panels[panelId];
 
-        if (panel && isSamePath(panel.path, targetPath)) {
+        if (!event.ctrlKey && panel && isSamePath(panel.path, targetPath)) {
             useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
             return;
         }
 
-        // Jeśli w danym oknie nie ma otwartych tabów, to przy kliknięciu tworzymy nowy
         if (!panel || panel.tabs.length === 0) {
             addTab(panelId, targetPath);
         }
 
-        const sortKey = panel?.sortKey || "type";
-        const sortDir = panel?.sortDir || "asc";
-        await setPanelPath(panelId, targetPath, sortKey, sortDir);
+        const pUpdated = useAppStore.getState().panels[panelId];
+        await setPanelPath(panelId, targetPath, pUpdated?.sortKey || "type", pUpdated?.sortDir || "asc");
     };
 
     const getDirLabel = (path: string) => {
@@ -338,7 +332,7 @@ export const Collections: React.FC = () => {
                                                                 }
                                                                 const panel = useAppStore.getState().panels[panelId];
 
-                                                                if (panel && isSamePath(panel.path, path)) {
+                                                                if (!e.ctrlKey && panel && isSamePath(panel.path, path)) {
                                                                     useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
                                                                     return;
                                                                 }
@@ -346,10 +340,9 @@ export const Collections: React.FC = () => {
                                                                 if (!panel || panel.tabs.length === 0) {
                                                                     addTab(panelId, path);
                                                                 }
-
-                                                                const sortKey = panel?.sortKey || "type";
-                                                                const sortDir = panel?.sortDir || "asc";
-                                                                await setPanelPath(panelId, path, sortKey, sortDir);
+                                                                
+                                                                const pUpdated = useAppStore.getState().panels[panelId];
+                                                                await setPanelPath(panelId, path, pUpdated?.sortKey || "type", pUpdated?.sortDir || "asc");
                                                             }}
                                                         />
                                                     ))}
