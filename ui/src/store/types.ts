@@ -153,6 +153,7 @@ export interface TabSlice {
     closeTab: (panelId: string, index: number) => void;
     switchTab: (panelId: string, index: number) => void;
     moveTab: (panelId: string, fromIndex: number, toIndex: number) => void;
+    moveTabToPanel: (srcPanelId: string, destPanelId: string, srcIndex: number, destIndex: number) => void;
 }
 
 export interface ConnectionSlice {

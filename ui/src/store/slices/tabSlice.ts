@@ -219,4 +219,101 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 }
             };
         }),
+    moveTabToPanel: (srcPanelId, destPanelId, srcIndex, destIndex) =>
+        set((state) => {
+            const srcPanel = state.panels[srcPanelId];
+            const destPanel = state.panels[destPanelId];
+            if (!srcPanel || !destPanel) return state;
+
+            const newSrcTabs = [...srcPanel.tabs];
+            const [movedTab] = newSrcTabs.splice(srcIndex, 1);
+
+            // If source panel is now empty, we might need to handle it.
+            // But usually we prevent closing the last tab unless we close the panel.
+            // If it's not the last panel, we close it.
+            const isLastPanel = Object.keys(state.panels).length <= 1;
+
+            if (newSrcTabs.length === 0 && !isLastPanel) {
+                // Remove source panel
+                const newLayout = state.layout.filter((id: string) => id !== srcPanelId);
+                const newPanels = { ...state.panels };
+                delete newPanels[srcPanelId];
+
+                // Add to destination
+                const newDestTabs = [...destPanel.tabs];
+                newDestTabs.splice(destIndex, 0, movedTab);
+
+                let newDestActiveIdx = destPanel.activeTabIndex;
+                if (destIndex <= destPanel.activeTabIndex) {
+                    newDestActiveIdx++;
+                }
+                // Actually, let's make the moved tab active in the destination
+                newDestActiveIdx = destIndex;
+                const activeTab = newDestTabs[newDestActiveIdx];
+
+                return {
+                    layout: newLayout,
+                    panels: {
+                        ...newPanels,
+                        [destPanelId]: {
+                            ...destPanel,
+                            tabs: newDestTabs,
+                            activeTabIndex: newDestActiveIdx,
+                            path: activeTab.path,
+                            entries: activeTab.entries,
+                            selected: activeTab.selected
+                        }
+                    },
+                    activePanel: destPanelId
+                };
+            }
+
+            // If it's the last panel and it would be empty, we shouldn't allow it or handle it like closeTab
+            if (newSrcTabs.length === 0 && isLastPanel) {
+                // Just put it back or handle as empty (home)
+                // For now, let's assume UI prevents this or we just re-initialize it
+                newSrcTabs.push({ id: Math.random().toString(), path: "", entries: [], selected: [], viewMode: "list" });
+            }
+
+            // Normal move between panels
+            const newDestTabs = [...destPanel.tabs];
+            newDestTabs.splice(destIndex, 0, movedTab);
+
+            // Update source panel active index
+            let newSrcActiveIdx = srcPanel.activeTabIndex;
+            if (newSrcActiveIdx >= newSrcTabs.length) newSrcActiveIdx = newSrcTabs.length - 1;
+            const srcActiveTab = newSrcTabs[newSrcActiveIdx];
+
+            // Update destination panel active index
+            let newDestActiveIdx = destPanel.activeTabIndex;
+            if (destIndex <= destPanel.activeTabIndex) {
+                newDestActiveIdx++;
+            }
+            // Make moved tab active
+            newDestActiveIdx = destIndex;
+            const destActiveTab = newDestTabs[newDestActiveIdx];
+
+            return {
+                panels: {
+                    ...state.panels,
+                    [srcPanelId]: {
+                        ...srcPanel,
+                        tabs: newSrcTabs,
+                        activeTabIndex: newSrcActiveIdx,
+                        path: srcActiveTab.path,
+                        entries: srcActiveTab.entries,
+                        selected: srcActiveTab.selected
+                    },
+                    [destPanelId]: {
+                        ...destPanel,
+                        tabs: newDestTabs,
+                        activeTabIndex: newDestActiveIdx,
+                        path: destActiveTab.path,
+                        entries: destActiveTab.entries,
+                        selected: destActiveTab.selected
+                    }
+                },
+                activePanel: destPanelId
+            };
+        }),
 });

@@ -98,9 +98,10 @@
 
 .tab.dragOverlay {
     background-color: var(--panel-bg-hover);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
     opacity: 1 !important;
-    z-index: 9999;
+    z-index: 100000;
+    pointer-events: none;
 }
 
 .tab.dragOverlay.active {
@@ -178,4 +179,8 @@
 /* Ensure the close button still works but doesn't interfere with drag start */
 .closeBtn {
     pointer-events: auto;
+}
+
+.isOver {
+    background-color: var(--panel-bg-hover);
 }
