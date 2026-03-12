@@ -37,6 +37,7 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
     const sortRef = React.useRef<HTMLDivElement>(null);
 
     const panel = useAppStore((s) => s.panels[panelId]);
+    const currentViewMode = panel?.tabs[panel.activeTabIndex]?.viewMode;
     const clipboardAvailable = useAppStore((s) => s.clipboardAvailable);
     const clipboardSourceDir = useAppStore((s) => s.clipboardSourceDir);
 
@@ -47,10 +48,10 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
         return { panelId, target, selection: panel.selected };
     };
 
-    const hasRestrictedSelected = panel.selected.some((path) => {
-        const entry = panel.entries.find((e) => e.path === path);
+    const hasRestrictedSelected = panel?.selected?.some((path) => {
+        const entry = panel?.entries?.find((e) => e.path === path);
         return entry?.restricted;
-    });
+    }) || false;
 
     const isVirtualRoot = panel?.path?.startsWith("vfs://collection/") || false;
     const isRestricted = hasRestrictedSelected || isVirtualRoot;
@@ -71,10 +72,10 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
                 setOverflowOpen(false);
             }
             if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
-                if (panel.isFilterActive) toggleFilter(panelId);
+                if (panel?.isFilterActive) toggleFilter(panelId);
             }
             if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
-                if (panel.isSortActive) setSortActive(panelId, false);
+                if (panel?.isSortActive) setSortActive(panelId, false);
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
@@ -323,14 +324,14 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
                 <div className={styles.viewSwitcher}>
                     <button
                         title="list view"
-                        className={`${styles.viewButton} ${panel.viewMode === "list" ? styles.viewButtonActive : ""}`}
+                        className={`${styles.viewButton} ${currentViewMode === "list" ? styles.viewButtonActive : ""}`}
                         onClick={() => setViewMode(panelId, "list")}
                     >
                         <ListIcon className={styles.toolButtonIcon} />
                     </button>
                     <button
                         title="grid view"
-                        className={`${styles.viewButton} ${panel.viewMode === "grid" ? styles.viewButtonActive : ""}`}
+                        className={`${styles.viewButton} ${currentViewMode === "grid" ? styles.viewButtonActive : ""}`}
                         onClick={() => setViewMode(panelId, "grid")}
                     >
                         <GridIcon className={styles.toolButtonIcon} />

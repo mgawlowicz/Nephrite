@@ -100,16 +100,43 @@ export function registerUiCommands() {
         shortcut: "Ctrl + Q",
         execute: async (ctx) => {
             const state = useAppStore.getState();
-            const allPanels = Object.keys(state.panels);
-            if (allPanels.length < 2) return;
+            let allPanels = state.layout;
+            
+            // First, find if any panel is currently in quick-view mode
+            let quickViewPanelId: string | null = null;
+            for (const pid of allPanels) {
+                const p = state.panels[pid];
+                const activeTab = p.tabs[p.activeTabIndex];
+                if (activeTab?.viewMode === "quick-view") {
+                    quickViewPanelId = pid;
+                    break;
+                }
+            }
+
+            if (quickViewPanelId) {
+                // If there's an active quick-view, turn it off
+                state.setViewMode(quickViewPanelId, "list");
+                
+                // If focus is somehow on the quick-view panel itself, restore focus to the other panel
+                if (state.activePanel === quickViewPanelId) {
+                    const other = allPanels.find(p => p !== quickViewPanelId);
+                    if (other) {
+                        state.setActivePanel(other);
+                    }
+                }
+                return;
+            }
+
+            // Otherwise, we want to enable quick-view
+            if (allPanels.length < 2) {
+                state.splitPanel(ctx.panelId);
+                // Keep focus on the origin panel
+                state.setActivePanel(ctx.panelId);
+                allPanels = useAppStore.getState().layout;
+            }
 
             const inactivePanelId = allPanels.find(p => p !== ctx.panelId);
-            if (!inactivePanelId) return;
-
-            const inactivePanel = state.panels[inactivePanelId];
-            if (inactivePanel.viewMode === "quick-view") {
-                state.setViewMode(inactivePanelId, "list");
-            } else {
+            if (inactivePanelId) {
                 state.setViewMode(inactivePanelId, "quick-view");
             }
         }

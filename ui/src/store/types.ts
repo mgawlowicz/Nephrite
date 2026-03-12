@@ -8,6 +8,7 @@ export interface Tab {
     path: string;
     entries: DirectoryEntry[];
     selected: string[];
+    viewMode: "list" | "grid" | "quick-view";
     isTransient?: boolean;
 }
 
@@ -15,7 +16,6 @@ export interface PanelState {
     path: string;
     entries: DirectoryEntry[];
     selected: string[];
-    viewMode: "list" | "grid" | "quick-view";
     previewingFilePath?: string | null;
     sortKey: "name" | "type" | "size" | "modified";
     sortDir: "asc" | "desc";
@@ -77,6 +77,8 @@ export interface UISlice {
     setClipboardSourceDir: (dir: string | null) => void;
     detailsModal: DirectoryEntry | null;
     setDetailsModal: (entry: DirectoryEntry | null) => void;
+    quickLookEntry: DirectoryEntry | null;
+    setQuickLookEntry: (entry: DirectoryEntry | null) => void;
 }
 
 export interface SelectionSlice {
@@ -191,8 +193,9 @@ export interface AppState extends
 export const getPanel = (state: AppState, panelId: string): PanelState => state.panels[panelId];
 
 export const getOtherPanelId = (state: AppState, panelId: string): string => {
-    const allIds = Object.keys(state.panels);
+    const allIds = state.layout;
     if (allIds.length <= 1) return panelId;
     const idx = allIds.indexOf(panelId);
+    if (idx === -1) return allIds[0];
     return allIds[(idx + 1) % allIds.length];
 };

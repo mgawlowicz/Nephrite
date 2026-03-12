@@ -34,6 +34,8 @@ rayon = "1.11.0"
 thread-priority = "3.0.0"
 thiserror = "2.0.18"
 fast_image_resize = "3.0"
+kamadak-exif = "0.5.5"
+tiff = "0.9.1"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

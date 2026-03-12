@@ -15,6 +15,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     path: newPath,
                     entries: [],
                     selected: [],
+                    viewMode: "list",
                     isTransient
                 };
                 return {
@@ -86,6 +87,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 path: newPath,
                 entries: [],
                 selected: [],
+                viewMode: "list",
                 isTransient
             };
             const newTabs = [...panel.tabs, newTab];
@@ -120,7 +122,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                             path: "",
                             entries: [],
                             selected: [],
-                            tabs: [{ id: Math.random().toString(), path: "", entries: [], selected: [] }],
+                            tabs: [{ id: Math.random().toString(), path: "", entries: [], selected: [], viewMode: "list" }],
                             activeTabIndex: 0
                         }
                     }
