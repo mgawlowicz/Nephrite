@@ -106,9 +106,9 @@ export const FileEntry = React.memo(({
                     </div>
                     <div className={listStyles.fileExt}>{entry.ext}</div>
                     <div className={listStyles.fileSize}>{entry.formatted_size}</div>
-                    <div className={listStyles.fileOwner}>user</div>
-                    <div className={listStyles.filePermissions}>rwxr-xr-x</div>
-                    <div className={listStyles.fileCreated}>{entry.formatted_date}</div>
+                    <div className={listStyles.fileOwner}>{entry.owner}</div>
+                    <div className={listStyles.filePermissions}>{entry.permissions}</div>
+                    <div className={listStyles.fileCreated}>{entry.formatted_created}</div>
                     <div className={listStyles.fileModified}>{entry.formatted_date}</div>
                 </>
             ) : (

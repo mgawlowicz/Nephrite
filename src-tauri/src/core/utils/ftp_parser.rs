@@ -104,6 +104,10 @@ pub fn parse_list_line(line: &str, parent_full_path: &str) -> Option<DirectoryEn
         },
         modified: modified_ts,
         formatted_date: DirectoryEntry::format_date(modified_ts),
+        created: 0, // FTP usually doesn't provide creation time easily
+        formatted_created: "N/A".to_string(),
+        owner: _owner.to_string(),
+        permissions: permissions.to_string(),
         is_system: false,
         restricted: false,
         has_subdirs: is_dir,

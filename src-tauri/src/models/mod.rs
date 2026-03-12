@@ -29,6 +29,10 @@ pub struct DirectoryEntry {
     pub formatted_size: String,
     pub modified: u64,
     pub formatted_date: String,
+    pub created: u64,
+    pub formatted_created: String,
+    pub owner: String,
+    pub permissions: String,
     pub is_system: bool,
     pub restricted: bool,
     pub has_subdirs: bool,
@@ -71,6 +75,13 @@ impl DirectoryEntry {
             .unwrap_or_default()
             .as_secs();
 
+        let created = metadata
+            .created()
+            .unwrap_or(metadata.modified().unwrap_or(std::time::SystemTime::now()))
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_secs();
+
         let full_path = path.to_string_lossy().into_owned();
         let is_dir = metadata.is_dir();
         let (is_system, restricted) = check_folder_security(&full_path, &metadata);
@@ -86,6 +97,45 @@ impl DirectoryEntry {
             Self::format_size(metadata.len())
         };
         let formatted_date = Self::format_date(modified);
+        let formatted_created = Self::format_date(created);
+
+        // Permissions and Owner (platform specific)
+        let permissions: String;
+        let owner: String;
+
+        #[cfg(windows)]
+        {
+            use crate::core::sys::windows_fs;
+            permissions = windows_fs::get_file_attributes_string(&full_path);
+            owner = windows_fs::get_file_owner(&full_path);
+        }
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            use std::os::unix::fs::MetadataExt;
+            let mode = metadata.permissions().mode();
+            permissions = format!(
+                "{}{}{}{}{}{}{}{}{}",
+                if mode & 0o400 != 0 { 'r' } else { '-' },
+                if mode & 0o200 != 0 { 'w' } else { '-' },
+                if mode & 0o100 != 0 { 'x' } else { '-' },
+                if mode & 0o040 != 0 { 'r' } else { '-' },
+                if mode & 0o020 != 0 { 'w' } else { '-' },
+                if mode & 0o010 != 0 { 'x' } else { '-' },
+                if mode & 0o004 != 0 { 'r' } else { '-' },
+                if mode & 0o002 != 0 { 'w' } else { '-' },
+                if mode & 0o001 != 0 { 'x' } else { '-' }
+            );
+            // On Unix, try to get username if possible, otherwise UID
+            owner = metadata.uid().to_string();
+        }
+
+        #[cfg(not(any(windows, unix)))]
+        {
+            permissions = "N/A".to_string();
+            owner = "N/A".to_string();
+        }
 
         Ok(Self {
             name: file_name,
@@ -97,6 +147,10 @@ impl DirectoryEntry {
             formatted_size,
             modified,
             formatted_date,
+            created,
+            formatted_created,
+            owner,
+            permissions,
             is_system,
             restricted,
             has_subdirs,
@@ -207,6 +261,9 @@ pub fn sort_entries(
                         "type" => a.ext.to_lowercase().cmp(&b.ext.to_lowercase()),
                         "size" => a.size.cmp(&b.size),
                         "modified" => a.modified.cmp(&b.modified),
+                        "created" => a.created.cmp(&b.created),
+                        "owner" => a.owner.to_lowercase().cmp(&b.owner.to_lowercase()),
+                        "permissions" => a.permissions.cmp(&b.permissions),
                         _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
                     };
                     if sort_dir == "desc" {
@@ -223,6 +280,9 @@ pub fn sort_entries(
                 "type" => a.ext.to_lowercase().cmp(&b.ext.to_lowercase()),
                 "size" => a.size.cmp(&b.size),
                 "modified" => a.modified.cmp(&b.modified),
+                "created" => a.created.cmp(&b.created),
+                "owner" => a.owner.to_lowercase().cmp(&b.owner.to_lowercase()),
+                "permissions" => a.permissions.cmp(&b.permissions),
                 _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
             };
             if sort_dir == "desc" {

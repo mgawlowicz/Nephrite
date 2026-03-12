@@ -3,9 +3,9 @@ import styles from "./panel-header.module.css";
 import CaretDownIcon from "/assets/outlined-icons/new-icons/caret-down-fill.svg?react";
 
 interface PanelHeaderProps {
-  sortKey: "name" | "type" | "size" | "modified";
+  sortKey: "name" | "type" | "size" | "modified" | "owner" | "permissions" | "created";
   sortDir: "asc" | "desc";
-  onSortChange: (key: "name" | "type" | "size" | "modified") => void;
+  onSortChange: (key: "name" | "type" | "size" | "modified" | "owner" | "permissions" | "created") => void;
 }
 
 export const PanelHeader: React.FC<PanelHeaderProps> = ({
@@ -45,20 +45,22 @@ export const PanelHeader: React.FC<PanelHeaderProps> = ({
         {renderSortIcon("size")}
       </div>
       <div
-        className={styles.headerOwner}
-        style={{ cursor: 'default' }}
+        className={`${styles.headerOwner} ${sortKey === "owner" ? styles.active : ""}`}
+        onClick={() => onSortChange("owner")}
       >
         <span>Owner</span>
+        {renderSortIcon("owner")}
       </div>
       <div
-        className={styles.headerPermissions}
-        style={{ cursor: 'default' }}
+        className={`${styles.headerPermissions} ${sortKey === "permissions" ? styles.active : ""}`}
+        onClick={() => onSortChange("permissions")}
       >
         <span>Permissions</span>
+        {renderSortIcon("permissions")}
       </div>
       <div
-        className={styles.headerCreated}
-        style={{ cursor: 'default' }}
+        className={`${styles.headerCreated} ${sortKey === "created" ? styles.active : ""}`}
+        onClick={() => onSortChange("created")}
       >
         <span>Created</span>
         {renderSortIcon("created")}
