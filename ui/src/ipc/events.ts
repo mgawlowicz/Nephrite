@@ -27,10 +27,13 @@ export async function initEventListeners() {
     const panel = store.panels[payload.panel_id];
     if (!panel) return;
 
-    // Discard stale events from previous navigations
+    // Discard stale events from previous navigations or redirections
     if (payload.sequence_id < panel.lastSequenceId) return;
     
-    // Safety check: if path changed significantly and sequence is old, ignore
+    // Safety check: if path changed significantly (e.g. redirected to Home) and sequence is old, ignore.
+    // Also explicitly block updates for Home if the event contains a path.
+    if (panel.path === "" && payload.path !== "") return;
+
     if (payload.sequence_id === panel.lastSequenceId && panel.path !== payload.path && panel.path !== "") {
         return;
     }
@@ -62,6 +65,9 @@ export async function initEventListeners() {
     if (payload.sequence_id < panel.lastSequenceId) {
       return;
     }
+
+    // Safety check: If panel was redirected to Home, ignore specific path chunks
+    if (panel.path === "" && payload.path !== "") return;
 
     // Use explicit is_first flag from backend to clear local list
     const isFirstChunk = payload.is_first;

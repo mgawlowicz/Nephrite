@@ -3,7 +3,7 @@ import { StateCreator } from "zustand";
 import { AppState, NavigationSlice } from "../types";
 import type { DirectoryEntry } from "../../ipc/types";
 import { listDirectory } from "../../ipc/commands";
-import { getParent } from "../../utils/pathUtils";
+import { getParent, isSamePath, isUnderPath } from "../../utils/pathUtils";
 
 export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSlice> = (set) => ({
     disks: [],
@@ -51,7 +51,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
 
         // Find disks that were removed
         const removedDisks = oldDisks.filter(
-            (oldD) => !newDisks.some((newD) => newD.mount_point === oldD.mount_point)
+            (oldD) => !newDisks.some((newD) => isSamePath(newD.mount_point, oldD.mount_point))
         );
 
         if (removedDisks.length === 0) {
@@ -67,8 +67,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
             for (const [panelId, panel] of Object.entries(newPanels)) {
                 let tabsChanged = false;
                 const newTabs = panel.tabs.map((tab) => {
-                    if (tab.path === mountPoint || tab.path.startsWith(mountPoint + (mountPoint.endsWith('/') || mountPoint.endsWith('\\') ? '' : '/')) || 
-                        tab.path.startsWith(mountPoint + (mountPoint.endsWith('/') || mountPoint.endsWith('\\') ? '' : '\\'))) {
+                    if (isUnderPath(mountPoint, tab.path)) {
                         tabsChanged = true;
                         return { ...tab, path: "", entries: [], selected: [] };
                     }
@@ -83,7 +82,8 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
                         tabs: newTabs,
                         path: activeTab.path,
                         entries: activeTab.entries,
-                        selected: activeTab.selected
+                        selected: activeTab.selected,
+                        lastSequenceId: panel.lastSequenceId + 1000 // Barrier to block stale events
                     };
                 }
             }

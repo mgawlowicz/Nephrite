@@ -2,6 +2,7 @@ import { getErrorMessage } from "../../utils/errorUtils";
 import { StateCreator } from "zustand";
 import { AppState, ConnectionSlice } from "../types";
 import { getConnections, saveConnection, removeConnection as removeConn, ConnectionProfile } from "../../ipc/commands";
+import { isUnderPath } from "../../utils/pathUtils";
 
 export const createConnectionSlice: StateCreator<
     AppState,
@@ -41,7 +42,7 @@ export const createConnectionSlice: StateCreator<
                 for (const [panelId, panel] of Object.entries(newPanels)) {
                     let tabsChanged = false;
                     const newTabs = panel.tabs.map((tab) => {
-                        if (tab.path === ftpPrefix || tab.path.startsWith(ftpPrefix + "/")) {
+                        if (isUnderPath(ftpPrefix, tab.path)) {
                             tabsChanged = true;
                             return { ...tab, path: "", entries: [], selected: [] };
                         }
@@ -56,7 +57,8 @@ export const createConnectionSlice: StateCreator<
                             tabs: newTabs,
                             path: activeTab.path,
                             entries: activeTab.entries,
-                            selected: activeTab.selected
+                            selected: activeTab.selected,
+                            lastSequenceId: panel.lastSequenceId + 1000 // Barrier to block stale events
                         };
                     }
                 }

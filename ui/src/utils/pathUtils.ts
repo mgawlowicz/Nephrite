@@ -10,31 +10,31 @@ export function getParent(p: string): string {
     return p.slice(0, idx);
 }
 
+export function normalizePath(p: string): string {
+    if (!p) return "";
+    // Replace backslashes with forward slashes
+    let normalized = p.replace(/\\/g, "/");
+    normalized = normalized.toLowerCase();
+
+    // Remove trailing slash if not a drive root or vfs root
+    if (normalized.length > 1 && normalized.endsWith("/")) {
+        if (!normalized.match(/^[a-z]:\/$/)) {
+            normalized = normalized.slice(0, -1);
+        }
+    }
+    return normalized;
+}
+
 export function isSamePath(path1: string, path2: string): boolean {
     if (!path1 || !path2) return false;
-
-    // Helper ujednolicający ścieżki
-    const normalizePath = (p: string) => {
-        // Zastępuje backslashe slaszami
-        let normalized = p.replace(/\\/g, "/");
-
-        // Jeśli to nie vfs:// ani dysk typu C:/ to zamień na lowercase
-        // Na Windows lokalne ścieżki są case in-sensitive
-        // a vfs radzi sobie z case sensitivity, ale na wypadek VFS możemy pominąć lowercasing,
-        // jednak zazwyczaj dla kolekcji vfs://collection/... chcemy dokładnego matchu, 
-        // lub nie ma w nim dużych znaków
-        normalized = normalized.toLowerCase();
-
-        // Usuń slash z końca jeśli nie jest to na przykład 'C:/' lub 'vfs://'
-        // Pozwalamy na usunięcie z '/' oraz np. 'vfs://collection/123/' -> 'vfs://collection/123'
-        if (normalized.length > 1 && normalized.endsWith("/")) {
-            // Zachowaj slash dla korzeni dysków, np. c:/
-            if (!normalized.match(/^[a-z]:\/$/)) {
-                normalized = normalized.slice(0, -1);
-            }
-        }
-        return normalized;
-    }
-
     return normalizePath(path1) === normalizePath(path2);
+}
+
+export function isUnderPath(parent: string, child: string): boolean {
+    if (!parent || !child) return false;
+    const nParent = normalizePath(parent);
+    const nChild = normalizePath(child);
+    if (nParent === nChild) return true;
+    const prefix = nParent.endsWith("/") ? nParent : nParent + "/";
+    return nChild.startsWith(prefix);
 }
