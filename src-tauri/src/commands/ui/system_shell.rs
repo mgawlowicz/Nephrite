@@ -59,17 +59,14 @@ pub fn reveal_in_explorer(path: String) -> AppResult<()> {
 pub async fn open_file(path: String, vfs: State<'_, VfsRouter>) -> AppResult<()> {
     // Check if it's a remote path (contains :// and isn't local://)
     if path.contains("://") && !path.starts_with("local://") {
-        println!("FTP/Remote: Starting download of {}", path);
 
         let data = match vfs.download_file(&path).await {
             Ok(d) => d,
             Err(e) => {
-                println!("FTP/Remote: Download failed: {}", e);
                 return Err(e);
             }
         };
 
-        println!("FTP/Remote: Downloaded {} bytes.", data.len());
 
         // Save to temp folder
         let temp_dir = env::temp_dir();
@@ -78,16 +75,11 @@ pub async fn open_file(path: String, vfs: State<'_, VfsRouter>) -> AppResult<()>
 
         let temp_path = temp_dir.join(file_name);
         if let Err(e) = fs::write(&temp_path, data) {
-            println!("FTP/Remote: Failed to write to temp file: {}", e);
             return Err(AppError::Other(e.to_string()));
         }
 
-        println!(
-            "FTP/Remote: File saved to {:?}. Attempting to open...",
-            temp_path
-        );
+
         if let Err(e) = open::that(&temp_path) {
-            println!("FTP/Remote: Shell 'open' command failed: {}", e);
             return Err(AppError::Other(e.to_string()));
         }
 
