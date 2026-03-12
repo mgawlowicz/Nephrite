@@ -3,7 +3,6 @@
     grid-template-columns: 5fr 1.5fr 1.5fr 2fr;
     border-bottom: 1px solid var(--panel-border);
     padding: 12px;
-    background-color: var(--panel-bg);
 }
 
 .headerRow>div {

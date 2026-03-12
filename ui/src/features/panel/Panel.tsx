@@ -20,12 +20,12 @@ import { commandRegistry } from "../../commands/CommandRegistry";
 import { CommandContext } from "../../commands/types";
 import { DetailsModal } from "./modals/details-modal/DetailsModal";
 import { FilePreviewer } from "../preview/FilePreviewer";
+import { useShallow } from "zustand/react/shallow";
+import { useDroppable } from "@dnd-kit/core";
 
 interface PanelProps {
   panelId: string;
 }
-
-import { useShallow } from "zustand/react/shallow";
 
 export default function Panel({ panelId }: PanelProps) {
   const {
@@ -56,16 +56,24 @@ export default function Panel({ panelId }: PanelProps) {
     }))
   );
 
+  const { setNodeRef, isOver } = useDroppable({
+    id: `panel-${panelId}`,
+  });
+
   // Reset filter on navigation
   useEffect(() => {
+    if (!panel) return;
     setFilterType(panelId, null);
     setFilter(panelId, "");
     setFilterActive(panelId, false);
-  }, [panel.path, panelId, setFilterType, setFilter, setFilterActive]);
+  }, [panel?.path, panelId, setFilterType, setFilter, setFilterActive]);
 
   const activeTab = useMemo(() => {
+    if (!panel) return null;
     return panel.tabs[panel.activeTabIndex] || panel.tabs[0];
-  }, [panel.tabs, panel.activeTabIndex]);
+  }, [panel?.tabs, panel?.activeTabIndex]);
+
+  if (!panel) return null;
 
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   // Delayed loading flag — skeleton only shows if loading takes >150ms (avoids flicker for fast navs)
@@ -136,7 +144,7 @@ export default function Panel({ panelId }: PanelProps) {
   const { handleSelect } = usePanelSelection(panelId, sortedPaths);
 
   const previewEntry = useAppStore((state) => {
-    if (activeTab.viewMode !== "quick-view") return null;
+    if (activeTab?.viewMode !== "quick-view") return null;
     const otherPanelId = getOtherPanelId(state, panelId);
     if (otherPanelId !== panelId && state.panels[otherPanelId]) {
       const otherState = state.panels[otherPanelId];
@@ -149,7 +157,7 @@ export default function Panel({ panelId }: PanelProps) {
   });
 
   // --- Handlers ---
-  const handleSortChange = async (key: typeof panel.sortKey) => {
+  const handleSortChange = async (key: any) => {
     let newDir = panel.sortDir;
     if (panel.sortKey === key) {
       newDir = panel.sortDir === "asc" ? "desc" : "asc";
@@ -261,67 +269,72 @@ export default function Panel({ panelId }: PanelProps) {
       onContextMenu={(e) => e.preventDefault()}
     >
       <TabBar panelId={panelId} />
-      {panel.path ? (
-        <>
-          {activeTab.viewMode !== "quick-view" && (
-            <>
-              <div className={styles.breadcrumb}>
-                <PathBreadcrumb path={panel.path} maxVisible={3} onNavigate={navigateTo} />
-              </div>
-              <div className={styles.toolbar}>
-                <Toolbar panelId={panelId} uniqueExtensions={uniqueExtensions} />
-              </div>
-
-              {activeTab.viewMode === "list" && (
-                <PanelHeader sortKey={panel.sortKey} sortDir={panel.sortDir} onSortChange={handleSortChange} />
-              )}
-            </>
-          )}
-
-          <div className={styles.viewContainer} onMouseDown={() => clearSelection(panelId)} onContextMenu={handleEmptyContextMenu}>
-            {showSkeleton ? (
-              <SkeletonView viewMode={activeTab.viewMode === "grid" ? "grid" : "list"} />
-            ) : (
+      <div 
+        ref={setNodeRef} 
+        className={[styles.panelDroppable, isOver ? styles.isOver : ""].join(" ")}
+      >
+        {panel.path ? (
+          <>
+            {activeTab?.viewMode !== "quick-view" && (
               <>
-                {activeTab.viewMode === "list" ? (
-                  <ListView
-                    entries={filteredEntries}
-                    selectedPaths={panel.selected}
-                    editingPath={editingPath}
-                    isRoot={isRoot}
-                    isEmpty={filteredEntries.length === 0}
-                    panelId={panelId}
-                    onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
-                    onOpen={openEntry}
-                    onGoUp={goUp}
-                    onContextMenu={handleContextMenu}
-                    onAuxClick={handleAuxClick}
-                    onRename={rename}
-                  />
-                ) : activeTab.viewMode === "grid" ? (
-                  <GridView
-                    entries={filteredEntries}
-                    selectedPaths={panel.selected}
-                    editingPath={editingPath}
-                    isRoot={isRoot}
-                    onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
-                    onGoUp={goUp}
-                    onOpen={openEntry}
-                    onContextMenu={handleContextMenu}
-                    onAuxClick={handleAuxClick}
-                    onRename={rename}
-                  />
-                ) : (
-                  <FilePreviewer entry={previewEntry} />
+                <div className={styles.breadcrumb}>
+                  <PathBreadcrumb path={panel.path} maxVisible={3} onNavigate={navigateTo} />
+                </div>
+                <div className={styles.toolbar}>
+                  <Toolbar panelId={panelId} uniqueExtensions={uniqueExtensions} />
+                </div>
+
+                {activeTab?.viewMode === "list" && (
+                  <PanelHeader sortKey={panel.sortKey} sortDir={panel.sortDir} onSortChange={handleSortChange} />
                 )}
               </>
             )}
-          </div>
-          {activeTab.viewMode !== "quick-view" && <PanelFooter panelId={panelId} />}
-        </>
-      ) : (
-        <Dashboard />
-      )}
+
+            <div className={styles.viewContainer} onMouseDown={() => clearSelection(panelId)} onContextMenu={handleEmptyContextMenu}>
+              {showSkeleton ? (
+                <SkeletonView viewMode={activeTab?.viewMode === "grid" ? "grid" : "list"} />
+              ) : (
+                <>
+                  {activeTab?.viewMode === "list" ? (
+                    <ListView
+                      entries={filteredEntries}
+                      selectedPaths={panel.selected}
+                      editingPath={editingPath}
+                      isRoot={isRoot}
+                      isEmpty={filteredEntries.length === 0}
+                      panelId={panelId}
+                      onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
+                      onOpen={openEntry}
+                      onGoUp={goUp}
+                      onContextMenu={handleContextMenu}
+                      onAuxClick={handleAuxClick}
+                      onRename={rename}
+                    />
+                  ) : activeTab?.viewMode === "grid" ? (
+                    <GridView
+                      entries={filteredEntries}
+                      selectedPaths={panel.selected}
+                      editingPath={editingPath}
+                      isRoot={isRoot}
+                      onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
+                      onGoUp={goUp}
+                      onOpen={openEntry}
+                      onContextMenu={handleContextMenu}
+                      onAuxClick={handleAuxClick}
+                      onRename={rename}
+                    />
+                  ) : (
+                    <FilePreviewer entry={previewEntry} />
+                  )}
+                </>
+              )}
+            </div>
+            {activeTab?.viewMode !== "quick-view" && <PanelFooter panelId={panelId} />}
+          </>
+        ) : (
+          <Dashboard />
+        )}
+      </div>
 
 
 
