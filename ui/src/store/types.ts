@@ -28,6 +28,7 @@ export interface PanelState {
     isFilterActive: boolean;
     isSortActive: boolean;
     sortGrouped: boolean;
+    lastSequenceId: number;
 }
 
 export interface CollectionEntry {
