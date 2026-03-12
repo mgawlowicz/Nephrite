@@ -5,10 +5,10 @@ const defaultPanelState = (id: string): PanelState => ({
     path: "",
     entries: [],
     selected: [],
-    viewMode: "list",
+    previewingFilePath: null,
     sortKey: "type",
     sortDir: "asc",
-    tabs: [{ id: `tab-${id}-1`, path: "", entries: [], selected: [] }],
+    tabs: [{ id: `tab-${id}-1`, path: "", entries: [], selected: [], viewMode: "list" }],
     activeTabIndex: 0,
     loading: false,
     availableSpace: null,
@@ -28,12 +28,23 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
     editingPaths: {},
 
     setViewMode: (panelId, mode) =>
-        set((state) => ({
-            panels: {
-                ...state.panels,
-                [panelId]: { ...state.panels[panelId], viewMode: mode },
+        set((state) => {
+            const panel = state.panels[panelId];
+            if (!panel) return state;
+            const newTabs = [...panel.tabs];
+            if (newTabs[panel.activeTabIndex]) {
+                newTabs[panel.activeTabIndex] = {
+                    ...newTabs[panel.activeTabIndex],
+                    viewMode: mode
+                };
             }
-        })),
+            return {
+                panels: {
+                    ...state.panels,
+                    [panelId]: { ...panel, tabs: newTabs },
+                }
+            };
+        }),
 
     setPanel: (panelId, data) =>
         set((state) => {

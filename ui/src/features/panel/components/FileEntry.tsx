@@ -36,6 +36,9 @@ export const FileEntry = React.memo(({
         // Prevent clearing selection when clicking on an item
         e.stopPropagation();
 
+        // Select on first click
+        onSelect(e);
+
         // Detect double click via e.detail === 2
         if (e.button === 0 && e.detail === 2) {
             e.preventDefault();
@@ -75,7 +78,6 @@ export const FileEntry = React.memo(({
     return (
         <div
             className={itemClassName}
-            onClick={onSelect}
             onMouseDown={handleMouseDown}
             onMouseUp={handleMouseUp}
             onContextMenu={onContextMenu}

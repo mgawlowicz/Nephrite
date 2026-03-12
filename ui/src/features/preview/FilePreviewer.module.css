@@ -1,0 +1,374 @@
+.container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    overflow: hidden;
+    position: relative;
+    align-items: center;
+    justify-content: center;
+}
+
+.imageContainer {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--panel-bg);
+}
+
+.contentArea {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+}
+
+.imagePreview {
+    max-width: calc(100% - 4rem);
+    max-height: calc(100% - 4rem);
+    object-fit: contain;
+    display: block;
+    transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    user-select: none;
+    pointer-events: none; /* Let events pass to contentArea for dragging */
+}
+
+.videoPreview {
+    max-width: calc(100% - 4rem);
+    max-height: calc(100% - 4rem);
+    object-fit: contain;
+    display: block;
+    pointer-events: auto; /* Enable video controls */
+}
+
+.contentArea {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    min-height: 0;
+    cursor: grab;
+    touch-action: none;
+}
+
+.contentArea:active {
+    cursor: grabbing;
+}
+
+.noTransition {
+    transition: none !important;
+}
+
+.pixelated {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+
+.textPreview {
+    flex: 1;
+    padding: 0.5em 16px !important;
+    margin: 0 !important;
+    font-family: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', monospace !important;
+    font-size: 0.875rem !important; /* 14px - matched with panels */
+    line-height: 1.5rem !important;
+    color: var(--panel-text);
+    white-space: pre;
+    tab-size: 4;
+    background: transparent !important;
+}
+
+.textPreview code {
+    font-family: inherit !important;
+    font-size: inherit !important;
+    line-height: inherit !important;
+    background: transparent !important;
+    padding: 0 !important;
+}
+
+.textContentArea {
+    display: block; /* Becomes the scroll container */
+    overflow: auto;
+    background-color: var(--panel-bg);
+    cursor: text;
+}
+
+.textInnerWrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    min-width: 100%;
+    min-height: 100%;
+    padding: 0; /* Removed as requested */
+}
+
+.textGutter {
+    display: flex;
+    flex-direction: column;
+    padding: 0.5em 0;
+    margin: 0;
+    background-color: #181818; /* Requested color */
+    border-right: 1px solid var(--panel-border);
+    user-select: none;
+    text-align: right;
+    min-width: 2.8rem;
+    flex-shrink: 0;
+}
+
+.lineNumber {
+    padding: 0 0.5rem; /* Reduced padding as requested */
+    color: var(--panel-text-dim);
+    font-family: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', monospace !important;
+    font-size: 0.875rem !important; /* 14px - matched with panels */
+    line-height: 1.5rem !important; /* MUST match .textPreview exactly */
+    opacity: 0.5;
+}
+
+.infoContentArea {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--panel-bg);
+}
+
+.infoCard {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: 500px;
+    padding: 3rem;
+    background-color: var(--panel-bg-paper, rgba(255,255,255,0.02));
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+}
+
+.infoIcon {
+    font-size: 4rem;
+    margin-bottom: 1.5rem;
+}
+
+.infoTitle {
+    margin: 0 0 1.5rem 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--panel-text-active);
+    word-break: break-all;
+}
+
+.infoDetails {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 100%;
+    text-align: left;
+}
+
+.infoRow {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    font-size: 0.875rem;
+}
+
+.label {
+    color: var(--panel-text-dim);
+    font-weight: 500;
+    flex-shrink: 0;
+}
+
+.pathValue {
+    word-break: break-all;
+    opacity: 0.8;
+}
+
+.unsupportedNote {
+    margin-top: 2rem;
+    padding: 0.75rem 1rem;
+    background-color: rgba(255, 100, 100, 0.1);
+    border-radius: 6px;
+    font-size: 0.8125rem;
+    color: #ff6b6b;
+}
+
+.toolbarInfo {
+    margin-left: auto;
+    font-size: 0.75rem;
+    opacity: 0.5;
+    padding-right: 8px;
+}
+
+.unsupported {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--panel-text-dim);
+    gap: 0.5rem;
+}
+
+.footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background-color: var(--panel-footer-bg);
+    color: var(--panel-text);
+    border-top: 1px solid var(--panel-border);
+    font-size: 14px;
+    height: 34px;
+    z-index: 10;
+    user-select: none;
+    flex-shrink: 0;
+}
+
+.selectionInfo {
+    display: flex;
+    gap: 12px;
+    color: var(--panel-text);
+}
+
+.freeSpace {
+    color: var(--panel-text-dim);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.codecHint {
+    font-size: 0.75rem;
+    opacity: 0.7;
+    font-style: italic;
+}
+
+.toolbar {
+    width: 100%;
+    display: flex;
+    gap: 10px;
+    padding: 12px;
+    background-color: var(--panel-bg);
+    border-bottom: 1px solid var(--panel-border);
+    z-index: 20;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.toolbarButton {
+    outline: none;
+    border: none;
+    background-color: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+    border-radius: 4px;
+    transition: background-color 0.15s;
+    color: var(--panel-icon);
+}
+
+.actionGroup {
+    display: flex;
+    gap: 4px;
+}
+
+.toolbarButton svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+}
+
+.toolbarButton svg path {
+    transition: all 0.2s;
+}
+
+/* Icons that use FILL (default in panel) */
+.toolbarButton svg:not(.iconStroke) path {
+    fill: var(--panel-icon);
+}
+
+/* Icons that use STROKE (like Copy) */
+.iconStroke {
+    fill: none !important;
+}
+
+.iconStroke path {
+    stroke: var(--panel-icon);
+    fill: none !important;
+}
+
+.toolbarButton:hover:not(:disabled) {
+    background-color: var(--panel-bg-hover);
+}
+
+.toolbarButton:hover:not(:disabled) svg:not(.iconStroke) path {
+    fill: var(--panel-text-active);
+}
+
+.toolbarButton:hover:not(:disabled) .iconStroke path {
+    stroke: var(--panel-icon-active);
+}
+
+.toolbarButton:disabled {
+    opacity: 0.3;
+    cursor: default;
+}
+
+.divider {
+    width: 1px;
+    height: 16px;
+    background-color: var(--panel-border);
+    margin: 0;
+}
+/* Custom Scrollbars */
+.textContentArea::-webkit-scrollbar,
+.textPreview::-webkit-scrollbar,
+.infoContentArea::-webkit-scrollbar,
+.container::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+.textContentArea::-webkit-scrollbar-track,
+.textPreview::-webkit-scrollbar-track,
+.infoContentArea::-webkit-scrollbar-track,
+.container::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.textContentArea::-webkit-scrollbar-thumb,
+.textPreview::-webkit-scrollbar-thumb,
+.infoContentArea::-webkit-scrollbar-thumb,
+.container::-webkit-scrollbar-thumb {
+    background-color: var(--panel-border);
+    border-radius: 20px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+}
+
+.textContentArea::-webkit-scrollbar-thumb:hover,
+.textPreview::-webkit-scrollbar-thumb:hover,
+.infoContentArea::-webkit-scrollbar-thumb:hover,
+.container::-webkit-scrollbar-thumb:hover {
+    background-color: var(--panel-text-dim);
+}
+
+.textContentArea::-webkit-scrollbar-corner,
+.textPreview::-webkit-scrollbar-corner,
+.infoContentArea::-webkit-scrollbar-corner,
+.container::-webkit-scrollbar-corner {
+    background: transparent;
+}
+

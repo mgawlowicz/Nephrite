@@ -22,6 +22,8 @@ import { useAppStore } from "../../../../store/useAppStore";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
 import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
 import HouseIcon from "/assets/outlined-icons/new-icons/house-fill.svg?react";
+import FileIcon from "/assets/outlined-icons/new-icons/file-fill.svg?react";
+import FileTextIcon from "/assets/outlined-icons/new-icons/file-text-fill.svg?react";
 import { usePanelActions } from "../../hooks/usePanelActions";
 import { SortableTab, TabItem } from "./SortableTab";
 
@@ -30,7 +32,7 @@ interface TabBarProps {
 }
 
 import { useShallow } from "zustand/react/shallow";
-import { AppState } from "../../../../store/types";
+import { AppState, Tab, getOtherPanelId } from "../../../../store/types";
 
 export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
     const {
@@ -54,7 +56,20 @@ export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
     const [activeId, setActiveId] = useState<string | null>(null);
     const plusBtnRef = useRef<HTMLButtonElement>(null);
 
-    const getFolderName = (path: string) => {
+    const getFolderName = (tab: Tab, index: number) => {
+        // If this tab is in quick-view, show the previewed file name
+        if (tab.viewMode === "quick-view") {
+            const state = useAppStore.getState();
+            const otherPanelId = getOtherPanelId(state, panelId);
+            const otherPanel = state.panels[otherPanelId];
+            const previewPath = otherPanel?.selected[0];
+            if (previewPath) {
+                return previewPath.split(/[\\\/]/).pop() || "Quick View";
+            }
+            return "Quick View";
+        }
+
+        const path = tab.path;
         if (!path || path === "") return "Home";
 
         if (path.startsWith("ftp://")) {
@@ -84,7 +99,23 @@ export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
         return parts[parts.length - 1] || path;
     };
 
-    const getIconNode = (tab: { path: string }) => {
+    const getIconNode = (tab: Tab) => {
+        if (tab.viewMode === "quick-view") {
+            const state = useAppStore.getState();
+            const otherPanelId = getOtherPanelId(state, panelId);
+            const otherPanel = state.panels[otherPanelId];
+            const previewPath = otherPanel?.selected[0];
+            
+            if (previewPath) {
+                const ext = previewPath.split('.').pop()?.toLowerCase() || '';
+                if (['txt', 'md', 'json', 'ts', 'tsx', 'js', 'jsx', 'rs', 'toml'].includes(ext)) {
+                    return <FileTextIcon className={styles.tabIcon} />;
+                }
+                return <FileIcon className={styles.tabIcon} />;
+            }
+            return <FileIcon className={styles.tabIcon} />;
+        }
+
         if (!tab.path || tab.path === "") {
             return <HouseIcon className={styles.tabIcon} />;
         } else if (tab.path.startsWith("vfs://collection/")) {
@@ -264,7 +295,7 @@ export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
                                 key={tab.id}
                                 id={tab.id}
                                 isActive={panel.activeTabIndex === index}
-                                label={getFolderName(tab.path)}
+                                label={getFolderName(tab, index)}
                                 iconNode={getIconNode(tab)}
                                 onClick={() => switchTabAndNavigate(index)}
                                 onClose={(e) => closeTab(panelId, index)}
@@ -292,7 +323,7 @@ export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
                     <div style={{ pointerEvents: 'none' }}>
                         <TabItem
                             isActive={panel.activeTabIndex === panel.tabs.indexOf(activeTab)}
-                            label={getFolderName(activeTab.path)}
+                            label={getFolderName(activeTab, panel.tabs.indexOf(activeTab))}
                             iconNode={getIconNode(activeTab)}
                             onClick={() => { }}
                             onClose={() => { }}

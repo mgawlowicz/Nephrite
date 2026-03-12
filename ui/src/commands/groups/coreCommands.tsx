@@ -92,4 +92,17 @@ export function registerCoreCommands() {
             }
         }
     });
+
+    commandRegistry.register({
+        id: "core.quickLook",
+        label: "Quick Look",
+        shortcut: "Space",
+        isVisible: (ctx) => ctx.target !== null,
+        execute: async (ctx) => {
+            const state = useAppStore.getState();
+            if (ctx.target) {
+                state.setQuickLookEntry(ctx.target);
+            }
+        }
+    });
 }

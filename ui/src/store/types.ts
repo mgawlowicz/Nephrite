@@ -8,13 +8,15 @@ export interface Tab {
     path: string;
     entries: DirectoryEntry[];
     selected: string[];
+    viewMode: "list" | "grid" | "quick-view";
+    isTransient?: boolean;
 }
 
 export interface PanelState {
     path: string;
     entries: DirectoryEntry[];
     selected: string[];
-    viewMode: "list" | "grid";
+    previewingFilePath?: string | null;
     sortKey: "name" | "type" | "size" | "modified";
     sortDir: "asc" | "desc";
     tabs: Tab[];
@@ -75,6 +77,8 @@ export interface UISlice {
     setClipboardSourceDir: (dir: string | null) => void;
     detailsModal: DirectoryEntry | null;
     setDetailsModal: (entry: DirectoryEntry | null) => void;
+    quickLookEntry: DirectoryEntry | null;
+    setQuickLookEntry: (entry: DirectoryEntry | null) => void;
 }
 
 export interface SelectionSlice {
@@ -92,7 +96,7 @@ export interface PanelSlice {
     layout: string[];
     activePanel: string;
     editingPaths: Record<string, string | null>;
-    setViewMode: (panelId: string, mode: "list" | "grid") => void;
+    setViewMode: (panelId: string, mode: "list" | "grid" | "quick-view") => void;
     setPanel: (panelId: string, data: Partial<PanelState>) => void;
     setActivePanel: (panelId: string) => void;
     setEditingPath: (panelId: string, path: string | null) => void;
@@ -144,7 +148,7 @@ export interface RecentSlice {
 }
 
 export interface TabSlice {
-    addTab: (panelId: string, path?: string) => void;
+    addTab: (panelId: string, path?: string, isTransient?: boolean) => void;
     closeTab: (panelId: string, index: number) => void;
     switchTab: (panelId: string, index: number) => void;
     moveTab: (panelId: string, fromIndex: number, toIndex: number) => void;
@@ -189,8 +193,9 @@ export interface AppState extends
 export const getPanel = (state: AppState, panelId: string): PanelState => state.panels[panelId];
 
 export const getOtherPanelId = (state: AppState, panelId: string): string => {
-    const allIds = Object.keys(state.panels);
+    const allIds = state.layout;
     if (allIds.length <= 1) return panelId;
     const idx = allIds.indexOf(panelId);
+    if (idx === -1) return allIds[0];
     return allIds[(idx + 1) % allIds.length];
 };

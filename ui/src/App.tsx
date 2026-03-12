@@ -10,6 +10,7 @@ import { useAppStore } from "./store/useAppStore";
 import { ToastContainer } from "./ui/toast/ToastContainer";
 import { ContextMenuOverlay } from "./ui/context-menu/ContextMenuOverlay";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { QuickLook } from "./features/preview/QuickLook";
 
 export default function App() {
     const theme = useAppStore((state) => state.theme);
@@ -66,6 +67,7 @@ export default function App() {
             </div>
             <ToastContainer />
             <ContextMenuOverlay />
+            <QuickLook />
         </div>
     );
 }

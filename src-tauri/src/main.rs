@@ -17,6 +17,7 @@ use commands::fs::file_ops::{
 };
 use commands::fs::recent::{get_recent_activity, log_recent_activity};
 use commands::fs::storage::scan_drive_categories;
+use commands::fs::preview::{fs_read_preview, fs_get_image_preview};
 use commands::net::connections::{
     get_connections, remove_connection, save_connection, test_ftp_connection,
 };
@@ -60,7 +61,9 @@ fn main() {
             log_recent_activity,
             get_recent_activity,
             open_terminal,
-            cancel_operation
+            cancel_operation,
+            fs_read_preview,
+            fs_get_image_preview
         ])
         // Inicjalizacja globalnego stanu aplikacji
         .setup(|app| {

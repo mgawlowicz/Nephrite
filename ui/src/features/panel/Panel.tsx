@@ -19,6 +19,7 @@ import { usePanelContextMenu } from "./hooks/usePanelContextMenu";
 import { commandRegistry } from "../../commands/CommandRegistry";
 import { CommandContext } from "../../commands/types";
 import { DetailsModal } from "./modals/details-modal/DetailsModal";
+import { FilePreviewer } from "../preview/FilePreviewer";
 
 interface PanelProps {
   panelId: string;
@@ -61,6 +62,10 @@ export default function Panel({ panelId }: PanelProps) {
     setFilter(panelId, "");
     setFilterActive(panelId, false);
   }, [panel.path, panelId, setFilterType, setFilter, setFilterActive]);
+
+  const activeTab = useMemo(() => {
+    return panel.tabs[panel.activeTabIndex] || panel.tabs[0];
+  }, [panel.tabs, panel.activeTabIndex]);
 
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   // Delayed loading flag — skeleton only shows if loading takes >150ms (avoids flicker for fast navs)
@@ -129,6 +134,19 @@ export default function Panel({ panelId }: PanelProps) {
   const sortedPaths = useMemo(() => filteredEntries.map((e) => e.path), [filteredEntries]);
 
   const { handleSelect } = usePanelSelection(panelId, sortedPaths);
+
+  const previewEntry = useAppStore((state) => {
+    if (activeTab.viewMode !== "quick-view") return null;
+    const otherPanelId = getOtherPanelId(state, panelId);
+    if (otherPanelId !== panelId && state.panels[otherPanelId]) {
+      const otherState = state.panels[otherPanelId];
+      if (otherState.selected.length === 1) {
+          const path = otherState.selected[0];
+          return otherState.entries.find(e => e.path === path) || null;
+      }
+    }
+    return null;
+  });
 
   // --- Handlers ---
   const handleSortChange = async (key: typeof panel.sortKey) => {
@@ -211,6 +229,12 @@ export default function Panel({ panelId }: PanelProps) {
       } else if (e.ctrlKey && (e.key === "?" || e.key === "/")) {
         e.preventDefault();
         commandRegistry.execute("ui.splitPanel", context);
+      } else if (e.ctrlKey && e.key.toLowerCase() === "q") {
+        e.preventDefault();
+        commandRegistry.execute("ui.toggleQuickView", context);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        commandRegistry.execute("core.quickLook", context);
       } else if (e.key === "Delete") {
         e.preventDefault();
         commandRegistry.execute("fs.delete", context);
@@ -239,23 +263,27 @@ export default function Panel({ panelId }: PanelProps) {
       <TabBar panelId={panelId} />
       {panel.path ? (
         <>
-          <div className={styles.breadcrumb}>
-            <PathBreadcrumb path={panel.path} maxVisible={3} onNavigate={navigateTo} />
-          </div>
-          <div className={styles.toolbar}>
-            <Toolbar panelId={panelId} uniqueExtensions={uniqueExtensions} />
-          </div>
+          {activeTab.viewMode !== "quick-view" && (
+            <>
+              <div className={styles.breadcrumb}>
+                <PathBreadcrumb path={panel.path} maxVisible={3} onNavigate={navigateTo} />
+              </div>
+              <div className={styles.toolbar}>
+                <Toolbar panelId={panelId} uniqueExtensions={uniqueExtensions} />
+              </div>
 
-          {panel.viewMode === "list" && (
-            <PanelHeader sortKey={panel.sortKey} sortDir={panel.sortDir} onSortChange={handleSortChange} />
+              {activeTab.viewMode === "list" && (
+                <PanelHeader sortKey={panel.sortKey} sortDir={panel.sortDir} onSortChange={handleSortChange} />
+              )}
+            </>
           )}
 
           <div className={styles.viewContainer} onMouseDown={() => clearSelection(panelId)} onContextMenu={handleEmptyContextMenu}>
             {showSkeleton ? (
-              <SkeletonView viewMode={panel.viewMode} />
+              <SkeletonView viewMode={activeTab.viewMode === "grid" ? "grid" : "list"} />
             ) : (
               <>
-                {panel.viewMode === "list" ? (
+                {activeTab.viewMode === "list" ? (
                   <ListView
                     entries={filteredEntries}
                     selectedPaths={panel.selected}
@@ -270,7 +298,7 @@ export default function Panel({ panelId }: PanelProps) {
                     onAuxClick={handleAuxClick}
                     onRename={rename}
                   />
-                ) : (
+                ) : activeTab.viewMode === "grid" ? (
                   <GridView
                     entries={filteredEntries}
                     selectedPaths={panel.selected}
@@ -283,11 +311,13 @@ export default function Panel({ panelId }: PanelProps) {
                     onAuxClick={handleAuxClick}
                     onRename={rename}
                   />
+                ) : (
+                  <FilePreviewer entry={previewEntry} />
                 )}
               </>
             )}
           </div>
-          <PanelFooter panelId={panelId} />
+          {activeTab.viewMode !== "quick-view" && <PanelFooter panelId={panelId} />}
         </>
       ) : (
         <Dashboard />
