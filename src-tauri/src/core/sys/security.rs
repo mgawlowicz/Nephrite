@@ -4,7 +4,7 @@ use std::fs;
 /// Zwraca krotkę: (is_system, is_restricted)
 pub fn check_folder_security(_path: &str, metadata: &fs::Metadata) -> (bool, bool) {
     let mut is_system = false;
-    let is_restricted = false;
+    let mut is_restricted = false;
 
     // Pobranie atrybutów OS
     #[cfg(windows)]
@@ -16,11 +16,11 @@ pub fn check_folder_security(_path: &str, metadata: &fs::Metadata) -> (bool, boo
             is_system = true;
         }
 
-        // Zamiast kosztownego fs::read_dir, polegamy na metadanych i obsłudze błędów
-        // przy faktycznej próbie wejścia w innych częściach kodu.
-        // Ewentualnie można tu sprawdzić flagę FILE_ATTRIBUTE_HIDDEN (2)
-        if (attrs & 2) != 0 {
-            // is_system = true; // Można traktować ukryte jako systemowe w widoku
+        // Detect restricted access (e.g., PerfLogs)
+        // Using a fast path-based check instead of eager directory listing.
+        use crate::core::sys::windows_fs;
+        if !windows_fs::check_access_windows(_path) {
+            is_restricted = true;
         }
     }
 

@@ -36,6 +36,15 @@ thiserror = "2.0.18"
 fast_image_resize = "3.0"
 kamadak-exif = "0.5.5"
 tiff = "0.9.1"
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.58", features = [
+    "Win32_Storage_FileSystem",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_System_Memory",
+    "Win32_Foundation",
+    "Win32_System_Threading"
+] }
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

@@ -14,6 +14,10 @@ export interface DirectoryEntry {
     formatted_size: string;
     modified: number;
     formatted_date: string;
+    created: number;
+    formatted_created: string;
+    owner: string;
+    permissions: string;
     is_system: boolean;
     restricted: boolean;
     has_subdirs: boolean;
