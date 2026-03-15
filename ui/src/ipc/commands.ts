@@ -118,11 +118,11 @@ export async function scanDriveCategories(mountPoint: string, forceRefresh: bool
   return invoke("scan_drive_categories", { mountPoint, forceRefresh });
 }
 
-export async function createFolder(path: string): Promise<void> {
+export async function createFolder(path: string): Promise<string> {
   return invoke("create_folder", { path });
 }
 
-export async function createFile(path: string): Promise<void> {
+export async function createFile(path: string): Promise<string> {
   return invoke("create_file", { path });
 }
 

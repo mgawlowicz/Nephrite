@@ -5,12 +5,12 @@ use tauri::command;
 use tauri::State;
 
 #[command]
-pub async fn create_folder(path: String, vfs: State<'_, VfsRouter>) -> AppResult<()> {
+pub async fn create_folder(path: String, vfs: State<'_, VfsRouter>) -> AppResult<String> {
     vfs.create_folder(&path).await
 }
 
 #[command]
-pub async fn create_file(path: String, vfs: State<'_, VfsRouter>) -> AppResult<()> {
+pub async fn create_file(path: String, vfs: State<'_, VfsRouter>) -> AppResult<String> {
     vfs.create_file(&path).await
 }
 
