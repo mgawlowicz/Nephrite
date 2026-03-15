@@ -41,6 +41,7 @@ pub struct DirectoryEntry {
 impl DirectoryEntry {
     pub fn from_path(path: &std::path::Path) -> Result<Self, String> {
         let metadata = fs::metadata(path).map_err(|e| e.to_string())?;
+        let is_dir = metadata.is_dir();
         let mut file_name = path
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -52,13 +53,20 @@ impl DirectoryEntry {
             file_name = path.to_string_lossy().into_owned();
         }
 
-        let ext = path
-            .extension()
-            .map(|e| e.to_string_lossy().into_owned())
-            .unwrap_or_default();
+        // Directories should not have extensions in the UI
+        let ext = if is_dir {
+            String::new()
+        } else {
+            path.extension()
+                .map(|e| e.to_string_lossy().to_lowercase())
+                .unwrap_or_default()
+        };
 
-        // Avoid clone: compute name_no_ext by slicing the already-owned file_name
-        let name_no_ext = if let Some(pos) = file_name.rfind('.') {
+        // If it's a directory, we don't want to strip anything.
+        // If it's a file, we strip the extension if it exists.
+        let name_no_ext = if is_dir {
+            file_name.clone()
+        } else if let Some(pos) = file_name.rfind('.') {
             if pos > 0 {
                 file_name[..pos].to_owned()
             } else {
@@ -83,7 +91,6 @@ impl DirectoryEntry {
             .as_secs();
 
         let full_path = path.to_string_lossy().into_owned();
-        let is_dir = metadata.is_dir();
         let (is_system, restricted) = check_folder_security(&full_path, &metadata);
 
         // Performance: has_subdirs defaults to true for directories.
