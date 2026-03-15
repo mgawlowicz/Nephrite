@@ -13,6 +13,7 @@ import { AddRemoteModal } from "../../../ui/modals/AddRemoteModal";
 import { ConfirmModal } from "../../../ui/modals/ConfirmModal";
 
 interface DriveItem {
+    name: string;
     available_space: number;
     total_space: number;
     mount_point: string;
@@ -34,7 +35,6 @@ interface WrapperProps {
 export default function DrivesWidget(props: WrapperProps) {
     const disks = useAppStore((state) => state.disks);
     const connections = useAppStore((state) => state.connections);
-    const setDashboardModal = useAppStore((state) => state.setDashboardModal);
     const removeConnection = useAppStore((state) => state.removeConnection);
 
     const [remoteModalOpen, setRemoteModalOpen] = useState(false);
@@ -70,6 +70,7 @@ export default function DrivesWidget(props: WrapperProps) {
     const items: DriveItem[] = [
         ...disks.map((d) => ({ ...d, isNet: false })),
         ...connections.map((c) => ({
+            name: c.label || c.host,
             available_space: 0,
             total_space: 0,
             mount_point: `ftp://${c.id}/`,
@@ -125,7 +126,7 @@ export default function DrivesWidget(props: WrapperProps) {
                                     key={d.mount_point}
                                     {...getDriveProps(d)}
                                     onClick={(e) => handleDriveClick(e, d.mount_point)}
-                                    onDetailsClick={() => setDashboardModal("drive", d)}
+                                    onDetailsClick={() => useAppStore.getState().setDetailsModal(d)}
                                 />
                             ))}
                         </div>
@@ -140,7 +141,7 @@ export default function DrivesWidget(props: WrapperProps) {
                                     key={d.mount_point}
                                     {...getDriveProps(d)}
                                     onClick={(e) => handleDriveClick(e, d.mount_point)}
-                                    onDetailsClick={() => setDashboardModal("drive", d)}
+                                    onDetailsClick={() => useAppStore.getState().setDetailsModal(d)}
                                 />
                             ))}
                         </div>
@@ -153,7 +154,28 @@ export default function DrivesWidget(props: WrapperProps) {
                             key={d.mount_point}
                             {...getDriveProps(d)}
                             onClick={(e) => handleDriveClick(e, d.mount_point)}
-                            onDetailsClick={() => setDashboardModal("ftp", d)}
+                            onDetailsClick={() => {
+                                // For FTP, we can't use scanDriveCategories directly as it's for local disks
+                                // but we can still open the modal and it will try to scan as a folder
+                                useAppStore.getState().setDetailsModal({
+                                    path: d.mount_point,
+                                    is_dir: true,
+                                    name: d.short_label,
+                                    name_no_ext: d.short_label,
+                                    ext: "",
+                                    size: 0,
+                                    formatted_size: "---",
+                                    modified: 0,
+                                    restricted: false,
+                                    is_system: false,
+                                    has_subdirs: true,
+                                    permissions: "",
+                                    owner: "",
+                                    created: 0,
+                                    formatted_date: "",
+                                    formatted_created: ""
+                                });
+                            }}
                             onContextMenu={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();

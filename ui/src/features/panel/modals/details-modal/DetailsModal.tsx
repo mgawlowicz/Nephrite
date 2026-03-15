@@ -8,7 +8,7 @@ import {
     setPanelPath,
     cancelOperation,
 } from "../../../../ipc/commands";
-import type { ExtendedMetadata, FolderSizeResult, StorageScanResultWrapper, TopFileEntry, DirectoryEntry } from "../../../../ipc/types";
+import type { ExtendedMetadata, FolderSizeResult, StorageScanResultWrapper, TopFileEntry, DirectoryEntry, DiskInfo } from "../../../../ipc/types";
 import styles from "./detailsModal.module.css";
 import { formatBytes } from "../../../../utils/formatters";
 import { getErrorMessage } from "../../../../utils/errorUtils";
@@ -16,7 +16,7 @@ import { useAppStore } from "../../../../store/useAppStore";
 import { getOtherPanelId } from "../../../../store/types";
 
 interface DetailsModalProps {
-    entry: DirectoryEntry;
+    entry: DirectoryEntry | DiskInfo;
     onClose: () => void;
 }
 
@@ -63,8 +63,32 @@ const FRONTEND_CACHE: Record<string, FolderCacheEntry> = {};
 type TabType = "overview" | "largest_files";
 
 export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) => {
+    const normalizedEntry = useMemo(() => {
+        if ('mount_point' in entry) {
+            return {
+                path: entry.mount_point,
+                is_dir: true,
+                name: entry.short_label || entry.name,
+                name_no_ext: entry.short_label || entry.name,
+                ext: "",
+                size: entry.total_space,
+                formatted_size: formatBytes(entry.total_space),
+                modified: 0,
+                restricted: false,
+                is_system: false,
+                has_subdirs: true,
+                permissions: "",
+                owner: "",
+                created: 0,
+                formatted_date: "",
+                formatted_created: ""
+            } as DirectoryEntry;
+        }
+        return entry as DirectoryEntry;
+    }, [entry]);
+
     // Attempt to load from frontend instantaneous cache
-    const cached = useMemo(() => FRONTEND_CACHE[entry.path], [entry.path]);
+    const cached = useMemo(() => FRONTEND_CACHE[normalizedEntry.path], [normalizedEntry.path]);
 
     // Close on Escape
     const handleKeyDown = useCallback((e: KeyboardEvent) => {
@@ -96,14 +120,16 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
     const activePanelId = useAppStore((s) => s.activePanel);
     const disks = useAppStore((s) => s.disks);
 
-    const driveInfo = useMemo(() => {
+    const driveInfoForDisplay = useMemo(() => {
+        if ('mount_point' in entry) return entry;
+        
         // Simple check for Windows drive roots (e.g. C:, C:\)
-        if (entry.path.match(/^[a-zA-Z]:\\?$/)) {
-            const driveLetter = entry.path.charAt(0).toUpperCase();
+        if (normalizedEntry.path.match(/^[a-zA-Z]:\\?$/)) {
+            const driveLetter = normalizedEntry.path.charAt(0).toUpperCase();
             return disks.find(d => d.mount_point.toUpperCase().startsWith(driveLetter));
         }
         return null;
-    }, [entry.path, disks]);
+    }, [entry, normalizedEntry.path, disks]);
 
     const handleFileClick = async (e: React.MouseEvent, file: TopFileEntry) => {
         const lastSep = Math.max(file.path.lastIndexOf("/"), file.path.lastIndexOf("\\"));
@@ -130,11 +156,11 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
     };
 
     const performScan = useCallback((forceRefresh: boolean = false, mountedRef?: { current: boolean }) => {
-        if (!entry.is_dir) return;
+        if (!normalizedEntry.is_dir) return;
 
 
         setIsScanning(true);
-        scanDriveCategories(entry.path, forceRefresh)
+        scanDriveCategories(normalizedEntry.path, forceRefresh)
             .then((res: StorageScanResultWrapper) => {
                 if (mountedRef && !mountedRef.current) return;
                 const mapped: StorageCategory[] = res.categories.map((r) => ({
@@ -155,7 +181,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 };
                 setFolderSize(updatedFolderSize);
 
-                const cache = FRONTEND_CACHE[entry.path] ??= {} as FolderCacheEntry;
+                const cache = FRONTEND_CACHE[normalizedEntry.path] ??= {} as FolderCacheEntry;
                 cache.categories = mapped;
                 cache.totalSize = res.total_size;
                 cache.folderSize = updatedFolderSize;
@@ -177,21 +203,21 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 if (mountedRef && !mountedRef.current) return;
                 setIsScanning(false);
             });
-    }, [entry.path, entry.is_dir]);
+    }, [normalizedEntry.path, normalizedEntry.is_dir]);
 
     useEffect(() => {
         const mountedRef = { current: true };
-        getExtendedMetadata(entry.path).then((meta) => {
+        getExtendedMetadata(normalizedEntry.path).then((meta) => {
             if (mountedRef.current) setExtMeta(meta);
         }).catch((err: unknown) => console.error(err));
 
-        if (entry.is_dir) {
+        if (normalizedEntry.is_dir) {
             if (!cached) setFolderSizeLoading(true);
-            calculateFolderSize(entry.path)
+            calculateFolderSize(normalizedEntry.path)
                 .then((res) => {
                     if (!mountedRef.current) return;
                     setFolderSize(res);
-                    const cache = FRONTEND_CACHE[entry.path] ??= {} as FolderCacheEntry;
+                    const cache = FRONTEND_CACHE[normalizedEntry.path] ??= {} as FolderCacheEntry;
                     cache.folderSize = res;
                 })
                 .catch((err: unknown) => console.error(err))
@@ -205,11 +231,11 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         return () => { 
             mountedRef.current = false; 
             // Cancel background operations if modal is closed during work
-            cancelOperation(`folder_size:${entry.path}`).catch(() => {});
-            cancelOperation(`storage_scan:${entry.path}`).catch(() => {});
-            cancelOperation(`file_hash:${entry.path}`).catch(() => {});
+            cancelOperation(`folder_size:${normalizedEntry.path}`).catch(() => {});
+            cancelOperation(`storage_scan:${normalizedEntry.path}`).catch(() => {});
+            cancelOperation(`file_hash:${normalizedEntry.path}`).catch(() => {});
         };
-    }, [entry.path, entry.is_dir, performScan, cached]);
+    }, [normalizedEntry.path, normalizedEntry.is_dir, performScan, cached]);
 
     const handleCalculateHash = async (algo: "md5" | "sha256") => {
         if (algo === "md5") {
@@ -221,7 +247,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         }
 
         try {
-            const hash = await calculateFileHash(entry.path, algo);
+            const hash = await calculateFileHash(normalizedEntry.path, algo);
             if (algo === "md5") setMd5Hash(hash);
             else setSha256Hash(hash);
         } catch (e: unknown) {
@@ -235,7 +261,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
     };
 
     const handleCancelOperation = async () => {
-        const opId = `file_hash:${entry.path}`;
+        const opId = `file_hash:${normalizedEntry.path}`;
         try {
             await cancelOperation(opId);
         } catch (e) {
@@ -244,12 +270,12 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
     };
 
     const segments = useMemo(() => {
-        if (!entry.is_dir || categories.length === 0) return [];
+        if (!normalizedEntry.is_dir || categories.length === 0) return [];
         
         // Priority: Real Drive Usage > Scanned Folder Size
         let total = folderSize?.total_bytes || 0;
-        if (driveInfo) {
-            total = driveInfo.total_space - driveInfo.available_space;
+        if (driveInfoForDisplay) {
+            total = driveInfoForDisplay.total_space;
         }
 
         // Group categories by label (Media = images + video + audio)
@@ -275,9 +301,10 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         }));
 
         // If we have drive info, we can show "System/Other" overhead
-        if (driveInfo && total > 0) {
+        if (driveInfoForDisplay && total > 0) {
+            const actualUsed = driveInfoForDisplay.total_space - driveInfoForDisplay.available_space;
             const accountedSize = segs.reduce((acc, s) => acc + s.size, 0);
-            const unaccounted = total - accountedSize;
+            const unaccounted = actualUsed - accountedSize;
             if (unaccounted > 1024 * 1024 * 100) { // Only show if > 100MB
                 segs.push({
                     id: "unaccounted" as any,
@@ -287,13 +314,44 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                     percent: (unaccounted / total) * 100
                 });
             }
+
+            // Add Free Space segment for legend and hover
+            segs.push({
+                id: "free" as any,
+                label: "Free Space",
+                size: driveInfoForDisplay.available_space,
+                color: "transparent",
+                percent: (driveInfoForDisplay.available_space / total) * 100
+            });
         }
 
         return segs;
-    }, [categories, folderSize, entry.is_dir, driveInfo]);
+    }, [categories, folderSize, normalizedEntry.is_dir, driveInfoForDisplay]);
 
-    const ext = entry.ext ? `.${entry.ext}` : null;
-    const fileName = entry.is_dir ? entry.name : entry.name_no_ext;
+    const storageSummaryLabel = useMemo(() => {
+        const used = folderSizeLoading ? "..." : formatBytes(
+            driveInfoForDisplay 
+                ? (driveInfoForDisplay.total_space - driveInfoForDisplay.available_space)
+                : (folderSize?.total_bytes || 0)
+        );
+        if (driveInfoForDisplay) {
+            return (
+                <>
+                    <span className={styles.storageUsageValue}>{used}</span>
+                    <span className={styles.storageUsageTotal}>used from {formatBytes(driveInfoForDisplay.total_space)}</span>
+                </>
+            );
+        }
+        return (
+            <>
+                <span className={styles.storageUsageValue}>{used}</span>
+                <span className={styles.storageUsageTotal}>Used on Disk</span>
+            </>
+        );
+    }, [folderSize, folderSizeLoading, driveInfoForDisplay]);
+
+    const ext = normalizedEntry.ext ? `.${normalizedEntry.ext}` : null;
+    const fileName = normalizedEntry.is_dir ? normalizedEntry.name : normalizedEntry.name_no_ext;
 
     return (
         <div className={styles.overlay} onClick={onClose}>
@@ -302,7 +360,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 {/* Header */}
                 <div className={styles.header}>
                     <div className={styles.headerIcon}>
-                        {entry.is_dir ? (
+                        {normalizedEntry.is_dir ? (
                             <svg viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8l-2-2z" />
                             </svg>
@@ -321,7 +379,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                     <button className={styles.closeBtn} onClick={onClose} title="Close (Esc)">✕</button>
                 </div>
 
-                {entry.is_dir && (
+                {normalizedEntry.is_dir && (
                     <div className={styles.tabs}>
                         <button
                             className={`${styles.tab} ${activeTab === "overview" ? styles.active : ""}`}
@@ -342,7 +400,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 <div className={styles.body}>
                     {activeTab === "overview" && (
                         <>
-                            {entry.is_dir && (
+                            {normalizedEntry.is_dir && (
                                 <div className={`${styles.rowGroup} ${styles.rowGroupFull}`}>
                                     <div className={styles.storageSectionHeader}>
                                         <p className={styles.sectionLabel}>Storage</p>
@@ -369,14 +427,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
 
                                     <div className={styles.storageContent}>
                                         <div className={styles.storageUsageSummary}>
-                                            <span className={styles.storageUsageValue}>
-                                                {folderSizeLoading ? "..." : formatBytes(
-                                                    driveInfo 
-                                                        ? (driveInfo.total_space - driveInfo.available_space)
-                                                        : (folderSize?.total_bytes || 0)
-                                                )}
-                                            </span>
-                                            <span className={styles.storageUsageTotal}>Used on Disk</span>
+                                            {storageSummaryLabel}
                                         </div>
 
                                         <div
@@ -405,8 +456,8 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                                     title={`${seg.label}: ${formatBytes(seg.size)} (${seg.percent.toFixed(1)}%)`}
                                                 >
                                                     <div
-                                                        className={styles.storageLegendDot}
-                                                        style={{ backgroundColor: seg.color }}
+                                                        className={`${styles.storageLegendDot} ${seg.id === 'free' ? styles.dashed : ""}`}
+                                                        style={{ backgroundColor: seg.id === 'free' ? 'transparent' : seg.color }}
                                                     />
                                                     <span className={styles.storageLegendLabel}>{seg.label}</span>
                                                 </div>
@@ -420,15 +471,15 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                 <p className={styles.sectionLabel}>General</p>
                                 <div className={styles.row}>
                                     <span className={styles.rowLabel}>Full Path</span>
-                                    <span className={`${styles.rowValue} ${styles.mono}`}>{entry.path}</span>
+                                    <span className={`${styles.rowValue} ${styles.mono}`}>{normalizedEntry.path}</span>
                                 </div>
                                 <div className={styles.row}>
                                     <span className={styles.rowLabel}>Type</span>
                                     <span className={styles.rowValue}>
-                                        <span className={`${styles.badge} ${entry.is_dir ? styles.badgeFolder : styles.badgeFile}`}>
-                                            {entry.is_dir ? "Folder" : "File"}
+                                        <span className={`${styles.badge} ${normalizedEntry.is_dir ? styles.badgeFolder : styles.badgeFile}`}>
+                                            {normalizedEntry.is_dir ? "Folder" : "File"}
                                         </span>
-                                        {entry.restricted && (
+                                        {normalizedEntry.restricted && (
                                             <span className={`${styles.badge} ${styles.badgeRestricted}`} style={{ marginLeft: 6 }}>
                                                 Restricted
                                             </span>
@@ -440,17 +491,17 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                         )}
                                     </span>
                                 </div>
-                                {!entry.is_dir && ext && (
+                                {!normalizedEntry.is_dir && ext && (
                                     <div className={styles.row}>
                                         <span className={styles.rowLabel}>Extension</span>
                                         <span className={`${styles.rowValue} ${styles.mono}`}>{ext}</span>
                                     </div>
                                 )}
-                                {!entry.is_dir && (
+                                {!normalizedEntry.is_dir && (
                                     <div className={styles.row}>
                                         <span className={styles.rowLabel}>Size</span>
                                         <span className={`${styles.rowValue} ${styles.accent}`}>
-                                            {entry.formatted_size || formatBytes(entry.size)}
+                                            {normalizedEntry.formatted_size || formatBytes(normalizedEntry.size)}
                                         </span>
                                     </div>
                                 )}
@@ -466,7 +517,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                 <div className={styles.row}>
                                     <span className={styles.rowLabel}>Modified</span>
                                     <span className={styles.rowValue}>
-                                        {formatTimestamp(entry.modified)}
+                                        {formatTimestamp(normalizedEntry.modified)}
                                     </span>
                                 </div>
                                 <div className={styles.row}>
@@ -477,7 +528,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                 </div>
                             </div>
 
-                            {entry.is_dir && (
+                            {normalizedEntry.is_dir && (
                                 <div className={styles.rowGroup}>
                                     <div className={styles.row}>
                                         <span className={styles.rowLabel}>Items</span>
@@ -496,7 +547,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                 </div>
                             )}
 
-                            {!entry.is_dir && (
+                            {!normalizedEntry.is_dir && (
                                 <div className={styles.rowGroup}>
                                     <div className={`${styles.row} ${styles.rowAlignTop}`}>
                                         <span className={styles.rowLabel}>MD5</span>
@@ -560,7 +611,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                         </>
                     )}
 
-                    {entry.is_dir && activeTab === "largest_files" && (
+                    {normalizedEntry.is_dir && activeTab === "largest_files" && (
                         <div className={styles.rowGroup}>
                             <div className={styles.storageSectionHeader}>
                                 <p className={styles.sectionLabel}>Largest Files</p>
@@ -619,10 +670,10 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
 
                 {/* Footer */}
                 <div className={styles.footer}>
-                    {!entry.is_dir && (
+                    {!normalizedEntry.is_dir && (
                         <button
                             className={styles.footerBtn}
-                            onClick={() => handleRevealInExplorer(entry.path)}
+                            onClick={() => handleRevealInExplorer(normalizedEntry.path)}
                         >
                             Reveal in Explorer
                         </button>
