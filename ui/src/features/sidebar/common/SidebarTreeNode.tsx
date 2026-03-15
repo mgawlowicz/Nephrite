@@ -5,8 +5,10 @@ import { isSamePath } from "../../../utils/pathUtils";
 import { getOtherPanelId } from "../../../store/types";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
 import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
+import InfoIcon from "/assets/outlined-icons/new-icons/info.svg?react";
 import styles from "./sidebarShared.module.css";
 import { DirectoryEntry } from "../../../ipc/types";
+import { handleRevealInExplorer, openTerminal } from "../../../ipc/commands";
 
 interface SidebarTreeNodeProps {
     entry: DirectoryEntry;
@@ -31,7 +33,8 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
         loadDirectoryForTree,
         togglePathExpanded,
         collapseOther,
-        collapseBranch
+        collapseBranch,
+        showContextMenu
     } = useAppStore(
         useShallow((s: AppState) => ({
             panels: s.panels,
@@ -42,7 +45,8 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
             loadDirectoryForTree: s.loadDirectoryForTree,
             togglePathExpanded: s.togglePathExpanded,
             collapseOther: s.collapseOther,
-            collapseBranch: s.collapseBranch
+            collapseBranch: s.collapseBranch,
+            showContextMenu: s.showContextMenu
         }))
     );
 
@@ -83,6 +87,81 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
                 onClick={(e) => {
                     e.stopPropagation();
                     onItemClick(entry.path, e);
+                }}
+                onContextMenu={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+
+                    const state = useAppStore.getState();
+                    const activePanelId = state.activePanel;
+                    const panels = state.panels;
+                    const addTab = state.addTab;
+
+                    showContextMenu(e.clientX, e.clientY, [
+                        {
+                            type: "custom_action",
+                            id: "open",
+                            label: "Open",
+                            onClick: () => onItemClick(entry.path, { ctrlKey: false } as any)
+                        },
+                        {
+                            type: "custom_action",
+                            id: "openInNewTab",
+                            label: "Open in New Tab",
+                            onClick: () => {
+                                addTab(activePanelId, entry.path);
+                                const p = panels[activePanelId];
+                                setPanelPath(activePanelId, entry.path, p?.sortKey || "name", p?.sortDir || "asc");
+                            }
+                        },
+                        {
+                            type: "custom_action",
+                            id: "openInOtherPanel",
+                            label: "Open in Other Panel",
+                            onClick: () => {
+                                const state = useAppStore.getState();
+                                let otherPanelId = getOtherPanelId(state, activePanelId);
+                                
+                                if (otherPanelId === activePanelId && state.layout.length < 2) {
+                                    state.splitPanel(activePanelId);
+                                    otherPanelId = useAppStore.getState().layout[1];
+                                }
+                                
+                                state.addTab(otherPanelId, entry.path);
+                                const p = useAppStore.getState().panels[otherPanelId];
+                                setPanelPath(otherPanelId, entry.path, p?.sortKey || "name", p?.sortDir || "asc");
+                            }
+                        },
+                        { type: "separator", id: "sep1" },
+                        {
+                            type: "custom_action",
+                            id: "revealInExplorer",
+                            label: "Reveal in Explorer",
+                            onClick: () => handleRevealInExplorer(entry.path)
+                        },
+                        {
+                            type: "custom_action",
+                            id: "openTerminal",
+                            label: "Open in Terminal",
+                            onClick: () => openTerminal(entry.path)
+                        },
+                        {
+                            type: "custom_action",
+                            id: "copyPath",
+                            label: "Copy path",
+                            onClick: () => {
+                                navigator.clipboard.writeText(entry.path);
+                                useAppStore.getState().addToast("Path copied to clipboard", "success");
+                            }
+                        },
+                        { type: "separator", id: "sep2" },
+                        {
+                            type: "custom_action",
+                            id: "properties",
+                            label: "Properties",
+                            onClick: () => useAppStore.getState().setDetailsModal(entry)
+                        }
+                    ], { panelId: activePanelId, target: null, selection: [] });
                 }}
                 onKeyDown={(e) => {
                     if (e.key === "Enter") {
