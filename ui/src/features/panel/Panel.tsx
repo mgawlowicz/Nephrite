@@ -18,7 +18,6 @@ import Dashboard from "../dashboard/Dashboard";
 import { usePanelContextMenu } from "./hooks/usePanelContextMenu";
 import { commandRegistry } from "../../commands/CommandRegistry";
 import { CommandContext } from "../../commands/types";
-import { DetailsModal } from "./modals/details-modal/DetailsModal";
 import { FilePreviewer } from "../preview/FilePreviewer";
 import { useShallow } from "zustand/react/shallow";
 import { useDroppable } from "@dnd-kit/core";
@@ -39,7 +38,6 @@ export default function Panel({ panelId }: PanelProps) {
     setActivePanel,
     setPanel,
     setDetailsModal,
-    detailsModal
   } = useAppStore(
     useShallow((s) => ({
       panel: getPanel(s, panelId),
@@ -52,7 +50,6 @@ export default function Panel({ panelId }: PanelProps) {
       setActivePanel: s.setActivePanel,
       setPanel: s.setPanel,
       setDetailsModal: s.setDetailsModal,
-      detailsModal: s.detailsModal,
     }))
   );
 
@@ -335,12 +332,6 @@ export default function Panel({ panelId }: PanelProps) {
           <Dashboard />
         )}
       </div>
-
-
-
-      {detailsModal && (
-        <DetailsModal entry={detailsModal} onClose={() => setDetailsModal(null)} />
-      )}
     </div >
   );
 }

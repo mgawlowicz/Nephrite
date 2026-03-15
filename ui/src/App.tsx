@@ -11,11 +11,19 @@ import { ToastContainer } from "./ui/toast/ToastContainer";
 import { ContextMenuOverlay } from "./ui/context-menu/ContextMenuOverlay";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import { QuickLook } from "./features/preview/QuickLook";
+import { DetailsModal } from "./features/panel/modals/details-modal/DetailsModal";
+import { useShallow } from "zustand/react/shallow";
 
 export default function App() {
-    const theme = useAppStore((state) => state.theme);
-    const loadCollections = useAppStore((state) => state.loadCollections);
-    const loadConnections = useAppStore((state) => state.loadConnections);
+    const { theme, loadCollections, loadConnections, detailsModal, setDetailsModal } = useAppStore(
+        useShallow((state) => ({
+            theme: state.theme,
+            loadCollections: state.loadCollections,
+            loadConnections: state.loadConnections,
+            detailsModal: state.detailsModal,
+            setDetailsModal: state.setDetailsModal,
+        }))
+    );
 
     useEffect(() => {
         initEventListeners();
@@ -68,6 +76,9 @@ export default function App() {
             <ToastContainer />
             <ContextMenuOverlay />
             <QuickLook />
+            {detailsModal && (
+                <DetailsModal entry={detailsModal} onClose={() => setDetailsModal(null)} />
+            )}
         </div>
     );
 }

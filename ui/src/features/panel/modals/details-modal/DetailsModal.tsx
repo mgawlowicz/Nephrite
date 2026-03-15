@@ -147,11 +147,11 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 setLastScanned(res.last_scanned);
                 setTopFiles(res.top_files);
 
-                // Consistency fix: Update folderSize from scan result
+                // Update folderSize with counts from the scan result
                 const updatedFolderSize: FolderSizeResult = {
                     total_bytes: res.total_size,
-                    file_count: folderSize?.file_count || 0,
-                    folder_count: folderSize?.folder_count || 0
+                    file_count: res.file_count,
+                    folder_count: res.folder_count
                 };
                 setFolderSize(updatedFolderSize);
 
@@ -202,7 +202,13 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
             performScan(false, mountedRef);
         }
 
-        return () => { mountedRef.current = false; };
+        return () => { 
+            mountedRef.current = false; 
+            // Cancel background operations if modal is closed during work
+            cancelOperation(`folder_size:${entry.path}`).catch(() => {});
+            cancelOperation(`storage_scan:${entry.path}`).catch(() => {});
+            cancelOperation(`file_hash:${entry.path}`).catch(() => {});
+        };
     }, [entry.path, entry.is_dir, performScan, cached]);
 
     const handleCalculateHash = async (algo: "md5" | "sha256") => {
