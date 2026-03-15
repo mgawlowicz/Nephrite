@@ -85,6 +85,10 @@ pub async fn calculate_folder_size(
     path: String,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<FolderSizeResult> {
+    let target_path = path.clone();
+    crate::core::cancellation::cancel_matching_operations(move |id| {
+        id.starts_with("folder_size:") && !id.ends_with(&target_path)
+    });
     vfs.calculate_folder_size(&path).await
 }
 
@@ -94,6 +98,10 @@ pub async fn calculate_file_hash(
     algo: String,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<String> {
+    let target_path = path.clone();
+    crate::core::cancellation::cancel_matching_operations(move |id| {
+        id.starts_with("file_hash:") && !id.ends_with(&target_path)
+    });
     vfs.calculate_file_hash(&path, &algo).await
 }
 

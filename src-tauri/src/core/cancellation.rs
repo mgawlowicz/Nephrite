@@ -30,6 +30,19 @@ pub fn cancel_operation(operation_id: &str) -> bool {
     }
 }
 
+/// Cancel all previously registered operations whose ID matches a predicate.
+pub fn cancel_matching_operations<F>(filter: F)
+where
+    F: Fn(&str) -> bool,
+{
+    let ops = ACTIVE_OPERATIONS.lock().unwrap_or_else(|p| p.into_inner());
+    for (id, flag) in ops.iter() {
+        if filter(id) {
+            flag.store(true, Ordering::Relaxed);
+        }
+    }
+}
+
 /// Remove a completed or cancelled operation from the registry.
 pub fn unregister_operation(operation_id: &str) {
     let mut ops = ACTIVE_OPERATIONS.lock().unwrap_or_else(|p| p.into_inner());

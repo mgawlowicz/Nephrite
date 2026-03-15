@@ -246,9 +246,9 @@ impl VfsProvider for LocalProvider {
                 })
                 .into_iter()
                 .par_bridge()
-                .for_each(|entry_res| {
+                .try_for_each(|entry_res| {
                     if crate::core::cancellation::is_cancelled(&cancel_flag) {
-                        return;
+                        return Err(AppError::Cancelled);
                     }
                     if let Ok(entry) = entry_res {
                         if let Ok(metadata) = entry.metadata() {
@@ -260,11 +260,8 @@ impl VfsProvider for LocalProvider {
                             }
                         }
                     }
-                });
-
-            if crate::core::cancellation::is_cancelled(&cancel_flag) {
-                return Err(AppError::Cancelled);
-            }
+                    Ok(())
+                })?;
 
             Ok(FolderSizeResult {
                 total_bytes: total_bytes.load(Ordering::Relaxed),
