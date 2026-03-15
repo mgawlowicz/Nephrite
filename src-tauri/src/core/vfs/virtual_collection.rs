@@ -88,14 +88,14 @@ impl VfsProvider for VirtualCollectionProvider {
     }
 
     // Pozostałe operacje zablokowane dla root folderu wirtualnej kolekcji.
-    async fn create_folder(&self, _path: &str) -> AppResult<()> {
+    async fn create_folder(&self, _path: &str) -> AppResult<String> {
         Err(AppError::Vfs(
             "Cannot create folder in a virtual collection. Actions on this level are restricted."
                 .to_string(),
         ))
     }
 
-    async fn create_file(&self, _path: &str) -> AppResult<()> {
+    async fn create_file(&self, _path: &str) -> AppResult<String> {
         Err(AppError::Vfs(
             "Cannot create file in a virtual collection.".to_string(),
         ))

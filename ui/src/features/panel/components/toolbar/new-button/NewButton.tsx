@@ -34,8 +34,8 @@ export const NewButton: React.FC = () => {
         const separator = panelPath.endsWith("\\") || panelPath.endsWith("/") ? "" : "/";
         const newFolderPath = `${panelPath}${separator}New Folder`;
         try {
-            await invoke("create_folder", { path: newFolderPath });
-            useAppStore.getState().setEditingPath(activePanel, newFolderPath);
+            const actualPath = await invoke<string>("create_folder", { path: newFolderPath });
+            useAppStore.getState().setEditingPath(activePanel, actualPath);
         } catch (err: unknown) {
             logger.error("Failed to create folder:", err);
             useAppStore.getState().addToast(`Failed to create folder: ${getErrorMessage(err)}`, "error");
@@ -48,8 +48,8 @@ export const NewButton: React.FC = () => {
         const separator = panelPath.endsWith("\\") || panelPath.endsWith("/") ? "" : "/";
         const newFilePath = `${panelPath}${separator}New File.txt`;
         try {
-            await invoke("create_file", { path: newFilePath });
-            useAppStore.getState().setEditingPath(activePanel, newFilePath);
+            const actualPath = await invoke<string>("create_file", { path: newFilePath });
+            useAppStore.getState().setEditingPath(activePanel, actualPath);
         } catch (err: unknown) {
             logger.error("Failed to create file:", err);
             useAppStore.getState().addToast(`Failed to create file: ${getErrorMessage(err)}`, "error");

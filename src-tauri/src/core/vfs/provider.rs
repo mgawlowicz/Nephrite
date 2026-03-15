@@ -17,11 +17,11 @@ pub trait VfsProvider: Send + Sync {
         sort_grouped: bool,
     ) -> AppResult<tokio::sync::mpsc::Receiver<AppResult<Vec<DirectoryEntry>>>>;
 
-    /// Create a new folder at the specified path.
-    async fn create_folder(&self, path: &str) -> AppResult<()>;
+    /// Create a new folder at the specified path. Returns the actual path created.
+    async fn create_folder(&self, path: &str) -> AppResult<String>;
 
-    /// Create an empty file at the specified path.
-    async fn create_file(&self, path: &str) -> AppResult<()>;
+    /// Create an empty file at the specified path. Returns the actual path created.
+    async fn create_file(&self, path: &str) -> AppResult<String>;
 
     /// Rename a file or folder. `new_name` is just the new file name, not a full path.
     async fn rename(&self, old_path: &str, new_name: &str) -> AppResult<()>;

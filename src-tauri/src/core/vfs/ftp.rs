@@ -130,7 +130,7 @@ impl VfsProvider for FtpProvider {
         Ok(rx)
     }
 
-    async fn create_folder(&self, path: &str) -> AppResult<()> {
+    async fn create_folder(&self, path: &str) -> AppResult<String> {
         let (conn_id, remote_path) = FtpPool::parse_path(path);
 
         self.with_connection(&conn_id, move |mut stream| {
@@ -146,10 +146,10 @@ impl VfsProvider for FtpProvider {
         .await?;
 
         self.pool.invalidate_parent_cache(path).await;
-        Ok(())
+        Ok(path.to_string())
     }
 
-    async fn create_file(&self, path: &str) -> AppResult<()> {
+    async fn create_file(&self, path: &str) -> AppResult<String> {
         let (conn_id, remote_path) = FtpPool::parse_path(path);
 
         self.with_connection(&conn_id, move |mut stream| {
@@ -167,7 +167,7 @@ impl VfsProvider for FtpProvider {
         .await?;
 
         self.pool.invalidate_parent_cache(path).await;
-        Ok(())
+        Ok(path.to_string())
     }
 
     async fn rename(&self, old_path: &str, new_name: &str) -> AppResult<()> {
@@ -177,6 +177,10 @@ impl VfsProvider for FtpProvider {
             Some(idx) => format!("{}/{}", &old_remote_path[..idx], new_name),
             None => format!("/{}", new_name),
         };
+
+        if old_remote_path == new_remote_path {
+            return Ok(());
+        }
 
         self.with_connection(&conn_id, move |mut stream| {
             let old_rp = old_remote_path.clone();

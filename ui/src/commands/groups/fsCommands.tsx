@@ -143,8 +143,8 @@ export function registerFsCommands() {
             const separator = panel.path.endsWith("\\") || panel.path.endsWith("/") ? "" : "/";
             const newFolderPath = `${panel.path}${separator}New Folder`;
             try {
-                await createFolder(newFolderPath);
-                state.setEditingPath(ctx.panelId, newFolderPath);
+                const actualPath = await createFolder(newFolderPath);
+                state.setEditingPath(ctx.panelId, actualPath);
             } catch (err: unknown) {
                 state.addToast(getErrorMessage(err), "error");
             }
@@ -162,8 +162,8 @@ export function registerFsCommands() {
             const separator = panel.path.endsWith("\\") || panel.path.endsWith("/") ? "" : "/";
             const newFilePath = `${panel.path}${separator}New File.txt`;
             try {
-                await createFile(newFilePath);
-                state.setEditingPath(ctx.panelId, newFilePath);
+                const actualPath = await createFile(newFilePath);
+                state.setEditingPath(ctx.panelId, actualPath);
             } catch (err: unknown) {
                 state.addToast(getErrorMessage(err), "error");
             }

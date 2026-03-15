@@ -71,11 +71,11 @@ impl VfsRouter {
             .await
     }
 
-    pub async fn create_folder(&self, path: &str) -> AppResult<()> {
+    pub async fn create_folder(&self, path: &str) -> AppResult<String> {
         self.get_provider(path)?.create_folder(path).await
     }
 
-    pub async fn create_file(&self, path: &str) -> AppResult<()> {
+    pub async fn create_file(&self, path: &str) -> AppResult<String> {
         self.get_provider(path)?.create_file(path).await
     }
 

@@ -88,13 +88,17 @@ impl VfsProvider for LocalProvider {
         Ok(rx)
     }
 
-    async fn create_folder(&self, path: &str) -> AppResult<()> {
+    async fn create_folder(&self, path: &str) -> AppResult<String> {
         let clean_path = path.replace("local://", "");
         let path_obj = clean_path.to_string();
-        task::spawn_blocking(move || -> AppResult<()> {
+        let actual_path = task::spawn_blocking(move || -> AppResult<String> {
             let folder_path = Path::new(&path_obj);
+            let parent = folder_path.parent().ok_or(AppError::Vfs("Cannot determine parent directory".to_string()))?;
+            let stem = folder_path.file_stem().and_then(|s| s.to_str()).unwrap_or("New Folder");
             
-            std::fs::create_dir(folder_path).map_err(|e| {
+            let target_path = crate::core::utils::naming::generate_unique_path(parent, stem, "");
+            
+            std::fs::create_dir(&target_path).map_err(|e| {
                 if e.kind() == std::io::ErrorKind::AlreadyExists {
                     AppError::Vfs("Folder already exists.".to_string())
                 } else if e.kind() == std::io::ErrorKind::PermissionDenied {
@@ -104,23 +108,30 @@ impl VfsProvider for LocalProvider {
                 }
             })?;
             
-            Ok(())
+            Ok(target_path.to_string_lossy().to_string())
         })
         .await
         .map_err(|e| AppError::Other(e.to_string()))??;
-        Ok(())
+        
+        let scheme = if path.starts_with("local://") { "local://" } else { "" };
+        Ok(format!("{}{}", scheme, actual_path))
     }
 
-    async fn create_file(&self, path: &str) -> AppResult<()> {
+    async fn create_file(&self, path: &str) -> AppResult<String> {
         let clean_path = path.replace("local://", "");
         let path_obj = clean_path.to_string();
-        task::spawn_blocking(move || -> AppResult<()> {
+        let actual_path = task::spawn_blocking(move || -> AppResult<String> {
             let file_path = Path::new(&path_obj);
+            let parent = file_path.parent().ok_or(AppError::Vfs("Cannot determine parent directory".to_string()))?;
+            let stem = file_path.file_stem().and_then(|s| s.to_str()).unwrap_or("New File");
+            let ext = file_path.extension().and_then(|e| e.to_str()).unwrap_or("");
+            
+            let target_path = crate::core::utils::naming::generate_unique_path(parent, stem, ext);
             
             std::fs::OpenOptions::new()
                 .write(true)
                 .create_new(true)
-                .open(file_path)
+                .open(&target_path)
                 .map_err(|e| {
                     if e.kind() == std::io::ErrorKind::AlreadyExists {
                         AppError::Vfs("File already exists.".to_string())
@@ -131,11 +142,13 @@ impl VfsProvider for LocalProvider {
                     }
                 })?;
                 
-            Ok(())
+            Ok(target_path.to_string_lossy().to_string())
         })
         .await
         .map_err(|e| AppError::Other(e.to_string()))??;
-        Ok(())
+
+        let scheme = if path.starts_with("local://") { "local://" } else { "" };
+        Ok(format!("{}{}", scheme, actual_path))
     }
 
     async fn rename(&self, old_path: &str, new_name: &str) -> AppResult<()> {
@@ -150,16 +163,26 @@ impl VfsProvider for LocalProvider {
                 return Err(AppError::Vfs("Operation not allowed on symbolic links.".to_string()));
             }
 
+            let parent = old_path_obj.parent().ok_or(AppError::Vfs("Cannot determine parent directory".to_string()))?;
+            let old_ext = old_path_obj.extension().and_then(|e| e.to_str()).unwrap_or("");
+            let old_stem = old_path_obj.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+            
+            // Check if name actually changed (case-insensitive on Windows)
+            #[cfg(target_os = "windows")]
+            let name_changed = old_stem.to_lowercase() != new_name_str.to_lowercase();
+            #[cfg(not(target_os = "windows"))]
+            let name_changed = old_stem != new_name_str;
+
+            if !name_changed {
+                return Ok(());
+            }
+
             lazy_static::lazy_static! {
-                static ref NAME_REGEX: Regex = Regex::new(r"^[a-zA-Z0-9 _.-]+$").expect("invalid name regex");
+                static ref NAME_REGEX: Regex = Regex::new(r"^[a-zA-Z0-9 _.[\]()!@#%={}+,-]+$").expect("invalid name regex");
             }
             if !NAME_REGEX.is_match(&new_name_str) {
                 return Err(AppError::Vfs("Invalid characters in new name.".to_string()));
             }
-
-            let parent = old_path_obj.parent().ok_or(AppError::Vfs("Cannot determine parent directory".to_string()))?;
-            
-            let old_ext = old_path_obj.extension().and_then(|e| e.to_str()).unwrap_or("");
             
             let target_path = crate::core::utils::naming::generate_unique_path(parent, &new_name_str, old_ext);
 
