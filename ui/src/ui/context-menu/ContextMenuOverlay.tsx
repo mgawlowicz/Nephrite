@@ -13,7 +13,14 @@ export function ContextMenuOverlay() {
     const hideContextMenu = useAppStore((state) => state.hideContextMenu);
     const menuRef = useRef<HTMLDivElement>(null);
 
-    const [position, setPosition] = useState({ x: 0, y: 0 });
+    const [position, setPosition] = useState({ x: -10000, y: -10000 });
+    const [lastState, setLastState] = useState(contextMenuState);
+
+    // If the menu state has changed, reset position immediately during render
+    if (contextMenuState !== lastState) {
+        setLastState(contextMenuState);
+        setPosition({ x: -10000, y: -10000 });
+    }
 
     useEffect(() => {
         if (!contextMenuState) return;
@@ -107,7 +114,7 @@ export function ContextMenuOverlay() {
             style={{
                 top: position.y,
                 left: position.x,
-                visibility: position.x === 0 && position.y === 0 && contextMenuState.x !== 0 ? 'hidden' : 'visible'
+                visibility: position.x <= -1000 ? 'hidden' : 'visible'
             }}
             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
             onMouseDown={(e) => e.stopPropagation()} // Prevent clicking inside menu from closing it

@@ -3,7 +3,7 @@ import styles from "../../common/sidebarShared.module.css";
 import { useAppStore } from "../../../../store/useAppStore";
 import { useShallow } from "zustand/react/shallow";
 import { AppState } from "../../../../store/types";
-import { setPanelPath } from "../../../../ipc/commands";
+import { setPanelPath, handleRevealInExplorer, openTerminal } from "../../../../ipc/commands";
 import type { DirectoryEntry } from "../../../../ipc/types";
 import { isSamePath } from "../../../../utils/pathUtils";
 import { getOtherPanelId } from "../../../../store/types";
@@ -15,6 +15,7 @@ import UsbIcon from "/assets/outlined-icons/new-icons/usb-fill.svg?react";
 import DatabaseIcon from "/assets/outlined-icons/new-icons/collections-icons/database-fill.svg?react";
 import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
 import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
+import InfoIcon from "/assets/outlined-icons/new-icons/info.svg?react";
 import { AddRemoteModal } from "../../../../ui/modals/AddRemoteModal";
 import { ConfirmModal } from "../../../../ui/modals/ConfirmModal";
 import { SidebarTreeNode } from "../../common/SidebarTreeNode";
@@ -179,6 +180,64 @@ export const Local: React.FC = () => {
                                     showContextMenu(e.clientX, e.clientY, [
                                         {
                                             type: "custom_action",
+                                            id: "open",
+                                            label: "Open",
+                                            onClick: () => handleClick(d.mount_point, { ctrlKey: false } as any)
+                                        },
+                                        {
+                                            type: "custom_action",
+                                            id: "openInNewTab",
+                                            label: "Open in New Tab",
+                                            onClick: () => {
+                                                const state = useAppStore.getState();
+                                                state.addTab(activePanel, d.mount_point);
+                                                const p = state.panels[activePanel];
+                                                setPanelPath(activePanel, d.mount_point, p?.sortKey || "name", p?.sortDir || "asc");
+                                            }
+                                        },
+                                        {
+                                            type: "custom_action",
+                                            id: "openInOtherPanel",
+                                            label: "Open in Other Panel",
+                                            onClick: () => {
+                                                const state = useAppStore.getState();
+                                                let otherPanel = getOtherPanelId(state, activePanel);
+                                                
+                                                if (otherPanel === activePanel && state.layout.length < 2) {
+                                                    state.splitPanel(activePanel);
+                                                    otherPanel = useAppStore.getState().layout[1];
+                                                }
+                                                
+                                                state.addTab(otherPanel, d.mount_point);
+                                                const p = useAppStore.getState().panels[otherPanel];
+                                                setPanelPath(otherPanel, d.mount_point, p?.sortKey || "name", p?.sortDir || "asc");
+                                            }
+                                        },
+                                        { type: "separator", id: "sep1" },
+                                        {
+                                            type: "custom_action",
+                                            id: "revealInExplorer",
+                                            label: "Reveal in Explorer",
+                                            onClick: () => handleRevealInExplorer(d.mount_point)
+                                        },
+                                        {
+                                            type: "custom_action",
+                                            id: "openTerminal",
+                                            label: "Open in Terminal",
+                                            onClick: () => openTerminal(d.mount_point)
+                                        },
+                                        {
+                                            type: "custom_action",
+                                            id: "copyPath",
+                                            label: "Copy path",
+                                            onClick: () => {
+                                                navigator.clipboard.writeText(d.mount_point);
+                                                useAppStore.getState().addToast("Path copied to clipboard", "success");
+                                            }
+                                        },
+                                        { type: "separator", id: "sep2" },
+                                        {
+                                            type: "custom_action",
                                             id: "properties",
                                             label: "Properties",
                                             onClick: () => useAppStore.getState().setDetailsModal(d)
@@ -208,6 +267,64 @@ export const Local: React.FC = () => {
                                     e.preventDefault();
                                     e.stopPropagation();
                                     showContextMenu(e.clientX, e.clientY, [
+                                        {
+                                            type: "custom_action",
+                                            id: "open",
+                                            label: "Open",
+                                            onClick: () => handleClick(d.mount_point, { ctrlKey: false } as any)
+                                        },
+                                        {
+                                            type: "custom_action",
+                                            id: "openInNewTab",
+                                            label: "Open in New Tab",
+                                            onClick: () => {
+                                                const state = useAppStore.getState();
+                                                state.addTab(activePanel, d.mount_point);
+                                                const p = state.panels[activePanel];
+                                                setPanelPath(activePanel, d.mount_point, p?.sortKey || "name", p?.sortDir || "asc");
+                                            }
+                                        },
+                                        {
+                                            type: "custom_action",
+                                            id: "openInOtherPanel",
+                                            label: "Open in Other Panel",
+                                            onClick: () => {
+                                                const state = useAppStore.getState();
+                                                let otherPanel = getOtherPanelId(state, activePanel);
+                                                
+                                                if (otherPanel === activePanel && state.layout.length < 2) {
+                                                    state.splitPanel(activePanel);
+                                                    otherPanel = useAppStore.getState().layout[1];
+                                                }
+                                                
+                                                state.addTab(otherPanel, d.mount_point);
+                                                const p = useAppStore.getState().panels[otherPanel];
+                                                setPanelPath(otherPanel, d.mount_point, p?.sortKey || "name", p?.sortDir || "asc");
+                                            }
+                                        },
+                                        { type: "separator", id: "sep1" },
+                                        {
+                                            type: "custom_action",
+                                            id: "revealInExplorer",
+                                            label: "Reveal in Explorer",
+                                            onClick: () => handleRevealInExplorer(d.mount_point)
+                                        },
+                                        {
+                                            type: "custom_action",
+                                            id: "openTerminal",
+                                            label: "Open in Terminal",
+                                            onClick: () => openTerminal(d.mount_point)
+                                        },
+                                        {
+                                            type: "custom_action",
+                                            id: "copyPath",
+                                            label: "Copy path",
+                                            onClick: () => {
+                                                navigator.clipboard.writeText(d.mount_point);
+                                                useAppStore.getState().addToast("Path copied to clipboard", "success");
+                                            }
+                                        },
+                                        { type: "separator", id: "sep2" },
                                         {
                                             type: "custom_action",
                                             id: "properties",
@@ -240,6 +357,52 @@ export const Local: React.FC = () => {
                                         e.preventDefault();
                                         e.stopPropagation();
                                         showContextMenu(e.clientX, e.clientY, [
+                                            {
+                                                type: "custom_action",
+                                                id: "open",
+                                                label: "Open",
+                                                onClick: () => handleClick(path, { ctrlKey: false } as any)
+                                            },
+                                            {
+                                                type: "custom_action",
+                                                id: "openInNewTab",
+                                                label: "Open in New Tab",
+                                                onClick: () => {
+                                                    const state = useAppStore.getState();
+                                                    state.addTab(activePanel, path);
+                                                    const p = state.panels[activePanel];
+                                                    setPanelPath(activePanel, path, p?.sortKey || "name", p?.sortDir || "asc");
+                                                }
+                                            },
+                                            {
+                                                type: "custom_action",
+                                                id: "openInOtherPanel",
+                                                label: "Open in Other Panel",
+                                                onClick: () => {
+                                                    const state = useAppStore.getState();
+                                                    let otherPanel = getOtherPanelId(state, activePanel);
+                                                    
+                                                    if (otherPanel === activePanel && state.layout.length < 2) {
+                                                        state.splitPanel(activePanel);
+                                                        otherPanel = useAppStore.getState().layout[1];
+                                                    }
+                                                    
+                                                    state.addTab(otherPanel, path);
+                                                    const p = useAppStore.getState().panels[otherPanel];
+                                                    setPanelPath(otherPanel, path, p?.sortKey || "name", p?.sortDir || "asc");
+                                                }
+                                            },
+                                            { type: "separator", id: "sep1" },
+                                            {
+                                                type: "custom_action",
+                                                id: "copyAddress",
+                                                label: "Copy address",
+                                                onClick: () => {
+                                                    navigator.clipboard.writeText(path);
+                                                    useAppStore.getState().addToast("Address copied to clipboard", "success");
+                                                }
+                                            },
+                                            { type: "separator", id: "sep2" },
                                             {
                                                 type: "custom_action",
                                                 id: "removeConnection",

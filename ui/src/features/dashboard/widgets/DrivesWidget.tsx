@@ -3,7 +3,9 @@ import styles from "../dashboard.module.css";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { useAppStore } from "../../../store/useAppStore";
 import { getOtherPanelId } from "../../../store/types";
-import { setPanelPath, ConnectionProfile } from "../../../ipc/commands";
+import { setPanelPath, ConnectionProfile, handleRevealInExplorer, openTerminal } from "../../../ipc/commands";
+import InfoIcon from "/assets/outlined-icons/new-icons/info.svg?react";
+import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
 import { formatBytes } from "../../../utils/formatters";
 import SectionWrapper from "../components/SectionWrapper";
 import sectionStyles from "../components/SectionWrapper.module.css";
@@ -114,6 +116,120 @@ export default function DrivesWidget(props: WrapperProps) {
         };
     };
 
+    const handleContextMenu = (e: React.MouseEvent, d: DriveItem) => {
+        e.preventDefault();
+        e.stopPropagation();
+
+        const mountPoint = d.mount_point;
+        const state = useAppStore.getState();
+        const activePanelId = state.activePanel;
+        const panels = state.panels;
+        const addTab = state.addTab;
+
+        const items = [
+            {
+                type: "custom_action",
+                id: "open",
+                label: "Open",
+                onClick: () => handleDriveClick({ ctrlKey: false } as any, mountPoint)
+            },
+            {
+                type: "custom_action",
+                id: "openInNewTab",
+                label: "Open in New Tab",
+                onClick: () => {
+                    addTab(activePanelId, mountPoint);
+                    const p = panels[activePanelId];
+                    setPanelPath(activePanelId, mountPoint, p?.sortKey || "name", p?.sortDir || "asc");
+                }
+            },
+            {
+                type: "custom_action",
+                id: "openInOtherPanel",
+                label: "Open in Other Panel",
+                onClick: () => {
+                    const state = useAppStore.getState();
+                    let otherPanelId = getOtherPanelId(state, activePanelId);
+                    
+                    if (otherPanelId === activePanelId && state.layout.length < 2) {
+                        state.splitPanel(activePanelId);
+                        otherPanelId = useAppStore.getState().layout[1];
+                    }
+                    
+                    state.addTab(otherPanelId, mountPoint);
+                    const p = useAppStore.getState().panels[otherPanelId];
+                    setPanelPath(otherPanelId, mountPoint, p?.sortKey || "name", p?.sortDir || "asc");
+                }
+            },
+            { type: "separator", id: "sep1" }
+        ];
+
+        if (!d.isNet) {
+            items.push(
+                {
+                    type: "custom_action",
+                    id: "revealInExplorer",
+                    label: "Reveal in Explorer",
+                    onClick: () => handleRevealInExplorer(mountPoint)
+                } as any,
+                {
+                    type: "custom_action",
+                    id: "openTerminal",
+                    label: "Open in Terminal",
+                    onClick: () => openTerminal(mountPoint)
+                } as any,
+                {
+                    type: "custom_action",
+                    id: "copyPath",
+                    label: "Copy path",
+                    onClick: () => {
+                        navigator.clipboard.writeText(mountPoint);
+                        useAppStore.getState().addToast("Path copied to clipboard", "success");
+                    }
+                } as any
+            );
+        } else {
+            items.push(
+                {
+                    type: "custom_action",
+                    id: "copyAddress",
+                    label: "Copy address",
+                    onClick: () => {
+                        navigator.clipboard.writeText(mountPoint);
+                        useAppStore.getState().addToast("Address copied to clipboard", "success");
+                    }
+                } as any
+            );
+        }
+
+        items.push({ type: "separator", id: "sep2" } as any);
+
+        if (!d.isNet) {
+            items.push({
+                type: "custom_action",
+                id: "properties",
+                label: "Properties",
+                onClick: () => useAppStore.getState().setDetailsModal(d as any)
+            } as any);
+        } else {
+            items.push({
+                type: "custom_action",
+                id: "removeConnection",
+                label: "Remove Connection",
+                icon: <TrashIcon className="strokeIcon" />,
+                onClick: () => {
+                    setConfirmModalData({
+                        open: true,
+                        id: d.connection?.id || "",
+                        name: d.short_label
+                    });
+                }
+            } as any);
+        }
+
+        showContextMenu(e.clientX, e.clientY, items as any, { panelId: activePanelId, target: null, selection: [] });
+    };
+
     return (
         <>
             <SectionWrapper color="#ff7445" title="Local" {...props}>
@@ -127,6 +243,7 @@ export default function DrivesWidget(props: WrapperProps) {
                                     {...getDriveProps(d)}
                                     onClick={(e) => handleDriveClick(e, d.mount_point)}
                                     onDetailsClick={() => useAppStore.getState().setDetailsModal(d)}
+                                    onContextMenu={(e) => handleContextMenu(e, d)}
                                 />
                             ))}
                         </div>
@@ -142,6 +259,7 @@ export default function DrivesWidget(props: WrapperProps) {
                                     {...getDriveProps(d)}
                                     onClick={(e) => handleDriveClick(e, d.mount_point)}
                                     onDetailsClick={() => useAppStore.getState().setDetailsModal(d)}
+                                    onContextMenu={(e) => handleContextMenu(e, d)}
                                 />
                             ))}
                         </div>
@@ -176,25 +294,7 @@ export default function DrivesWidget(props: WrapperProps) {
                                     formatted_created: ""
                                 });
                             }}
-                            onContextMenu={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                showContextMenu(e.clientX, e.clientY, [
-                                    {
-                                        type: "custom_action",
-                                        id: "removeConnection",
-                                        label: "Remove Connection",
-                                        icon: "/assets/outlined-icons/new-icons/cube.svg",
-                                        onClick: () => {
-                                            setConfirmModalData({
-                                                open: true,
-                                                id: d.connection?.id || "",
-                                                name: d.short_label
-                                            });
-                                        }
-                                    }
-                                ], { panelId: "left", target: null, selection: [] });
-                            }}
+                            onContextMenu={(e) => handleContextMenu(e, d)}
                         />
                     ))}
 

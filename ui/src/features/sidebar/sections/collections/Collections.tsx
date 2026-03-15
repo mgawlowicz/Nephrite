@@ -196,10 +196,17 @@ export const Collections: React.FC = () => {
                                                     id: "openInOtherPanel",
                                                     label: "Open in Other Panel",
                                                     onClick: () => {
-                                                        const otherPanel = getOtherPanelId(useAppStore.getState(), activePanel);
-                                                        addTab(otherPanel, targetPath);
-                                                        const p = panels[otherPanel];
-                                                        setPanelPath(otherPanel, targetPath, p?.sortKey || "name", p?.sortDir || "asc");
+                                                        const state = useAppStore.getState();
+                                                        let otherPanelId = getOtherPanelId(state, activePanel);
+                                                        
+                                                        if (otherPanelId === activePanel && state.layout.length < 2) {
+                                                            state.splitPanel(activePanel);
+                                                            otherPanelId = useAppStore.getState().layout[1];
+                                                        }
+                                                        
+                                                        state.addTab(otherPanelId, targetPath);
+                                                        const p = useAppStore.getState().panels[otherPanelId];
+                                                        setPanelPath(otherPanelId, targetPath, p?.sortKey || "name", p?.sortDir || "asc");
                                                     }
                                                 },
                                                 { type: "separator", id: "sep1" },
