@@ -76,8 +76,8 @@ export interface UISlice {
     toggleSidebarPinned: () => void;
     setClipboardAvailable: (value: boolean) => void;
     setClipboardSourceDir: (dir: string | null) => void;
-    detailsModal: DirectoryEntry | null;
-    setDetailsModal: (entry: DirectoryEntry | null) => void;
+    detailsModal: DirectoryEntry | DiskInfo | null;
+    setDetailsModal: (entry: DirectoryEntry | DiskInfo | null) => void;
     quickLookEntry: DirectoryEntry | null;
     setQuickLookEntry: (entry: DirectoryEntry | null) => void;
 }

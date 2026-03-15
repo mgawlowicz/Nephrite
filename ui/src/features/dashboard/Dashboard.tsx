@@ -8,7 +8,6 @@ import {
     DragEndEvent,
     DragOverlay,
     DragStartEvent,
-    defaultDropAnimationSideEffects
 } from "@dnd-kit/core";
 import {
     arrayMove,
@@ -25,12 +24,8 @@ import RecentWidget from "./widgets/RecentWidget";
 import CollectionsWidget from "./widgets/CollectionsWidget";
 import CloudWidget from "./widgets/CloudWidget";
 import DevicesWidget from "./widgets/DevicesWidget";
-import { DriveDetailsModal } from "./modals/DriveDetailsModal";
-import { FtpDetailsModal } from "./modals/FtpDetailsModal";
 
 export default function Dashboard() {
-    const { type: modalType, data: modalData } = useAppStore((state) => state.dashboardModal);
-    const setDashboardModal = useAppStore((state) => state.setDashboardModal);
     const widgetOrder = useAppStore((state) => state.widgetOrder);
     const setWidgetOrder = useAppStore((state) => state.setWidgetOrder);
 
@@ -110,13 +105,6 @@ export default function Dashboard() {
                     ) : null}
                 </DragOverlay>
             </DndContext>
-
-            {modalType === "drive" && (
-                <DriveDetailsModal drive={modalData as any} onClose={() => setDashboardModal(null)} />
-            )}
-            {modalType === "ftp" && (
-                <FtpDetailsModal drive={modalData as any} onClose={() => setDashboardModal(null)} />
-            )}
         </div>
     );
 }

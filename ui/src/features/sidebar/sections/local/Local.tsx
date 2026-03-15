@@ -173,6 +173,18 @@ export const Local: React.FC = () => {
                                 onClick={handleClick}
                                 selectionLabel={getDiskLabel(d.mount_point)}
                                 children={directoryTree[d.mount_point]}
+                                onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    showContextMenu(e.clientX, e.clientY, [
+                                        {
+                                            type: "custom_action",
+                                            id: "properties",
+                                            label: "Properties",
+                                            onClick: () => useAppStore.getState().setDetailsModal(d)
+                                        }
+                                    ], { panelId: activePanel, target: null, selection: [] });
+                                }}
                             />
                         ))}
 
@@ -192,6 +204,18 @@ export const Local: React.FC = () => {
                                 onClick={handleClick}
                                 selectionLabel={getDiskLabel(d.mount_point)}
                                 children={directoryTree[d.mount_point]}
+                                onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    showContextMenu(e.clientX, e.clientY, [
+                                        {
+                                            type: "custom_action",
+                                            id: "properties",
+                                            label: "Properties",
+                                            onClick: () => useAppStore.getState().setDetailsModal(d)
+                                        }
+                                    ], { panelId: activePanel, target: null, selection: [] });
+                                }}
                             />
                         ))}
 
