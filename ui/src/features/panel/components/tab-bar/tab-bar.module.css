@@ -40,8 +40,8 @@
     padding: 10px 16px 8px 16px;
     min-width: 124px;
     max-width: 180px;
-    background-color: var(--panel-bg);
-    cursor: default;
+    background-color: transparent;
+    cursor: pointer;
     user-select: none;
     font-size: 14px;
     color: var(--panel-text-dim);
@@ -75,18 +75,25 @@
     color: var(--panel-text-active);
 }
 
+.tab.active:hover {
+    filter: brightness(1.2);
+}
+
 .dragging .tab:hover {
     background-color: var(--panel-bg);
     color: var(--panel-text-dim);
 }
 
 .tab.active {
-    /* background-color: var(--panel-input-bg); */
-    color: var(--panel-text-active);
-    /* box-shadow: inset 0px 2px 0px 0px var(--accent); */
+    background-color: var(--panel-bg);
+    color: var(--panel-text);
 }
 
-.tab.active::before {
+.tab.active.panelActive {
+    color: var(--panel-text-active);
+}
+
+.tab::before {
     content: '';
     position: absolute;
     top: 1px;
@@ -94,18 +101,21 @@
     right: 0;
     height: 1px;
     background-color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.tab.active.panelActive::before {
+    opacity: 1;
 }
 
 .tab.dragOverlay {
-    background-color: var(--panel-bg-hover);
-    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
-    opacity: 1 !important;
+    background-color: var(--panel-bg);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    opacity: 0.8 !important;
     z-index: 100000;
     pointer-events: none;
-}
-
-.tab.dragOverlay.active {
-    box-shadow: inset 0px 2px 0px 0px var(--accent), 0 4px 12px rgba(0, 0, 0, 0.2);
+    color: var(--panel-text-active);
 }
 
 .tabIcon {

@@ -3,6 +3,7 @@
    height: 100%;
    overflow: hidden;
    background-color: transparent;
+   position: relative;
 }
 
 /* Hard enforce minimum width on panels to prevent resize to 0 */
@@ -70,4 +71,41 @@
 .resizeHandle:hover .accentLine,
 .resizeHandle[data-resize-handle-state="drag"] .accentLine {
    opacity: 1;
+}
+
+.sideDropZone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 60px;
+  z-index: 1000;
+  pointer-events: auto;
+  transition: background-color 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sideDropZone.left {
+  left: 0;
+}
+
+.sideDropZone.right {
+  right: 0;
+}
+
+.sideDropZone.isOver {
+  background-color: rgba(64, 255, 128, 0.1);
+}
+
+.dropIndicator {
+  width: 4px;
+  height: 100%;
+  background-color: var(--accent);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.sideDropZone.isOver .dropIndicator {
+  opacity: 1;
 }

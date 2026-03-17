@@ -1,6 +1,7 @@
 import { commandRegistry } from "../CommandRegistry";
 import { useAppStore } from "../../store/useAppStore";
 import { setPanelPath } from "../../ipc/commands";
+import { DirectoryEntry } from "../../ipc/types";
 import { getErrorMessage } from "../../utils/errorUtils";
 
 export function registerUiCommands() {
@@ -10,7 +11,10 @@ export function registerUiCommands() {
         shortcut: "Ctrl + A",
         isVisible: (ctx) => ctx.target === null,
         execute: async (ctx) => {
-            useAppStore.getState().selectAll(ctx.panelId);
+            const state = useAppStore.getState();
+            if (state.activePanel === ctx.panelId) {
+                state.selectAll(ctx.panelId);
+            }
         }
     });
 
@@ -35,10 +39,14 @@ export function registerUiCommands() {
                     formatted_size: "",
                     modified: Date.now() / 1000,
                     formatted_date: "",
+                    created: Date.now() / 1000,
+                    formatted_created: "",
+                    owner: "",
+                    permissions: "",
                     is_system: false,
                     restricted: false,
                     has_subdirs: true,
-                });
+                } as DirectoryEntry);
             }
         }
     });

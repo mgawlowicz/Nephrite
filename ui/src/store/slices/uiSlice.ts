@@ -14,11 +14,11 @@ export const createUISlice: StateCreator<AppState, [], [], UISlice> = (set) => (
     showContextMenu: (x, y, items, context) => set({ contextMenu: { x, y, items, context } }),
     hideContextMenu: () => set({ contextMenu: null }),
 
-    setTheme: (theme) => set({ theme }),
-    setSidebarPinned: (pinned) => set({ isSidebarPinned: pinned }),
+    setTheme: (theme: "light" | "dark") => set({ theme }),
+    setSidebarPinned: (pinned: boolean) => set({ isSidebarPinned: pinned }),
     toggleSidebarPinned: () => set((state) => ({ isSidebarPinned: !state.isSidebarPinned })),
-    setClipboardAvailable: (value) => set({ clipboardAvailable: value }),
-    setClipboardSourceDir: (dir) => set({ clipboardSourceDir: dir }),
+    setClipboardAvailable: (value: boolean) => set({ clipboardAvailable: value }),
+    setClipboardSourceDir: (dir: string | null) => set({ clipboardSourceDir: dir }),
     setDetailsModal: (entry) => set({ detailsModal: entry }),
     setQuickLookEntry: (entry) => set({ quickLookEntry: entry }),
 });

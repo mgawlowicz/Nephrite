@@ -20,6 +20,7 @@ interface ListViewProps {
     onContextMenu: (e: React.MouseEvent, entry: DirectoryEntry) => void;
     onAuxClick: (e: React.MouseEvent, entry: DirectoryEntry) => void;
     onRename: (path: string, newName: string) => void;
+    setActivePanel: (panelId: string) => void;
 }
 
 export const ListView = ({
@@ -28,12 +29,14 @@ export const ListView = ({
     editingPath,
     isRoot,
     isEmpty,
+    panelId,
     onSelect,
     onOpen,
     onGoUp,
     onContextMenu,
     onAuxClick,
     onRename,
+    setActivePanel,
 }: ListViewProps) => {
     const [isScrolling, setIsScrolling] = React.useState(false);
     // rows: optional GoUp + entries + optional empty message
@@ -49,12 +52,16 @@ export const ListView = ({
                     className={listStyles.fileRow}
                     onMouseDown={(e) => {
                         e.stopPropagation();
+                        setActivePanel(panelId);
                         if (e.button === 0 && e.detail === 2) {
                             e.preventDefault();
                             onGoUp();
                         }
                     }}
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setActivePanel(panelId);
+                    }}
                     style={{ fontWeight: "bold" }}
                 >
                     <div className={listStyles.fileName}>

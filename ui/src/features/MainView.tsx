@@ -17,25 +17,22 @@ import {
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
+  useDroppable,
 } from "@dnd-kit/core";
 import { TabItem } from "./panel/components/tab-bar/SortableTab";
-import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
-import HouseIcon from "/assets/outlined-icons/new-icons/house-fill.svg?react";
-import FileIcon from "/assets/outlined-icons/new-icons/file-fill.svg?react";
-import FileTextIcon from "/assets/outlined-icons/new-icons/file-text-fill.svg?react";
+import { TabIcon } from "./panel/components/tab-bar/TabIcon";
+import { getTabLabel } from "../utils/tabUtils";
 import { Tab } from "../store/types";
 
 import { useShallow } from "zustand/react/shallow";
-import { createPortal } from "react-dom";
-import tabStyles from "./panel/components/tab-bar/tab-bar.module.css"; // Assuming tabStyles is needed for the DragOverlay content
-
 export default function MainView() {
-  const { layout, panels, moveTab, moveTabToPanel, connections, collections } = useAppStore(
+  const { layout, panels, moveTab, moveTabToPanel, moveTabToNewPanel, connections, collections } = useAppStore(
     useShallow(state => ({
       layout: state.layout,
       panels: state.panels,
       moveTab: state.moveTab,
       moveTabToPanel: state.moveTabToPanel,
+      moveTabToNewPanel: state.moveTabToNewPanel,
       connections: state.connections,
       collections: state.collections,
     }))
@@ -118,8 +115,8 @@ export default function MainView() {
     }
 
     // 3. Check if dropped over a main panel area (appending to tabs)
-    if (destPanelId === "" && overId.startsWith("panel-")) {
-        destPanelId = overId.replace("panel-", "");
+    if (destPanelId === "" && overId && (layout.includes(overId as string) || Object.keys(panels).includes(overId as string))) {
+        destPanelId = overId as string;
         destIndex = panels[destPanelId].tabs.length;
     }
 
@@ -131,6 +128,10 @@ export default function MainView() {
       } else {
         moveTabToPanel(srcPanelId, destPanelId, srcIndex, destIndex);
       }
+    } else if (srcPanelId && typeof overId === 'string' && overId.startsWith("split-")) {
+        const parts = overId.split("-");
+        const position = parts[parts.length - 1] as 'left' | 'right';
+        moveTabToNewPanel(srcPanelId, srcIndex, position);
     }
   };
 
@@ -141,89 +142,6 @@ export default function MainView() {
 
   const activeTab = getActiveTab();
 
-  const getFolderName = (tab: Tab, panelId: string) => {
-    if (tab.viewMode === "quick-view") {
-        const otherPanelId = layout.length > 1 ? layout.find(id => id !== panelId) : panelId;
-        const otherPanel = otherPanelId ? panels[otherPanelId] : null;
-        const previewPath = otherPanel?.selected[0];
-        if (previewPath) {
-            return previewPath.split(/[\\\/]/).pop() || "Quick View";
-        }
-        return "Quick View";
-    }
-
-    const path = tab.path;
-    if (!path || path === "") return "Home";
-
-    if (path.startsWith("ftp://")) {
-        const pathWithoutScheme = path.slice(6);
-        const segments = pathWithoutScheme.split("/").filter(Boolean);
-        if (segments.length === 0) return "FTP";
-        if (segments.length === 1) {
-            const connId = segments[0];
-            const conn = connections.find(c => c.id === connId);
-            return conn ? `FTP: ${conn.label}` : `FTP: ${connId}`;
-        }
-        return segments[segments.length - 1];
-    }
-
-    if (path.startsWith("vfs://collection/")) {
-        const id = path.slice(17);
-        const col = collections.find(c => c.id === id);
-        return col ? col.label : `Collection`;
-    }
-
-    const cleanPath = path.replace(/[\\\/]$/, "");
-    const parts = cleanPath.split(/[\\\/]/);
-    return parts[parts.length - 1] || path;
-  };
-
-  const getIconNode = (tab: Tab, panelId: string) => {
-    if (tab.viewMode === "quick-view") {
-        const otherPanelId = layout.length > 1 ? layout.find(id => id !== panelId) : panelId;
-        const otherPanel = otherPanelId ? panels[otherPanelId] : null;
-        const previewPath = otherPanel?.selected[0];
-        
-        if (previewPath) {
-            const ext = previewPath.split('.').pop()?.toLowerCase() || '';
-            if (['txt', 'md', 'json', 'ts', 'tsx', 'js', 'jsx', 'rs', 'toml'].includes(ext)) {
-                return <FileTextIcon style={{ width: 14, height: 14, marginRight: 6, opacity: 0.7 }} />;
-            }
-            return <FileIcon style={{ width: 14, height: 14, marginRight: 6, opacity: 0.7 }} />;
-        }
-        return <FileIcon style={{ width: 14, height: 14, marginRight: 6, opacity: 0.7 }} />;
-    }
-
-    if (!tab.path || tab.path === "") {
-        return <HouseIcon style={{ width: 14, height: 14, marginRight: 6, opacity: 0.7 }} />;
-    } else if (tab.path.startsWith("vfs://collection/")) {
-        const id = tab.path.slice(17);
-        const currentCollection = collections.find((c) => c.id === id);
-        if (currentCollection && currentCollection.icon) {
-            return (
-                <div
-                    style={{
-                        backgroundColor: currentCollection.color || "currentColor",
-                        WebkitMaskImage: `url(${currentCollection.icon})`,
-                        maskImage: `url(${currentCollection.icon})`,
-                        WebkitMaskRepeat: "no-repeat",
-                        maskRepeat: "no-repeat",
-                        WebkitMaskSize: "contain",
-                        maskSize: "contain",
-                        width: "14px",
-                        height: "14px",
-                        marginRight: "6px",
-                        display: "inline-block",
-                        opacity: 0.7
-                    }}
-                />
-            );
-        }
-        return <FolderIcon style={{ width: 14, height: 14, marginRight: 6, opacity: 0.7 }} />;
-    } else {
-        return <FolderIcon style={{ width: 14, height: 14, marginRight: 6, opacity: 0.7 }} />;
-    }
-  };
 
   return (
     <DndContext
@@ -273,8 +191,9 @@ export default function MainView() {
           <div style={{ pointerEvents: 'none' }}>
             <TabItem
               isActive={panels[activePanelId].activeTabIndex === panels[activePanelId].tabs.indexOf(activeTab)}
-              label={getFolderName(activeTab, activePanelId)}
-              iconNode={getIconNode(activeTab, activePanelId)}
+              isPanelActive={useAppStore.getState().activePanel === activePanelId}
+              label={getTabLabel(activeTab, activePanelId, useAppStore.getState())}
+              iconNode={<TabIcon tab={activeTab} panelId={activePanelId} />}
               onClick={() => { }}
               onClose={() => { }}
               isDragOverlay={true}

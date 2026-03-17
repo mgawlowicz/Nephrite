@@ -14,56 +14,73 @@ import { GridView } from "./views/GridView";
 import { SkeletonView } from "./views/skeleton/SkeletonView";
 import { usePanelActions } from "./hooks/usePanelActions";
 import { usePanelSelection } from "./hooks/usePanelSelection";
-import Dashboard from "../dashboard/Dashboard";
 import { usePanelContextMenu } from "./hooks/usePanelContextMenu";
-import { commandRegistry } from "../../commands/CommandRegistry";
-import { CommandContext } from "../../commands/types";
+import { usePanelShortcuts } from "./hooks/usePanelShortcuts";
+import { usePanelFiltering } from "./hooks/usePanelFiltering";
+import Dashboard from "../dashboard/Dashboard";
 import { FilePreviewer } from "../preview/FilePreviewer";
 import { useShallow } from "zustand/react/shallow";
-import { useDroppable } from "@dnd-kit/core";
+import { useDroppable, useDndContext } from "@dnd-kit/core";
 
 interface PanelProps {
   panelId: string;
 }
+
+const SplitDropZone = ({ panelId, position, variant = 'split' }: { panelId: string; position: 'left' | 'right' | 'full', variant?: 'split' | 'move' }) => {
+  const { active } = useDndContext();
+  const { setNodeRef, isOver } = useDroppable({
+    id: variant === 'move' ? panelId : `split-${panelId}-${position}`,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={[
+        styles.splitDropZone,
+        position === 'left' ? styles.splitLeft : position === 'right' ? styles.splitRight : styles.splitFull,
+        isOver ? styles.isOverSplit : "",
+        active ? styles.isDraggingActive : ""
+      ].join(" ")}
+    >
+      <div className={styles.splitIndicator} />
+    </div>
+  );
+};
 
 export default function Panel({ panelId }: PanelProps) {
   const {
     panel,
     editingPath,
     activePanel,
-    setFilterType,
+    layout,
+    setIsFilterActive,
     setFilter,
-    setFilterActive,
+    setFilterType,
     clearSelection,
     setActivePanel,
     setPanel,
-    setDetailsModal,
   } = useAppStore(
     useShallow((s) => ({
       panel: getPanel(s, panelId),
       editingPath: s.editingPaths[panelId] || null,
       activePanel: s.activePanel,
-      setFilterType: s.setFilterType,
+      layout: s.layout,
+      setIsFilterActive: s.setIsFilterActive,
       setFilter: s.setFilter,
-      setFilterActive: s.setFilterActive,
+      setFilterType: s.setFilterType,
       clearSelection: s.clearSelection,
       setActivePanel: s.setActivePanel,
       setPanel: s.setPanel,
-      setDetailsModal: s.setDetailsModal,
     }))
   );
 
-  const { setNodeRef, isOver } = useDroppable({
-    id: `panel-${panelId}`,
-  });
-
-  // Reset filter on navigation
-  useEffect(() => {
-    if (!panel) return;
-    setFilterType(panelId, null);
-    setFilter(panelId, "");
-    setFilterActive(panelId, false);
-  }, [panel?.path, panelId, setFilterType, setFilter, setFilterActive]);
+  const { filteredEntries, uniqueExtensions } = usePanelFiltering(
+    panelId,
+    panel,
+    setIsFilterActive,
+    setFilter,
+    setFilterType
+  );
 
   const activeTab = useMemo(() => {
     if (!panel) return null;
@@ -79,66 +96,9 @@ export default function Panel({ panelId }: PanelProps) {
   // --- Logic Hooks ---
   const { navigateTo, goUp, openEntry, rename, addTabAndNavigate } = usePanelActions(panelId);
   const { handleContextMenu, handleEmptyContextMenu } = usePanelContextMenu(panelId);
+  const { handleSelect } = usePanelSelection(panelId, useMemo(() => filteredEntries.map((e) => e.path), [filteredEntries]));
 
-  // Show skeleton only after 150ms to avoid flicker on fast navigations
-  useEffect(() => {
-    if (!panel.loading) {
-      setShowSkeleton(false);
-      return;
-    }
-    const timer = setTimeout(() => setShowSkeleton(true), 150);
-    return () => clearTimeout(timer);
-  }, [panel.loading]);
-
-  // --- Sorting & Root Logic ---
-  const isRoot = useMemo(() => {
-    if (!panel.path) return true;
-    if (panel.path.startsWith("vfs://collection/")) return true;
-    const cleanPath = panel.path.replace(/^\\\\\?\\\s*/, "");
-    return cleanPath === "/" || /^[A-Z]:\\?$/i.test(cleanPath);
-  }, [panel.path]);
-
-  const filteredEntries = useMemo(() => {
-    let result = panel.entries;
-
-    // Apply Type Filter
-    if (panel.filterType) {
-      if (panel.filterType === "folders") {
-        result = result.filter((e) => e.is_dir);
-      } else if (panel.filterType === "files") {
-        result = result.filter((e) => !e.is_dir);
-      } else {
-        // Filter by extension (e.g. ".txt", "(no ext)")
-        const ext = panel.filterType.toLowerCase();
-        if (ext === "(no ext)") {
-          result = result.filter((e) => !e.is_dir && !e.name.includes("."));
-        } else {
-          result = result.filter((e) => !e.is_dir && e.name.toLowerCase().endsWith(ext));
-        }
-      }
-    }
-
-    return result;
-  }, [panel.entries, panel.filterType]);
-
-  const uniqueExtensions = useMemo(() => {
-    const exts = new Set<string>();
-    panel.entries.forEach(e => {
-      if (!e.is_dir) {
-        const parts = e.name.split('.');
-        if (parts.length > 1) {
-          exts.add('.' + parts.pop()?.toLowerCase());
-        } else {
-          exts.add('(no ext)');
-        }
-      }
-    });
-    return Array.from(exts).sort();
-  }, [panel.entries]);
-
-  const sortedPaths = useMemo(() => filteredEntries.map((e) => e.path), [filteredEntries]);
-
-  const { handleSelect } = usePanelSelection(panelId, sortedPaths);
+  usePanelShortcuts(panelId, activePanel, panel);
 
   const previewEntry = useAppStore((state) => {
     if (activeTab?.viewMode !== "quick-view") return null;
@@ -187,77 +147,29 @@ export default function Panel({ panelId }: PanelProps) {
     }
   }, [panelId, addTabAndNavigate]);
 
+  // Ensure backend is synchronized with this panel ID on mount (essential for new split panels)
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Reaguj tylko jeśli ten panel jest aktywny
-      if (activePanel !== panelId) return;
+    if (panel.path) {
+      setPanelPath(panelId, panel.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
+    }
+  }, []);
 
-      const isInput = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
-      if (isInput) return;
+  // Show skeleton only after 150ms to avoid flicker on fast navigations
+  useEffect(() => {
+    if (!panel.loading) {
+      setShowSkeleton(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowSkeleton(true), 150);
+    return () => clearTimeout(timer);
+  }, [panel.loading]);
 
-      const target = panel.selected.length === 1
-        ? panel.entries.find(e => e.path === panel.selected[0]) || null
-        : null;
-
-      const context: CommandContext = {
-        panelId,
-        target,
-        selection: panel.selected,
-      };
-
-      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === "n") {
-        e.preventDefault();
-        commandRegistry.execute("fs.newFolder", context);
-      } else if (e.ctrlKey && e.key.toLowerCase() === "a") {
-        e.preventDefault();
-        commandRegistry.execute("ui.selectAll", context);
-      } else if (e.ctrlKey && e.key.toLowerCase() === "c") {
-        e.preventDefault();
-        commandRegistry.execute("fs.copy", context);
-      } else if (e.ctrlKey && e.key.toLowerCase() === "x") {
-        e.preventDefault();
-        commandRegistry.execute("fs.cut", context);
-      } else if (e.ctrlKey && e.key.toLowerCase() === "v") {
-        e.preventDefault();
-        commandRegistry.execute("fs.paste", context);
-      } else if (e.ctrlKey && (e.key === ">" || e.key === ".")) {
-        e.preventDefault();
-        if (panel.selected.length === 1) {
-          commandRegistry.execute("core.openInOtherPanel", context);
-        }
-      } else if (e.ctrlKey && e.key === "ArrowRight") {
-        e.preventDefault();
-        commandRegistry.execute("ui.navigateRight", context);
-      } else if (e.ctrlKey && e.key === "ArrowLeft") {
-        e.preventDefault();
-        commandRegistry.execute("ui.navigateLeft", context);
-      } else if (e.ctrlKey && (e.key === "?" || e.key === "/")) {
-        e.preventDefault();
-        commandRegistry.execute("ui.splitPanel", context);
-      } else if (e.ctrlKey && e.key.toLowerCase() === "q") {
-        e.preventDefault();
-        commandRegistry.execute("ui.toggleQuickView", context);
-      } else if (e.key === " ") {
-        e.preventDefault();
-        commandRegistry.execute("core.quickLook", context);
-      } else if (e.key === "Delete") {
-        e.preventDefault();
-        commandRegistry.execute("fs.delete", context);
-      } else if (e.key === "F2") {
-        e.preventDefault();
-        commandRegistry.execute("fs.rename", context);
-      } else if (e.altKey && e.key === "Enter") {
-        e.preventDefault();
-        commandRegistry.execute("ui.properties", context);
-      } else if (e.key === "Enter" && panel.selected.length === 1 && !e.altKey) {
-        // Core Open via Enter key is technically handleable via commandRegistry but we can just use it
-        e.preventDefault();
-        commandRegistry.execute("core.open", context);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [panelId, activePanel, panel]);
+  const isRoot = useMemo(() => {
+    if (!panel.path) return true;
+    if (panel.path.startsWith("vfs://collection/")) return true;
+    const cleanPath = panel.path.replace(/^\\\\\?\\\s*/, "");
+    return cleanPath === "/" || /^[A-Z]:\\?$/i.test(cleanPath);
+  }, [panel.path]);
 
   return (
     <div
@@ -266,10 +178,17 @@ export default function Panel({ panelId }: PanelProps) {
       onContextMenu={(e) => e.preventDefault()}
     >
       <TabBar panelId={panelId} />
-      <div 
-        ref={setNodeRef} 
-        className={[styles.panelDroppable, isOver ? styles.isOver : ""].join(" ")}
+      <div
+        className={styles.panelDroppable}
       >
+        {layout.length < 2 ? (
+          <>
+            <SplitDropZone panelId={panelId} position="left" variant="split" />
+            <SplitDropZone panelId={panelId} position="right" variant="split" />
+          </>
+        ) : (
+          <SplitDropZone panelId={panelId} position="full" variant="move" />
+        )}
         {panel.path ? (
           <>
             {activeTab?.viewMode !== "quick-view" && (
@@ -306,6 +225,7 @@ export default function Panel({ panelId }: PanelProps) {
                       onContextMenu={handleContextMenu}
                       onAuxClick={handleAuxClick}
                       onRename={rename}
+                      setActivePanel={setActivePanel}
                     />
                   ) : activeTab?.viewMode === "grid" ? (
                     <GridView
@@ -319,9 +239,15 @@ export default function Panel({ panelId }: PanelProps) {
                       onContextMenu={handleContextMenu}
                       onAuxClick={handleAuxClick}
                       onRename={rename}
+                      panelId={panelId}
+                      setActivePanel={setActivePanel}
+                    />
+                  ) : activeTab?.viewMode === "quick-view" ? (
+                    <FilePreviewer
+                      entry={previewEntry}
                     />
                   ) : (
-                    <FilePreviewer entry={previewEntry} />
+                    <Dashboard />
                   )}
                 </>
               )}
@@ -332,6 +258,6 @@ export default function Panel({ panelId }: PanelProps) {
           <Dashboard />
         )}
       </div>
-    </div >
+    </div>
   );
 }

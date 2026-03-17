@@ -1,5 +1,6 @@
 import type { DirectoryEntry, DiskInfo, ConnectionProfile } from "../ipc/types";
 import type { MenuItem, CommandContext } from "../commands/types";
+import { isSamePath } from "../utils/pathUtils";
 
 // --- Base Types ---
 
@@ -103,13 +104,14 @@ export interface PanelSlice {
     setEditingPath: (panelId: string, path: string | null) => void;
     setFilter: (panelId: string, query: string) => void;
     setFilterType: (panelId: string, type: string | null) => void;
-    setFilterActive: (panelId: string, active: boolean) => void;
+    setIsFilterActive: (panelId: string, active: boolean) => void;
     toggleFilter: (panelId: string) => void;
     setSortGrouped: (panelId: string, grouped: boolean) => void;
-    setSortActive: (panelId: string, active: boolean) => void;
+    setIsSortActive: (panelId: string, active: boolean) => void;
     toggleSort: (panelId: string) => void;
     splitPanel: (panelId: string) => void;
     closePanel: (panelId: string) => void;
+    moveTabToNewPanel: (srcPanelId: string, srcIndex: number, position: 'left' | 'right') => void;
 }
 
 export interface NavigationSlice {
@@ -192,6 +194,8 @@ export interface AppState extends
 
 // --- Helpers ---
 
+// --- Selectors ---
+
 export const getPanel = (state: AppState, panelId: string): PanelState => state.panels[panelId];
 
 export const getOtherPanelId = (state: AppState, panelId: string): string => {
@@ -200,4 +204,29 @@ export const getOtherPanelId = (state: AppState, panelId: string): string => {
     const idx = allIds.indexOf(panelId);
     if (idx === -1) return allIds[0];
     return allIds[(idx + 1) % allIds.length];
+};
+
+/**
+ * Returns a stable reference to a panel's state. 
+ */
+export const selectPanel = (state: AppState, panelId: string) => state.panels[panelId];
+
+/**
+ * Returns whether a path is active in any panel.
+ */
+export const selectIsPathActive = (state: AppState, path: string) => {
+    return Object.values(state.panels).some(p => isSamePath(p.path, path));
+};
+
+/**
+ * Returns the label for a path based on which panels are displaying it.
+ */
+export const selectPathLabel = (state: AppState, path: string) => {
+    const labels: string[] = [];
+    state.layout.forEach((panelId, index) => {
+        if (isSamePath(state.panels[panelId]?.path, path)) {
+            labels.push((index + 1).toString());
+        }
+    });
+    return labels.length > 0 ? labels.join(", ") : null;
 };
