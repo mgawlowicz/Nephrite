@@ -20,17 +20,39 @@ import { usePanelFiltering } from "./hooks/usePanelFiltering";
 import Dashboard from "../dashboard/Dashboard";
 import { FilePreviewer } from "../preview/FilePreviewer";
 import { useShallow } from "zustand/react/shallow";
-import { useDroppable } from "@dnd-kit/core";
+import { useDroppable, useDndContext } from "@dnd-kit/core";
 
 interface PanelProps {
   panelId: string;
 }
+
+const SplitDropZone = ({ panelId, position, variant = 'split' }: { panelId: string; position: 'left' | 'right' | 'full', variant?: 'split' | 'move' }) => {
+  const { active } = useDndContext();
+  const { setNodeRef, isOver } = useDroppable({
+    id: variant === 'move' ? panelId : `split-${panelId}-${position}`,
+  });
+
+  return (
+    <div
+      ref={setNodeRef}
+      className={[
+        styles.splitDropZone,
+        position === 'left' ? styles.splitLeft : position === 'right' ? styles.splitRight : styles.splitFull,
+        isOver ? styles.isOverSplit : "",
+        active ? styles.isDraggingActive : ""
+      ].join(" ")}
+    >
+      <div className={styles.splitIndicator} />
+    </div>
+  );
+};
 
 export default function Panel({ panelId }: PanelProps) {
   const {
     panel,
     editingPath,
     activePanel,
+    layout,
     setIsFilterActive,
     setFilter,
     setFilterType,
@@ -42,6 +64,7 @@ export default function Panel({ panelId }: PanelProps) {
       panel: getPanel(s, panelId),
       editingPath: s.editingPaths[panelId] || null,
       activePanel: s.activePanel,
+      layout: s.layout,
       setIsFilterActive: s.setIsFilterActive,
       setFilter: s.setFilter,
       setFilterType: s.setFilterType,
@@ -50,10 +73,6 @@ export default function Panel({ panelId }: PanelProps) {
       setPanel: s.setPanel,
     }))
   );
-
-  const { setNodeRef, isOver } = useDroppable({
-    id: `panel-${panelId}`,
-  });
 
   const { filteredEntries, uniqueExtensions } = usePanelFiltering(
     panelId,
@@ -128,6 +147,13 @@ export default function Panel({ panelId }: PanelProps) {
     }
   }, [panelId, addTabAndNavigate]);
 
+  // Ensure backend is synchronized with this panel ID on mount (essential for new split panels)
+  useEffect(() => {
+    if (panel.path) {
+      setPanelPath(panelId, panel.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
+    }
+  }, []);
+
   // Show skeleton only after 150ms to avoid flicker on fast navigations
   useEffect(() => {
     if (!panel.loading) {
@@ -152,10 +178,17 @@ export default function Panel({ panelId }: PanelProps) {
       onContextMenu={(e) => e.preventDefault()}
     >
       <TabBar panelId={panelId} />
-      <div 
-        ref={setNodeRef} 
-        className={[styles.panelDroppable, isOver ? styles.isOver : ""].join(" ")}
+      <div
+        className={styles.panelDroppable}
       >
+        {layout.length < 2 ? (
+          <>
+            <SplitDropZone panelId={panelId} position="left" variant="split" />
+            <SplitDropZone panelId={panelId} position="right" variant="split" />
+          </>
+        ) : (
+          <SplitDropZone panelId={panelId} position="full" variant="move" />
+        )}
         {panel.path ? (
           <>
             {activeTab?.viewMode !== "quick-view" && (
@@ -209,8 +242,12 @@ export default function Panel({ panelId }: PanelProps) {
                       panelId={panelId}
                       setActivePanel={setActivePanel}
                     />
+                  ) : activeTab?.viewMode === "quick-view" ? (
+                    <FilePreviewer
+                      entry={previewEntry}
+                    />
                   ) : (
-                    <FilePreviewer entry={previewEntry} />
+                    <Dashboard />
                   )}
                 </>
               )}
@@ -221,6 +258,6 @@ export default function Panel({ panelId }: PanelProps) {
           <Dashboard />
         )}
       </div>
-    </div >
+    </div>
   );
 }

@@ -111,6 +111,7 @@ export interface PanelSlice {
     toggleSort: (panelId: string) => void;
     splitPanel: (panelId: string) => void;
     closePanel: (panelId: string) => void;
+    moveTabToNewPanel: (srcPanelId: string, srcIndex: number, position: 'left' | 'right') => void;
 }
 
 export interface NavigationSlice {

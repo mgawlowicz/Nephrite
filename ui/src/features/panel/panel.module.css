@@ -118,11 +118,70 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
-    transition: background-color 0.2s;
     position: relative;
 }
 
-.panelDroppable.isOver {
-    background-color: var(--panel-bg-hover);
-    box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.1);
+.splitDropZone {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1000;
+    pointer-events: none; /* Block nothing by default */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.2s;
+}
+
+.isDraggingActive {
+    pointer-events: auto; /* Enable dropping when a drag is in progress */
+}
+
+.splitLeft, .splitRight {
+    width: 50%;
+}
+
+.splitLeft {
+    left: 0;
+}
+
+.splitRight {
+    right: 0;
+}
+
+.splitFull {
+    left: 0;
+    right: 0;
+    width: 100%;
+}
+
+.splitFull .splitIndicator {
+    display: none; /* No green line for simple move actions */
+}
+
+.isOverSplit {
+    background-color: rgba(128, 128, 128, 0.1); /* Subtle but visible gray highlight */
+}
+
+.splitIndicator {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+    pointer-events: none;
+}
+
+.splitLeft .splitIndicator {
+    left: 0;
+}
+
+.splitRight .splitIndicator {
+    right: 0;
+}
+
+.isOverSplit .splitIndicator {
+    opacity: 1;
 }
