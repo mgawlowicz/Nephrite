@@ -7,7 +7,8 @@ export const usePanelSelection = (panelId: string, sortedPaths: string[]) => {
         selectSingle,
         toggleSelect,
         selectRange,
-        setMultiSelectMode
+        setMultiSelectMode,
+        setActivePanel
     } = useAppStore();
 
     const handleSelect = useCallback((
@@ -17,6 +18,7 @@ export const usePanelSelection = (panelId: string, sortedPaths: string[]) => {
         setLastClicked: (path: string | null) => void
     ) => {
         event.stopPropagation();
+        setActivePanel(panelId);
 
         if (event.shiftKey && lastClicked) {
             selectRange(panelId, lastClicked, entryPath, sortedPaths);

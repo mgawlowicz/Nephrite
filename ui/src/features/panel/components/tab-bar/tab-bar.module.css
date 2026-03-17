@@ -81,12 +81,15 @@
 }
 
 .tab.active {
-    /* background-color: var(--panel-input-bg); */
-    color: var(--panel-text-active);
-    /* box-shadow: inset 0px 2px 0px 0px var(--accent); */
+    background-color: var(--panel-input-bg);
+    color: var(--panel-text);
 }
 
-.tab.active::before {
+.tab.active.panelActive {
+    color: var(--panel-text-active);
+}
+
+.tab::before {
     content: '';
     position: absolute;
     top: 1px;
@@ -94,6 +97,12 @@
     right: 0;
     height: 1px;
     background-color: var(--accent);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.tab.active.panelActive::before {
+    opacity: 1;
 }
 
 .tab.dragOverlay {

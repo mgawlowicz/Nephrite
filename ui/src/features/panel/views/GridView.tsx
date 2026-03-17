@@ -18,6 +18,8 @@ interface GridViewProps {
     onContextMenu: (e: React.MouseEvent, entry: DirectoryEntry) => void;
     onAuxClick: (e: React.MouseEvent, entry: DirectoryEntry) => void;
     onRename: (path: string, newName: string) => void;
+    panelId: string;
+    setActivePanel: (panelId: string) => void;
 }
 
 // Custom list container that acts as a CSS Grid
@@ -45,6 +47,8 @@ export const GridView = ({
     onContextMenu,
     onAuxClick,
     onRename,
+    panelId,
+    setActivePanel,
 }: GridViewProps) => {
     const [isScrolling, setIsScrolling] = React.useState(false);
 
@@ -60,12 +64,16 @@ export const GridView = ({
                     className={gridStyles.gridItem}
                     onMouseDown={(e) => {
                         e.stopPropagation();
+                        setActivePanel(panelId);
                         if (e.button === 0 && e.detail === 2) {
                             e.preventDefault();
                             onGoUp();
                         }
                     }}
-                    onClick={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        setActivePanel(panelId);
+                    }}
                 >
                     <div className={gridStyles.gridItemIcon}>
                         <ArrowBendLeftUpIcon

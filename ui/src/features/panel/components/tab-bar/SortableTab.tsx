@@ -12,10 +12,11 @@ export interface TabItemProps {
     onClose: (e: React.MouseEvent) => void;
     title?: string;
     isDragOverlay?: boolean;
+    isPanelActive?: boolean;
 }
 
 export const TabItem = React.forwardRef<HTMLDivElement, TabItemProps & React.HTMLAttributes<HTMLDivElement>>(({
-    isActive, label, iconNode, onClick, onClose, title, isDragOverlay, style, ...rest
+    isActive, label, iconNode, onClick, onClose, title, isDragOverlay, isPanelActive, style, ...rest
 }, ref) => {
     return (
         <div
@@ -25,6 +26,7 @@ export const TabItem = React.forwardRef<HTMLDivElement, TabItemProps & React.HTM
             className={[
                 styles.tab,
                 isActive ? styles.active : "",
+                isPanelActive ? styles.panelActive : "",
                 isDragOverlay ? styles.dragOverlay : "",
             ].join(" ")}
             onClick={onClick}

@@ -101,7 +101,7 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             }
         })),
 
-    setFilterActive: (panelId, active) =>
+    setIsFilterActive: (panelId, active) =>
         set((state) => {
             const panel = state.panels[panelId];
             if (!panel) return state;
@@ -141,7 +141,7 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             }
         })),
 
-    setSortActive: (panelId, active) =>
+    setIsSortActive: (panelId, active) =>
         set((state) => {
             const panel = state.panels[panelId];
             if (!panel) return state;

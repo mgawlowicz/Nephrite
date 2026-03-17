@@ -8,18 +8,18 @@ import type { DirectoryEntry } from "../../../../ipc/types";
 import { isSamePath } from "../../../../utils/pathUtils";
 import { getOtherPanelId } from "../../../../store/types";
 import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
-import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
 import OrangeCircleIcon from "/assets/outlined-icons/new-icons/circle-fill-orange.svg?react";
 import HardDriveIcon from "/assets/outlined-icons/new-icons/hard-drive-fill.svg?react";
 import UsbIcon from "/assets/outlined-icons/new-icons/usb-fill.svg?react";
 import DatabaseIcon from "/assets/outlined-icons/new-icons/collections-icons/database-fill.svg?react";
 import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
 import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
-import InfoIcon from "/assets/outlined-icons/new-icons/info.svg?react";
 import { AddRemoteModal } from "../../../../ui/modals/AddRemoteModal";
 import { ConfirmModal } from "../../../../ui/modals/ConfirmModal";
 import { SidebarTreeNode } from "../../common/SidebarTreeNode";
 import { DiskItem } from "./components/DiskItem";
+import { selectPathLabel, selectIsPathActive } from "../../../../store/types";
+import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
 
 
 
@@ -31,8 +31,6 @@ export const Local: React.FC = () => {
         disks,
         connections,
         removeConnection,
-        panels,
-        activePanel,
         addTab,
         loadDirectoryForTree,
         togglePathExpanded,
@@ -41,14 +39,12 @@ export const Local: React.FC = () => {
         collapseOther,
         collapseBranch,
         showContextMenu,
-        closeTab
+        activePanel
     } = useAppStore(
         useShallow((s: AppState) => ({
             disks: s.disks,
             connections: s.connections,
             removeConnection: s.removeConnection,
-            panels: s.panels,
-            activePanel: s.activePanel,
             addTab: s.addTab,
             loadDirectoryForTree: s.loadDirectoryForTree,
             togglePathExpanded: s.togglePathExpanded,
@@ -57,8 +53,12 @@ export const Local: React.FC = () => {
             collapseOther: s.collapseOther,
             collapseBranch: s.collapseBranch,
             showContextMenu: s.showContextMenu,
-            closeTab: s.closeTab
+            activePanel: s.activePanel
         }))
+    );
+
+    const panelPaths = useAppStore(
+        useShallow((s: AppState) => s.layout.map(id => s.panels[id]?.path))
     );
 
     const [confirmModalData, setConfirmModalData] = useState<{ open: boolean, id: string, name: string }>({ open: false, id: "", name: "" });
@@ -94,24 +94,18 @@ export const Local: React.FC = () => {
         await setPanelPath(panelId, path, pUpdated?.sortKey || "type", pUpdated?.sortDir || "asc");
     };
 
-    const getDiskLabel = (mount: string) => {
+    const getPathLabelReactive = (path: string) => {
         const labels: string[] = [];
-        let index = 1;
-        for (const panelId of Object.keys(panels)) {
-            if (isSamePath(panels[panelId].path, mount)) labels.push(index.toString());
-            index++;
-        }
+        panelPaths.forEach((p, index) => {
+            if (isSamePath(p, path)) {
+                labels.push((index + 1).toString());
+            }
+        });
         return labels.length > 0 ? labels.join(", ") : null;
     };
 
-    const getDirLabel = (path: string) => {
-        const labels: string[] = [];
-        let index = 1;
-        for (const panelId of Object.keys(panels)) {
-            if (isSamePath(panels[panelId].path, path)) labels.push(index.toString());
-            index++;
-        }
-        return labels.length > 0 ? labels.join(", ") : null;
+    const isPathActiveReactive = (path: string) => {
+        return panelPaths.some(p => isSamePath(p, path));
     };
 
     const handleExpand = async (path: string) => {
@@ -168,11 +162,11 @@ export const Local: React.FC = () => {
                                 path={d.mount_point}
                                 label={`Disk (${d.short_label})`}
                                 Icon={HardDriveIcon}
-                                isActive={Object.values(panels).some(p => isSamePath(p.path, d.mount_point))}
+                                isActive={isPathActiveReactive(d.mount_point)}
                                 isExpanded={!!expandedPaths[d.mount_point]}
                                 onExpand={handleExpand}
                                 onClick={handleClick}
-                                selectionLabel={getDiskLabel(d.mount_point)}
+                                selectionLabel={getPathLabelReactive(d.mount_point)}
                                 children={directoryTree[d.mount_point]}
                                 onContextMenu={(e) => {
                                     e.preventDefault();
@@ -257,11 +251,11 @@ export const Local: React.FC = () => {
                                 path={d.mount_point}
                                 label={`USB (${d.short_label})`}
                                 Icon={UsbIcon}
-                                isActive={Object.values(panels).some(p => isSamePath(p.path, d.mount_point))}
+                                isActive={isPathActiveReactive(d.mount_point)}
                                 isExpanded={!!expandedPaths[d.mount_point]}
                                 onExpand={handleExpand}
                                 onClick={handleClick}
-                                selectionLabel={getDiskLabel(d.mount_point)}
+                                selectionLabel={getPathLabelReactive(d.mount_point)}
                                 children={directoryTree[d.mount_point]}
                                 onContextMenu={(e) => {
                                     e.preventDefault();
@@ -347,11 +341,11 @@ export const Local: React.FC = () => {
                                     label={`FTP: ${conn.label}`}
                                     Icon={DatabaseIcon}
                                     iconStyle={{ filter: "invert(63%) sepia(87%) saturate(2227%) hue-rotate(301deg) brightness(97%) contrast(92%)" }}
-                                    isActive={Object.values(panels).some(p => isSamePath(p.path, path))}
+                                    isActive={isPathActiveReactive(path)}
                                     isExpanded={!!expandedPaths[path]}
                                     onExpand={handleExpand}
                                     onClick={handleClick}
-                                    selectionLabel={getDiskLabel(path)}
+                                    selectionLabel={getPathLabelReactive(path)}
                                     children={directoryTree[path]}
                                     onContextMenu={(e: React.MouseEvent) => {
                                         e.preventDefault();

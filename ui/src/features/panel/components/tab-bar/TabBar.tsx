@@ -27,17 +27,21 @@ import { AppState, Tab, getOtherPanelId } from "../../../../store/types";
 export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
     const {
         panel,
+        activePanel,
         closeTab,
         connections,
         collections
     } = useAppStore(
         useShallow((s: AppState) => ({
             panel: s.panels[panelId],
+            activePanel: s.activePanel,
             closeTab: s.closeTab,
             connections: s.connections,
             collections: s.collections
         }))
     );
+
+    const isPanelActive = activePanel === panelId;
 
     const { addTabAndNavigate, switchTabAndNavigate } = usePanelActions(panelId);
     const plusBtnRef = useRef<HTMLButtonElement>(null);
@@ -170,6 +174,7 @@ export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
                             key={tab.id}
                             id={tab.id}
                             isActive={panel.activeTabIndex === index}
+                            isPanelActive={isPanelActive}
                             label={getFolderName(tab, index)}
                             iconNode={getIconNode(tab)}
                             onClick={() => switchTabAndNavigate(index)}
