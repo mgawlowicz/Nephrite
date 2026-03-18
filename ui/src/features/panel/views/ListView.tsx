@@ -14,7 +14,7 @@ interface ListViewProps {
     isRoot: boolean;
     isEmpty: boolean;
     panelId: string;
-    onSelect: (e: React.MouseEvent, path: string) => void;
+    onSelect: (e: React.MouseEvent | React.KeyboardEvent | undefined, path: string) => void;
     onOpen: (entry: DirectoryEntry | { path: string; is_dir: boolean }) => void;
     onGoUp: () => void;
     onContextMenu: (e: React.MouseEvent, entry: DirectoryEntry) => void;
@@ -119,7 +119,7 @@ export const ListView = ({
             components={{
                 Header: () => <div style={{ height: "16px" }} />,
                 Footer: () => <div style={{ height: "16px" }} />,
-                List: React.forwardRef<HTMLDivElement, any>(({ style, children }, ref) => (
+                List: React.forwardRef<HTMLDivElement, { style?: React.CSSProperties; children?: React.ReactNode }>(({ style, children }, ref) => (
                     <div ref={ref} style={style} className={listStyles.fileListContent}>
                         {children}
                     </div>

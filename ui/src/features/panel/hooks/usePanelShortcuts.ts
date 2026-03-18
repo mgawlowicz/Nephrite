@@ -2,11 +2,13 @@ import { useEffect } from "react";
 import { commandRegistry } from "../../../commands/CommandRegistry";
 import { CommandContext } from "../../../commands/types";
 import { PanelState } from "../../../store/types";
+import { DirectoryEntry } from "../../../ipc/types";
 
 export const usePanelShortcuts = (
     panelId: string,
     activePanel: string,
-    panel: PanelState
+    panel: PanelState,
+    entries: DirectoryEntry[]
 ) => {
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -17,7 +19,7 @@ export const usePanelShortcuts = (
             if (isInput) return;
 
             const target = panel.selected.length === 1
-                ? panel.entries.find(entry => entry.path === panel.selected[0]) || null
+                ? entries.find(entry => entry.path === panel.selected[0]) || null
                 : null;
 
             const context: CommandContext = {

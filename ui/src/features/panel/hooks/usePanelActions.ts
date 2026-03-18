@@ -8,37 +8,37 @@ import { logger } from "../../../utils/logger";
 import { validateFileName } from "../../../utils/validation";
 
 export const usePanelActions = (panelId: string) => {
-    const {
-        panels,
-        setEditingPath,
-        switchTab,
-        addTab,
-        addToast
-    } = useAppStore();
-
-    const panel = panels[panelId];
+    const setEditingPath = useAppStore((s) => s.setEditingPath);
+    const switchTab = useAppStore((s) => s.switchTab);
+    const addTab = useAppStore((s) => s.addTab);
+    const addToast = useAppStore((s) => s.addToast);
 
     const navigateTo = useCallback(async (path: string) => {
+        const state = useAppStore.getState();
+        const panel = state.panels[panelId];
+
         // Navigate to Home/Dashboard
         if (!path) {
-            useAppStore.getState().setPanel(panelId, { path: "", entries: [], selected: [], loading: false });
+            state.setPanel(panelId, { path: "", selected: [], loading: false });
             return;
         }
 
         // Set loading state before calling backend
-        useAppStore.getState().setPanel(panelId, { loading: true });
-        useAppStore.getState().logRecentActivity?.(path, true);
+        state.setPanel(panelId, { loading: true });
+        state.logRecentActivity?.(path, true);
 
         try {
             await setPanelPath(panelId, path, panel?.sortKey || "type", panel?.sortDir || "asc", panel?.sortGrouped ?? true);
         } catch (err: unknown) {
             logger.error("Navigation failed:", err);
             addToast(`Access denied: Cannot open "${path}". ${getErrorMessage(err)}`, "warning");
-            useAppStore.getState().setPanel(panelId, { loading: false });
+            state.setPanel(panelId, { loading: false });
         }
-    }, [panelId, addToast, panel]);
+    }, [panelId, addToast]);
 
     const switchTabAndNavigate = useCallback(async (index: number) => {
+        const state = useAppStore.getState();
+        const panel = state.panels[panelId];
         if (!panel) return;
         const targetTab = panel.tabs[index];
         if (!targetTab) return;
@@ -46,16 +46,16 @@ export const usePanelActions = (panelId: string) => {
         switchTab(panelId, index);
 
         if (targetTab.path) {
-            useAppStore.getState().setPanel(panelId, { loading: true });
+            state.setPanel(panelId, { loading: true });
             try {
                 await setPanelPath(panelId, targetTab.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
             } catch (err: unknown) {
                 logger.error("Tab switch navigation failed:", err);
                 addToast(`Could not open "${targetTab.path}": ${getErrorMessage(err)}`, "error");
-                useAppStore.getState().setPanel(panelId, { loading: false });
+                state.setPanel(panelId, { loading: false });
             }
         }
-    }, [panelId, panel, switchTab, addToast]);
+    }, [panelId, switchTab, addToast]);
 
     const addTabAndNavigate = useCallback(async (path?: string, targetId: string = panelId) => {
         if (!path) {
@@ -65,7 +65,8 @@ export const usePanelActions = (panelId: string) => {
 
         // Add tab first, then navigate
         addTab(targetId, path);
-        useAppStore.getState().setPanel(targetId, { loading: true });
+        const stateBefore = useAppStore.getState();
+        stateBefore.setPanel(targetId, { loading: true });
 
         try {
             const targetPanelObj = useAppStore.getState().panels[targetId];
@@ -75,9 +76,10 @@ export const usePanelActions = (panelId: string) => {
             addToast(`Access Denied: Could not open "${path}". \n${err}`, "warning");
             useAppStore.getState().setPanel(targetId, { loading: false });
         }
-    }, [panelId, addTab, addToast]);
+    }, [addTab, addToast, panelId]);
 
     const goUp = useCallback(async () => {
+        const panel = useAppStore.getState().panels[panelId];
         if (!panel?.path) return;
         try {
             const parent: string | null = await invoke("get_parent_path", { path: panel.path });
@@ -88,7 +90,7 @@ export const usePanelActions = (panelId: string) => {
             logger.error("Failed to go up:", err);
             addToast(`Failed to navigate up: ${getErrorMessage(err)}`, "error");
         }
-    }, [panel?.path, navigateTo, addToast]);
+    }, [panelId, navigateTo, addToast]);
 
     const openEntry = useCallback(async (entry: DirectoryEntry | { path: string, is_dir: boolean }) => {
         if (entry.is_dir) {

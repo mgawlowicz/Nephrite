@@ -1,25 +1,31 @@
-import { useMemo, useEffect } from "react";
+import React, { useMemo, useEffect } from "react";
 import { DirectoryEntry } from "../../../ipc/types";
 import { PanelState } from "../../../store/types";
 
 export const usePanelFiltering = (
     panelId: string,
     panel: PanelState | null,
+    entries: DirectoryEntry[],
     setIsFilterActive: (panelId: string, active: boolean) => void,
     setFilter: (panelId: string, query: string) => void,
     setFilterType: (panelId: string, type: string | null) => void
 ) => {
+    const lastPathRef = React.useRef<string | null>(null);
+
     // Reset filter on navigation
     useEffect(() => {
         if (!panel) return;
+        if (panel.path === lastPathRef.current) return;
+        lastPathRef.current = panel.path;
+
         if (panel.filterType !== null) setFilterType(panelId, null);
         if (panel.filterQuery !== "") setFilter(panelId, "");
         if (panel.isFilterActive !== false) setIsFilterActive(panelId, false);
-    }, [panel?.path, panelId]);
+    }, [panel?.path, panelId, setFilterType, setFilter, setIsFilterActive]);
 
     const filteredEntries = useMemo(() => {
         if (!panel) return [];
-        let result = panel.entries;
+        let result = entries;
 
         // Apply Type Filter
         if (panel.filterType) {
@@ -38,13 +44,18 @@ export const usePanelFiltering = (
             }
         }
 
+        // Apply string search filter if active
+        if (panel.filterQuery) {
+            const q = panel.filterQuery.toLowerCase();
+            result = result.filter(e => e.name.toLowerCase().includes(q));
+        }
+
         return result;
-    }, [panel?.entries, panel?.filterType]);
+    }, [entries, panel?.filterType, panel?.filterQuery, panel]);
 
     const uniqueExtensions = useMemo(() => {
-        if (!panel) return [];
         const exts = new Set<string>();
-        panel.entries.forEach(e => {
+        entries.forEach(e => {
             if (!e.is_dir) {
                 const parts = e.name.split('.');
                 if (parts.length > 1) {
@@ -55,7 +66,7 @@ export const usePanelFiltering = (
             }
         });
         return Array.from(exts).sort();
-    }, [panel?.entries]);
+    }, [entries]);
 
     return { filteredEntries, uniqueExtensions };
 };
