@@ -7,7 +7,6 @@ import { isSamePath } from "../utils/pathUtils";
 export interface Tab {
     id: string;
     path: string;
-    entries: DirectoryEntry[];
     selected: string[];
     viewMode: "list" | "grid" | "quick-view";
     isTransient?: boolean;
@@ -15,10 +14,9 @@ export interface Tab {
 
 export interface PanelState {
     path: string;
-    entries: DirectoryEntry[];
     selected: string[];
     previewingFilePath?: string | null;
-    sortKey: "name" | "type" | "size" | "modified";
+    sortKey: "name" | "type" | "size" | "modified" | "owner" | "permissions" | "created";
     sortDir: "asc" | "desc";
     tabs: Tab[];
     activeTabIndex: number;
@@ -49,7 +47,7 @@ export interface Toast {
     timeout?: number;
 }
 
-export interface ConnectionProfileStore extends ConnectionProfile { }
+
 
 export interface CollectionScanStats {
     bytes: string;
@@ -57,10 +55,7 @@ export interface CollectionScanStats {
     folders: number;
 }
 
-export interface DashboardModalData {
-    type: "drive" | "ftp" | null;
-    data: unknown;
-}
+
 
 // --- Slice Interfaces ---
 
@@ -116,10 +111,8 @@ export interface PanelSlice {
 
 export interface NavigationSlice {
     disks: DiskInfo[];
-    directoryTree: Record<string, DirectoryEntry[]>;
     expandedPaths: Record<string, boolean>;
     setDisks: (disks: DiskInfo[]) => void;
-    loadDirectoryForTree: (path: string) => Promise<void>;
     togglePathExpanded: (path: string) => void;
     clearTreeForDisk: (mount: string) => void;
     collapseOther: (clickedPath: string) => void;
@@ -166,12 +159,12 @@ export interface ConnectionSlice {
 }
 
 export interface DashboardSlice {
-    dashboardModal: DashboardModalData;
+
     widgetOrder: string[];
     collapsedWidgets: Record<string, boolean>;
     collectionStats: Record<string, CollectionScanStats>;
     scanningCollectionIds: string[];
-    setDashboardModal: (type: "drive" | "ftp" | null, data?: unknown) => void;
+
     setWidgetOrder: (newOrder: string[]) => void;
     toggleWidgetCollapsed: (id: string) => void;
     updateCollectionStats: (id: string, stats: CollectionScanStats) => void;
@@ -206,27 +199,9 @@ export const getOtherPanelId = (state: AppState, panelId: string): string => {
     return allIds[(idx + 1) % allIds.length];
 };
 
-/**
- * Returns a stable reference to a panel's state. 
- */
-export const selectPanel = (state: AppState, panelId: string) => state.panels[panelId];
 
-/**
- * Returns whether a path is active in any panel.
- */
-export const selectIsPathActive = (state: AppState, path: string) => {
-    return Object.values(state.panels).some(p => isSamePath(p.path, path));
-};
 
-/**
- * Returns the label for a path based on which panels are displaying it.
- */
-export const selectPathLabel = (state: AppState, path: string) => {
-    const labels: string[] = [];
-    state.layout.forEach((panelId, index) => {
-        if (isSamePath(state.panels[panelId]?.path, path)) {
-            labels.push((index + 1).toString());
-        }
-    });
-    return labels.length > 0 ? labels.join(", ") : null;
-};
+export interface NavigationOptions {
+    isMeta?: boolean;
+}
+

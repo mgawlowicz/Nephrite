@@ -3,12 +3,11 @@ import { AppState, PanelSlice, PanelState } from "../types";
 
 const defaultPanelState = (id: string): PanelState => ({
     path: "",
-    entries: [],
     selected: [],
     previewingFilePath: null,
     sortKey: "type",
     sortDir: "asc",
-    tabs: [{ id: `tab-${id}-1`, path: "", entries: [], selected: [], viewMode: "list" }],
+    tabs: [{ id: `tab-${id}-1`, path: "", selected: [], viewMode: "list" }],
     activeTabIndex: 0,
     loading: false,
     availableSpace: null,
@@ -58,7 +57,6 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                 newTabs[activeIdx] = {
                     ...newTabs[activeIdx],
                     ...(data.path !== undefined && { path: data.path }),
-                    ...(data.entries !== undefined && { entries: data.entries }),
                     ...(data.selected !== undefined && { selected: data.selected }),
                 };
             }
@@ -186,7 +184,6 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             const newPanelState = {
                 ...defaultPanelState(newId),
                 path: originPanel.path,
-                entries: originPanel.entries,
                 selected: [...originPanel.selected],
                 tabs: originPanel.tabs.map((t) => ({ ...t, id: `tab-${newId}-${Math.random()}` })),
                 activeTabIndex: originPanel.activeTabIndex,
@@ -247,13 +244,12 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                 newLayout = newLayout.filter(id => id !== srcPanelId);
             } else if (newSrcTabs.length === 0 && isLastPanel) {
                 // If it was the last panel, don't close it, just add a default tab
-                newSrcTabs.push({ id: Math.random().toString(), path: "", entries: [], selected: [], viewMode: "list" });
+                newSrcTabs.push({ id: Math.random().toString(), path: "", selected: [], viewMode: "list" });
                 newPanels[srcPanelId] = {
                     ...srcPanel,
                     tabs: newSrcTabs,
                     activeTabIndex: 0,
                     path: "",
-                    entries: [],
                     selected: []
                 };
             } else {
@@ -266,7 +262,6 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                     tabs: newSrcTabs,
                     activeTabIndex: newActiveIdx,
                     path: activeTab.path,
-                    entries: activeTab.entries,
                     selected: activeTab.selected
                 };
             }
@@ -276,7 +271,6 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             const newPanelState: PanelState = {
                 ...defaultPanelState(newId),
                 path: movedTab.path,
-                entries: movedTab.entries,
                 selected: movedTab.selected,
                 tabs: [movedTab],
                 activeTabIndex: 0,
