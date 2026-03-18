@@ -1,3 +1,4 @@
+use crate::core::utils::security::validate_path;
 use crate::core::vfs::VfsRouter;
 use crate::error::{AppError, AppResult};
 use crate::models::{ExtendedMetadata, FolderSizeResult};
@@ -6,11 +7,13 @@ use tauri::State;
 
 #[command]
 pub async fn create_folder(path: String, vfs: State<'_, VfsRouter>) -> AppResult<String> {
+    validate_path(&path)?;
     vfs.create_folder(&path).await
 }
 
 #[command]
 pub async fn create_file(path: String, vfs: State<'_, VfsRouter>) -> AppResult<String> {
+    validate_path(&path)?;
     vfs.create_file(&path).await
 }
 
@@ -20,11 +23,13 @@ pub async fn rename_file(
     new_name: String,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<()> {
+    validate_path(&old_path)?;
     vfs.rename(&old_path, &new_name).await
 }
 
 #[command]
 pub async fn delete_file(path: String, vfs: State<'_, VfsRouter>) -> AppResult<()> {
+    validate_path(&path)?;
     vfs.delete(&path).await
 }
 
@@ -77,6 +82,7 @@ pub async fn get_extended_metadata(
     path: String,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<ExtendedMetadata> {
+    validate_path(&path)?;
     vfs.get_metadata(&path).await
 }
 
@@ -85,6 +91,7 @@ pub async fn calculate_folder_size(
     path: String,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<FolderSizeResult> {
+    validate_path(&path)?;
     let target_path = path.clone();
     crate::core::cancellation::cancel_matching_operations(move |id| {
         id.starts_with("folder_size:") && !id.ends_with(&target_path)
@@ -98,6 +105,7 @@ pub async fn calculate_file_hash(
     algo: String,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<String> {
+    validate_path(&path)?;
     let target_path = path.clone();
     crate::core::cancellation::cancel_matching_operations(move |id| {
         id.starts_with("file_hash:") && !id.ends_with(&target_path)
@@ -114,6 +122,7 @@ pub fn cancel_operation(operation_id: String) -> AppResult<bool> {
 
 #[command]
 pub fn open_terminal(path: String) -> AppResult<()> {
+    validate_path(&path)?;
     let mut cmd;
     #[cfg(target_os = "windows")]
     {
