@@ -1,15 +1,13 @@
 import React, { useEffect } from "react";
 import Header from "./features/header/Header";
 import Sidebar from "./features/sidebar/Sidebar";
-import MainView from "./features/MainView";
+import MainView from "./features/layout/MainView";
 import { initEventListeners } from "./ipc/events";
 import { emit } from "@tauri-apps/api/event";
 import styles from "./App.module.css";
 import { useAppStore } from "./store/useAppStore";
 
-import { ToastContainer } from "./ui/toast/ToastContainer";
-import { ContextMenuOverlay } from "./ui/context-menu/ContextMenuOverlay";
-import { ErrorBoundary } from "./ui/ErrorBoundary";
+import { ToastContainer, ContextMenuOverlay, ErrorBoundary } from "./ui";
 import { QuickLook } from "./features/preview/QuickLook";
 import { DetailsModal } from "./features/panel/modals/details-modal/DetailsModal";
 import { useShallow } from "zustand/react/shallow";

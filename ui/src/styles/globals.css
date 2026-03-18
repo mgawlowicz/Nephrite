@@ -9,9 +9,9 @@
 /* ✅ Czcionka Inter */
 body {
   font-family: 'Inter', sans-serif;
-  font-size: 16px;
-  color: #333;
-  background-color: #f9f9f9;
+  font-size: 14px;
+  color: var(--panel-text, #333);
+  background-color: var(--app-bg, #f9f9f9);
 }
 
 /* ✅ Podstawowe style dla layoutu */

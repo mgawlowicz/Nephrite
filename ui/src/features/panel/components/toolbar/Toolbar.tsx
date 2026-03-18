@@ -25,12 +25,15 @@ import CheckIcon from "/assets/outlined-icons/new-icons/plus.svg?react"; // Usin
 import { commandRegistry } from "../../../../commands/CommandRegistry";
 import type { CommandContext } from "../../../../commands/types";
 
+import { DirectoryEntry } from "../../../../ipc/types";
+
 interface ToolbarProps {
     panelId: string;
     uniqueExtensions: string[];
+    entries: DirectoryEntry[];
 }
 
-export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
+export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
     const [overflowOpen, setOverflowOpen] = React.useState(false);
     const overflowRef = React.useRef<HTMLDivElement>(null);
     const filterRef = React.useRef<HTMLDivElement>(null);
@@ -43,13 +46,13 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
 
     const buildCtx = (): CommandContext => {
         const target = panel.selected.length === 1
-            ? panel.entries.find(e => e.path === panel.selected[0]) ?? null
+            ? entries.find(e => e.path === panel.selected[0]) ?? null
             : null;
         return { panelId, target, selection: panel.selected };
     };
 
     const hasRestrictedSelected = panel?.selected?.some((path) => {
-        const entry = panel?.entries?.find((e) => e.path === path);
+        const entry = entries?.find((e) => e.path === path);
         return entry?.restricted;
     }) || false;
 
@@ -62,7 +65,7 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
     const setFilterType = useAppStore((s) => s.setFilterType);
     const toggleFilter = useAppStore((s) => s.toggleFilter);
     const toggleSort = useAppStore((s) => s.toggleSort);
-    const setSortActive = useAppStore((s) => s.setSortActive);
+    const setIsSortActive = useAppStore((s) => s.setIsSortActive);
     const setSortGrouped = useAppStore((s) => s.setSortGrouped);
     const setPanel = useAppStore((s) => s.setPanel);
 
@@ -75,12 +78,12 @@ export function Toolbar({ panelId, uniqueExtensions }: ToolbarProps) {
                 if (panel?.isFilterActive) toggleFilter(panelId);
             }
             if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
-                if (panel?.isSortActive) setSortActive(panelId, false);
+                if (panel?.isSortActive) setIsSortActive(panelId, false);
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
         return () => document.removeEventListener("mousedown", handleClickOutside);
-    }, [panel?.isFilterActive, panel?.isSortActive, panelId, toggleFilter, setSortActive]);
+    }, [panel?.isFilterActive, panel?.isSortActive, panelId, toggleFilter, setIsSortActive]);
 
     if (!panel) return null;
 

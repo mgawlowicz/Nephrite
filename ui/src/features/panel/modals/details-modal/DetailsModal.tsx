@@ -63,7 +63,7 @@ const FRONTEND_CACHE: Record<string, FolderCacheEntry> = {};
 type TabType = "overview" | "largest_files";
 
 export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) => {
-    const normalizedEntry = useMemo(() => {
+    const normalizedEntry = useMemo<DirectoryEntry>(() => {
         if ('mount_point' in entry) {
             return {
                 path: entry.mount_point,
@@ -82,9 +82,9 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 created: 0,
                 formatted_date: "",
                 formatted_created: ""
-            } as DirectoryEntry;
+            };
         }
-        return entry as DirectoryEntry;
+        return entry;
     }, [entry]);
 
     // Attempt to load from frontend instantaneous cache
@@ -307,7 +307,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
             const unaccounted = actualUsed - accountedSize;
             if (unaccounted > 1024 * 1024 * 100) { // Only show if > 100MB
                 segs.push({
-                    id: "unaccounted" as any,
+                    id: "unaccounted",
                     label: "OS / Unavailable",
                     size: unaccounted,
                     color: "#3d3d3d", // Dark gray
@@ -317,7 +317,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
 
             // Add Free Space segment for legend and hover
             segs.push({
-                id: "free" as any,
+                id: "free",
                 label: "Free Space",
                 size: driveInfoForDisplay.available_space,
                 color: "transparent",

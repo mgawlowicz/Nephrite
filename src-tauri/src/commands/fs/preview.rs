@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::error::{AppError, AppResult};
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
+use crate::core::utils::security::validate_path;
 use crate::core::vfs::VfsRouter;
 
 #[command]
@@ -13,6 +14,7 @@ pub async fn fs_read_preview(
     max_size: u64,
     vfs: State<'_, VfsRouter>
 ) -> Result<String, String> {
+    validate_path(&path).map_err(|e| e.to_string())?;
     if path.contains("://") && !path.starts_with("local://") {
         let buffer = vfs.download_file(&path).await.map_err(|e| e.to_string())?;
         let size_to_read = std::cmp::min(buffer.len(), max_size as usize);
@@ -43,6 +45,7 @@ pub async fn fs_get_image_preview(
     path: String,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<String> {
+    validate_path(&path)?;
     let is_remote = path.contains("://") && !path.starts_with("local://");
     
     let p = if !is_remote {

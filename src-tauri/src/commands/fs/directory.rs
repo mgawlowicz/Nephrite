@@ -6,6 +6,7 @@ use tauri::Manager;
 use tauri::State;
 
 use crate::core::collections::watcher::CollectionWatcherManager;
+use crate::core::utils::security::validate_path;
 
 /// Globalny stan aplikacji – manager watcherów
 pub struct AppState {
@@ -32,6 +33,7 @@ pub async fn open_directory(
     vfs: State<'_, VfsRouter>,
     state: State<'_, AppState>,
 ) -> AppResult<()> {
+    validate_path(&path)?;
     // Pobieranie wolnego miejsca na dysku (jeśli ścieżka lokalna)
     let available_space = if !path.contains("://") || path.starts_with("local://") {
         let clean_path = path.replace("local://", "");
@@ -107,6 +109,7 @@ pub async fn set_panel_path(
     state: tauri::State<'_, AppState>,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<()> {
+    validate_path(&path)?;
     // Sprawdzenie poprawności ścieżki w VFS robi list_dir (lub get_metadata)
     // Pomijamy walidację dla ścieżek zdalnych (ftp://, smb://), aby opóźnienie sieciowe nie zamykało panelu
     let should_validate = path.starts_with("local://") || !path.contains("://");
@@ -151,6 +154,7 @@ pub async fn list_directory(
     sort_grouped: Option<bool>,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<Vec<DirectoryEntry>> {
+    validate_path(&path)?;
     // ✅ Dynamicznie pozwalamy na dostęp do plików w tym katalogu (np. dla SVG) dla ścieżek lokalnych
     // Security: walidujemy czy ścieżka mieści się w granicach zamontowanych dysków
     if !path.contains("://") || path.starts_with("local://") {

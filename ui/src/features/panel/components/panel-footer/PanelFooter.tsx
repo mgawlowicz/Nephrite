@@ -2,12 +2,14 @@ import React from "react";
 import { AppState } from "../../../../store/types";
 import { useAppStore } from "../../../../store/useAppStore";
 import styles from "./panel-footer.module.css";
+import { DirectoryEntry } from "../../../../ipc/types";
 
 interface PanelFooterProps {
     panelId: string;
+    entries: DirectoryEntry[];
 }
 
-export const PanelFooter: React.FC<PanelFooterProps> = ({ panelId }) => {
+export const PanelFooter: React.FC<PanelFooterProps> = ({ panelId, entries }) => {
     const panel = useAppStore((state: AppState) => state.panels[panelId]);
 
     if (!panel) return null;
@@ -20,11 +22,11 @@ export const PanelFooter: React.FC<PanelFooterProps> = ({ panelId }) => {
     };
 
     const getSelectionStats = () => {
-        const selectedEntries = panel.entries.filter((e) => panel.selected.includes(e.path));
+        const selectedEntries = entries.filter((e) => panel.selected.includes(e.path));
         const selectedFolders = selectedEntries.filter((e) => e.is_dir).length;
         const selectedFiles = selectedEntries.filter((e) => !e.is_dir).length;
-        const totalFolders = panel.entries.filter((e) => e.is_dir).length;
-        const totalFiles = panel.entries.filter((e) => !e.is_dir).length;
+        const totalFolders = entries.filter((e) => e.is_dir).length;
+        const totalFiles = entries.filter((e) => !e.is_dir).length;
         const selectedSize = selectedEntries.filter((e) => !e.is_dir).reduce((sum, e) => sum + e.size, 0);
 
         if (selectedEntries.length === 0) {

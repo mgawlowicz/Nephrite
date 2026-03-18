@@ -7,6 +7,20 @@
     /* ── GLOBALS ── */
     --font-family: 'Inter', sans-serif;
     --accent: #A3D957;
+    --accent-vibrant: #77db25;
+
+    /* ── STATE COLORS ── */
+    --success: #10B981;
+    --warning: #F59E0B;
+    --error: #EF4444;
+    --info: #3B82F6;
+    --purple: #8B5CF6;
+    --orange: #F97316;
+
+    /* ── ANIMATIONS ── */
+    --transition-fast: 0.1s ease;
+    --transition-base: 0.2s ease;
+    --transition-slow: 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 
     /* ── APP LAYOUT ── */
     --app-bg: #f5f5f5;

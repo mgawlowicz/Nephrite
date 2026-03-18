@@ -18,7 +18,6 @@ export async function initEventListeners() {
   await listen<{
     panel_id: string;
     path: string;
-    entries: DirectoryEntry[];
     available_space: number | null;
     sequence_id: number;
     error?: string;
@@ -29,16 +28,14 @@ export async function initEventListeners() {
     if (!panel) return;
 
     if (payload.error) {
-        setPanel(payload.panel_id, { path: "", entries: [], loading: false });
+        setPanel(payload.panel_id, { path: "", loading: false });
         return;
     }
 
     if (payload.sequence_id < panel.lastSequenceId) return;
-    if (payload.sequence_id === panel.lastSequenceId && panel.path !== payload.path) return;
 
     setPanel(payload.panel_id, {
       path: payload.path,
-      entries: payload.entries,
       lastSequenceId: payload.sequence_id,
       availableSpace: payload.available_space,
       loading: false
@@ -48,10 +45,8 @@ export async function initEventListeners() {
   await listen<{
     panel_id: string;
     path: string;
-    chunk: DirectoryEntry[];
     available_space: number | null;
     sequence_id: number;
-    is_first: boolean;
     is_last: boolean;
     error?: string;
   }>("DirectoryChunk", (event) => {
@@ -61,27 +56,14 @@ export async function initEventListeners() {
     if (!panel) return;
 
     if (payload.error) {
-        setPanel(payload.panel_id, { path: "", entries: [], loading: false });
+        setPanel(payload.panel_id, { path: "", loading: false });
         return;
     }
 
     if (payload.sequence_id < panel.lastSequenceId) return;
 
-    // Use explicit is_first flag from backend to clear local list
-    const isFirstChunk = payload.is_first;
-
-    // If it's a newer sequence, clear the list regardless
-    const isNewSequence = payload.sequence_id > panel.lastSequenceId;
-    const shouldReset = isFirstChunk || isNewSequence;
-
-    let newEntries = payload.chunk;
-    if (!shouldReset && panel.path === payload.path) {
-      newEntries = [...panel.entries, ...payload.chunk];
-    }
-
     setPanel(payload.panel_id, {
       path: payload.path,
-      entries: newEntries,
       lastSequenceId: payload.sequence_id,
       ...(payload.available_space !== null && { availableSpace: payload.available_space }),
       loading: !payload.is_last

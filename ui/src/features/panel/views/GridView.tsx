@@ -12,7 +12,7 @@ interface GridViewProps {
     selectedPaths: string[];
     editingPath: string | null;
     isRoot: boolean;
-    onSelect: (e: React.MouseEvent, path: string) => void;
+    onSelect: (e: React.MouseEvent | React.KeyboardEvent | undefined, path: string) => void;
     onGoUp: () => void;
     onOpen: (entry: DirectoryEntry) => void;
     onContextMenu: (e: React.MouseEvent, entry: DirectoryEntry) => void;

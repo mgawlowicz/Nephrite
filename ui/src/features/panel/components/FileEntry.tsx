@@ -12,8 +12,8 @@ interface FileEntryProps {
     isEditing: boolean;
     displayMode: "list" | "grid";
     isScrolling?: boolean;
-    onSelect: (e: React.MouseEvent) => void;
-    onOpen: (e: React.MouseEvent) => void;
+    onSelect: (e?: React.MouseEvent | React.KeyboardEvent) => void;
+    onOpen: (e?: React.MouseEvent | React.KeyboardEvent) => void;
     onContextMenu: (e: React.MouseEvent) => void;
     onAuxClick: (e: React.MouseEvent) => void;
     onRename: (path: string, newName: string) => void;
@@ -68,10 +68,10 @@ export const FileEntry = React.memo(({
 
         if (e.key === "Enter") {
             e.preventDefault();
-            onOpen(e as any);
+            onOpen(e);
         } else if (e.key === " ") {
             e.preventDefault();
-            onSelect(e as any);
+            onSelect(e);
         }
     }, [isEditing, onOpen, onSelect]);
 

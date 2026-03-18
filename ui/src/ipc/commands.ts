@@ -1,4 +1,4 @@
-import { invoke } from "@tauri-apps/api/core";
+import { safeInvoke } from "./safeInvoke";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
   DirectoryEntry,
@@ -23,7 +23,7 @@ export const setPanelPath = async (
   sortDir?: string,
   sortGrouped?: boolean
 ) => {
-  return await invoke('set_panel_path', {
+  return await safeInvoke('set_panel_path', {
     panelId,
     path,
     sortKey: sortKey ?? "type",
@@ -33,7 +33,7 @@ export const setPanelPath = async (
 };
 
 export async function listDirectory(path: string, sortKey?: string, sortDir?: string, sortGrouped?: boolean): Promise<DirectoryEntry[]> {
-  return invoke<DirectoryEntry[]>("list_directory", {
+  return safeInvoke<DirectoryEntry[]>("list_directory", {
     path,
     sortKey: sortKey ?? "name",
     sortDir: sortDir ?? "asc",
@@ -42,31 +42,31 @@ export async function listDirectory(path: string, sortKey?: string, sortDir?: st
 }
 
 export async function deleteFile(path: string) {
-  return invoke("delete_file", { path });
+  return safeInvoke("delete_file", { path });
 }
 
 export async function setClipboard(paths: string[], mode: "copy" | "cut") {
-  return invoke("set_clipboard", { paths, mode });
+  return safeInvoke("set_clipboard", { paths, mode });
 }
 
 export async function pasteClipboard(dest: string) {
-  return invoke("paste_clipboard", { dest });
+  return safeInvoke("paste_clipboard", { dest });
 }
 
 export async function getThumbnail(path: string, size: number): Promise<string> {
-  return invoke("get_thumbnail", { path, size });
+  return safeInvoke("get_thumbnail", { path, size });
 }
 
 export const handleRevealInExplorer = async (path: string) => {
-  await invoke("reveal_in_explorer", { path });
+  await safeInvoke("reveal_in_explorer", { path });
 };
 
 export const handleOpenFileDefault = async (path: string) => {
-  await invoke("open_file", { path });
+  await safeInvoke("open_file", { path });
 };
 
 export const handleOpenWithDialog = async (path: string) => {
-  await invoke("open_with_dialog", { path });
+  await safeInvoke("open_with_dialog", { path });
 };
 
 export async function pickDirectory(): Promise<string | null> {
@@ -83,62 +83,62 @@ export async function pickDirectory(): Promise<string | null> {
 }
 
 export async function getExtendedMetadata(path: string): Promise<ExtendedMetadata> {
-  return invoke("get_extended_metadata", { path });
+  return safeInvoke("get_extended_metadata", { path });
 }
 
 export async function calculateFolderSize(path: string): Promise<FolderSizeResult> {
-  return invoke("calculate_folder_size", { path });
+  return safeInvoke("calculate_folder_size", { path });
 }
 
 export async function calculateFileHash(path: string, algo: string): Promise<string> {
-  return invoke("calculate_file_hash", { path, algo });
+  return safeInvoke("calculate_file_hash", { path, algo });
 }
 
 export async function getConnections(): Promise<ConnectionProfile[]> {
-  return invoke("get_connections");
+  return safeInvoke("get_connections");
 }
 
 export async function saveConnection(profile: ConnectionProfile): Promise<void> {
-  return invoke("save_connection", { profile });
+  return safeInvoke("save_connection", { profile });
 }
 
 export async function removeConnection(id: string): Promise<void> {
-  return invoke("remove_connection", { id });
+  return safeInvoke("remove_connection", { id });
 }
 
 export async function testFtpConnection(host: string, port: number, username?: string, password?: string): Promise<string> {
-  return invoke("test_ftp_connection", { host, port, username: username || null, password: password || null });
+  return safeInvoke("test_ftp_connection", { host, port, username: username || null, password: password || null });
 }
 
 export async function scanCollection(id: string, paths: string[]): Promise<void> {
-  return invoke("scan_collection", { id, paths });
+  return safeInvoke("scan_collection", { id, paths });
 }
 
 export async function scanDriveCategories(mountPoint: string, forceRefresh: boolean = false): Promise<StorageScanResultWrapper> {
-  return invoke("scan_drive_categories", { mountPoint, forceRefresh });
+  return safeInvoke("scan_drive_categories", { mountPoint, forceRefresh });
 }
 
 export async function createFolder(path: string): Promise<string> {
-  return invoke("create_folder", { path });
+  return safeInvoke("create_folder", { path });
 }
 
 export async function createFile(path: string): Promise<string> {
-  return invoke("create_file", { path });
+  return safeInvoke("create_file", { path });
 }
 
 export async function openTerminal(path: string): Promise<void> {
-  return invoke("open_terminal", { path });
+  return safeInvoke("open_terminal", { path });
 }
 
 export async function getRecentActivity(): Promise<DirectoryEntry[]> {
-  return invoke<DirectoryEntry[]>("get_recent_activity");
+  return safeInvoke<DirectoryEntry[]>("get_recent_activity");
 }
 
 export async function logRecentActivity(path: string, isDir: boolean): Promise<void> {
-  return invoke("log_recent_activity", { path, isDir });
+  return safeInvoke("log_recent_activity", { path, isDir });
 }
 
 export async function cancelOperation(operationId: string): Promise<boolean> {
-  return invoke("cancel_operation", { operation_id: operationId });
+  return safeInvoke("cancel_operation", { operation_id: operationId });
 }
 

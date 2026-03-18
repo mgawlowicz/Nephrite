@@ -1,7 +1,7 @@
-import React, { useRef, useState } from "react";
-import Panel from "./panel/Panel";
+import React, { useRef, useState, useCallback, useMemo } from "react";
+import Panel from "../panel/Panel";
 import styles from "./main-view.module.css";
-import { useAppStore } from "../store/useAppStore";
+import { useAppStore } from "../../store/useAppStore";
 import { 
   Group as PanelGroup, 
   Panel as ResizablePanel, 
@@ -17,30 +17,36 @@ import {
   DragEndEvent,
   DragOverlay,
   DragStartEvent,
-  useDroppable,
 } from "@dnd-kit/core";
-import { TabItem } from "./panel/components/tab-bar/SortableTab";
-import { TabIcon } from "./panel/components/tab-bar/TabIcon";
-import { getTabLabel } from "../utils/tabUtils";
-import { Tab } from "../store/types";
-
+import { TabItem } from "../panel/components/tab-bar/SortableTab";
+import { TabIcon } from "../panel/components/tab-bar/TabIcon";
+import { getTabLabel } from "../../utils/tabUtils";
 import { useShallow } from "zustand/react/shallow";
+import { AppState } from "../../store/types";
+
 export default function MainView() {
-  const { layout, panels, moveTab, moveTabToPanel, moveTabToNewPanel, connections, collections } = useAppStore(
-    useShallow(state => ({
-      layout: state.layout,
-      panels: state.panels,
-      moveTab: state.moveTab,
-      moveTabToPanel: state.moveTabToPanel,
-      moveTabToNewPanel: state.moveTabToNewPanel,
-      connections: state.connections,
-      collections: state.collections,
+  const { 
+    layout, 
+    panels, 
+    activePanelId: storeActivePanelId,
+    moveTab, 
+    moveTabToPanel, 
+    moveTabToNewPanel 
+  } = useAppStore(
+    useShallow((s: AppState) => ({
+      layout: s.layout,
+      panels: s.panels,
+      activePanelId: s.activePanel,
+      moveTab: s.moveTab,
+      moveTabToPanel: s.moveTabToPanel,
+      moveTabToNewPanel: s.moveTabToNewPanel
     }))
   );
+
   const groupRef = useRef<GroupImperativeHandle>(null);
 
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
-  const [activePanelId, setActivePanelId] = useState<string | null>(null);
+  const [sourcePanelId, setSourcePanelId] = useState<string | null>(null);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -50,7 +56,7 @@ export default function MainView() {
     })
   );
 
-  const resetLayout = () => {
+  const resetLayout = useCallback(() => {
     if (groupRef.current && layout.length === 2) {
       const newLayout = {
         [layout[0]]: 50,
@@ -58,24 +64,26 @@ export default function MainView() {
       };
       groupRef.current.setLayout(newLayout);
     }
-  };
+  }, [layout]);
 
-  const handleDragStart = (event: DragStartEvent) => {
+  const handleDragStart = useCallback((event: DragStartEvent) => {
     const { active } = event;
-    setActiveTabId(active.id as string);
+    const tabId = active.id as string;
+    setActiveTabId(tabId);
+    
     // Find which panel this tab belongs to
     for (const panelId of layout) {
-      if (panels[panelId].tabs.some(t => t.id === active.id)) {
-        setActivePanelId(panelId);
+      if (panels[panelId]?.tabs.some(t => t.id === tabId)) {
+        setSourcePanelId(panelId);
         break;
       }
     }
-  };
+  }, [layout, panels]);
 
-  const handleDragEnd = (event: DragEndEvent) => {
+  const handleDragEnd = useCallback((event: DragEndEvent) => {
     const { active, over } = event;
     setActiveTabId(null);
-    setActivePanelId(null);
+    setSourcePanelId(null);
 
     if (!over) return;
 
@@ -86,7 +94,7 @@ export default function MainView() {
     let srcPanelId = "";
     let srcIndex = -1;
     for (const pid of layout) {
-      const idx = panels[pid].tabs.findIndex(t => t.id === activeId);
+      const idx = panels[pid]?.tabs.findIndex(t => t.id === activeId);
       if (idx !== -1) {
         srcPanelId = pid;
         srcIndex = idx;
@@ -94,13 +102,15 @@ export default function MainView() {
       }
     }
 
+    if (!srcPanelId) return;
+
     // Find destination panel and index
     let destPanelId = "";
     let destIndex = -1;
 
     // 1. Check if dropped over a specific tab (reordering/inserting)
     for (const pid of layout) {
-      const idx = panels[pid].tabs.findIndex(t => t.id === overId);
+      const idx = panels[pid]?.tabs.findIndex(t => t.id === overId);
       if (idx !== -1) {
         destPanelId = pid;
         destIndex = idx;
@@ -111,16 +121,16 @@ export default function MainView() {
     // 2. Check if dropped over a tab bar container (appending to tabs)
     if (destPanelId === "" && overId.startsWith("tabbar-")) {
         destPanelId = overId.replace("tabbar-", "");
-        destIndex = panels[destPanelId].tabs.length;
+        destIndex = panels[destPanelId]?.tabs.length || 0;
     }
 
     // 3. Check if dropped over a main panel area (appending to tabs)
-    if (destPanelId === "" && overId && (layout.includes(overId as string) || Object.keys(panels).includes(overId as string))) {
-        destPanelId = overId as string;
-        destIndex = panels[destPanelId].tabs.length;
+    if (destPanelId === "" && overId && (layout.includes(overId) || !!panels[overId])) {
+        destPanelId = overId;
+        destIndex = panels[destPanelId]?.tabs.length || 0;
     }
 
-    if (srcPanelId && destPanelId !== "") {
+    if (destPanelId !== "") {
       if (srcPanelId === destPanelId) {
         if (srcIndex !== destIndex) {
           moveTab(srcPanelId, srcIndex, destIndex);
@@ -128,20 +138,20 @@ export default function MainView() {
       } else {
         moveTabToPanel(srcPanelId, destPanelId, srcIndex, destIndex);
       }
-    } else if (srcPanelId && typeof overId === 'string' && overId.startsWith("split-")) {
+    } else if (overId.startsWith("split-")) {
         const parts = overId.split("-");
         const position = parts[parts.length - 1] as 'left' | 'right';
         moveTabToNewPanel(srcPanelId, srcIndex, position);
     }
-  };
+  }, [layout, panels, moveTab, moveTabToPanel, moveTabToNewPanel]);
 
-  const getActiveTab = () => {
-    if (!activeTabId || !activePanelId) return null;
-    return panels[activePanelId].tabs.find(t => t.id === activeTabId);
-  };
+  const activeTabData = useMemo(() => {
+    if (!activeTabId || !sourcePanelId) return null;
+    return panels[sourcePanelId]?.tabs.find(t => t.id === activeTabId) || null;
+  }, [activeTabId, sourcePanelId, panels]);
 
-  const activeTab = getActiveTab();
-
+  // For DragOverlay rendering
+  const store = useAppStore(); // Need access for getTabLabel helper
 
   return (
     <DndContext
@@ -150,9 +160,7 @@ export default function MainView() {
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       accessibility={{
-        screenReaderInstructions: {
-          draggable: "",
-        },
+        screenReaderInstructions: { draggable: "" },
         announcements: {
           onDragStart: () => "",
           onDragEnd: () => "",
@@ -187,13 +195,13 @@ export default function MainView() {
       </div>
 
       <DragOverlay dropAnimation={null} zIndex={1000000}>
-        {activeTabId && activeTab && activePanelId ? (
+        {activeTabId && activeTabData && sourcePanelId ? (
           <div style={{ pointerEvents: 'none' }}>
             <TabItem
-              isActive={panels[activePanelId].activeTabIndex === panels[activePanelId].tabs.indexOf(activeTab)}
-              isPanelActive={useAppStore.getState().activePanel === activePanelId}
-              label={getTabLabel(activeTab, activePanelId, useAppStore.getState())}
-              iconNode={<TabIcon tab={activeTab} panelId={activePanelId} />}
+              isActive={panels[sourcePanelId]?.activeTabIndex === panels[sourcePanelId]?.tabs.indexOf(activeTabData)}
+              isPanelActive={storeActivePanelId === sourcePanelId}
+              label={getTabLabel(activeTabData, sourcePanelId, store)}
+              iconNode={<TabIcon tab={activeTabData} panelId={sourcePanelId} />}
               onClick={() => { }}
               onClose={() => { }}
               isDragOverlay={true}

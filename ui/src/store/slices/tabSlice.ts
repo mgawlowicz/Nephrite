@@ -13,7 +13,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 const newTab: Tab = {
                     id: Math.random().toString(),
                     path: newPath,
-                    entries: [],
                     selected: [],
                     viewMode: "list",
                     isTransient
@@ -26,7 +25,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                             tabs: [newTab],
                             activeTabIndex: 0,
                             path: newPath,
-                            entries: [],
                             selected: []
                         }
                     }
@@ -37,7 +35,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 const updatedTab: Tab = {
                     ...panel.tabs[0],
                     path: path,
-                    entries: [],
                     selected: [],
                     isTransient
                 };
@@ -49,7 +46,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                             tabs: [updatedTab],
                             activeTabIndex: 0,
                             path: path,
-                            entries: [],
                             selected: []
                         }
                     }
@@ -64,7 +60,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 updatedTabs[panel.activeTabIndex] = {
                     ...activeTab,
                     path: newPath,
-                    entries: [],
                     selected: [],
                     isTransient
                 };
@@ -75,7 +70,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                             ...panel,
                             tabs: updatedTabs,
                             path: newPath,
-                            entries: [],
                             selected: []
                         }
                     }
@@ -85,7 +79,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             const newTab: Tab = {
                 id: Math.random().toString(),
                 path: newPath,
-                entries: [],
                 selected: [],
                 viewMode: "list",
                 isTransient
@@ -99,7 +92,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                         tabs: newTabs,
                         activeTabIndex: newTabs.length - 1,
                         path: newTab.path,
-                        entries: [],
                         selected: []
                     }
                 }
@@ -120,9 +112,8 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                         [panelId]: {
                             ...panel,
                             path: "",
-                            entries: [],
                             selected: [],
-                            tabs: [{ id: Math.random().toString(), path: "", entries: [], selected: [], viewMode: "list" }],
+                            tabs: [{ id: Math.random().toString(), path: "", selected: [], viewMode: "list" }],
                             activeTabIndex: 0
                         }
                     }
@@ -160,7 +151,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                         tabs: newTabs,
                         activeTabIndex: newActiveIdx,
                         path: activeTab.path,
-                        entries: activeTab.entries,
                         selected: activeTab.selected
                     }
                 }
@@ -181,7 +171,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                         ...panel,
                         activeTabIndex: index,
                         path: activeTab.path,
-                        entries: activeTab.entries,
                         selected: activeTab.selected
                     }
                 }
@@ -260,7 +249,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                             tabs: newDestTabs,
                             activeTabIndex: newDestActiveIdx,
                             path: activeTab.path,
-                            entries: activeTab.entries,
                             selected: activeTab.selected
                         }
                     },
@@ -272,7 +260,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             if (newSrcTabs.length === 0 && isLastPanel) {
                 // Just put it back or handle as empty (home)
                 // For now, let's assume UI prevents this or we just re-initialize it
-                newSrcTabs.push({ id: Math.random().toString(), path: "", entries: [], selected: [], viewMode: "list" });
+                newSrcTabs.push({ id: Math.random().toString(), path: "", selected: [], viewMode: "list" });
             }
 
             // Normal move between panels
@@ -301,7 +289,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                         tabs: newSrcTabs,
                         activeTabIndex: newSrcActiveIdx,
                         path: srcActiveTab.path,
-                        entries: srcActiveTab.entries,
                         selected: srcActiveTab.selected
                     },
                     [destPanelId]: {
@@ -309,7 +296,6 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                         tabs: newDestTabs,
                         activeTabIndex: newDestActiveIdx,
                         path: destActiveTab.path,
-                        entries: destActiveTab.entries,
                         selected: destActiveTab.selected
                     }
                 },

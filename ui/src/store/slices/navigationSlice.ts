@@ -6,7 +6,6 @@ import type { DirectoryEntry } from "../../ipc/types";
 
 export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSlice> = (set) => ({
     disks: [],
-    directoryTree: {},
     expandedPaths: {},
     thumbnailCache: {},
     thumbnailCacheOrder: [],
@@ -46,15 +45,6 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
 
     setDisks: (disks) => set({ disks }),
 
-    loadDirectoryForTree: async (path: string) => {
-        const entries = await listDirectory(path);
-        set((state) => ({
-            directoryTree: {
-                ...state.directoryTree,
-                [path]: entries,
-            },
-        }));
-    },
 
     togglePathExpanded: (path: string) => {
         set((state) => ({
@@ -67,19 +57,13 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
 
     clearTreeForDisk: (mount: string) => {
         set((state) => {
-            const newTree: Record<string, DirectoryEntry[]> = {};
             const newExpanded: Record<string, boolean> = {};
-
-            for (const [p, entries] of Object.entries(state.directoryTree)) {
-                if (!p.startsWith(mount)) newTree[p] = entries;
-            }
 
             for (const [p, flag] of Object.entries(state.expandedPaths)) {
                 if (!p.startsWith(mount)) newExpanded[p] = flag;
             }
 
             return {
-                directoryTree: newTree,
                 expandedPaths: newExpanded,
             };
         });
