@@ -1,36 +1,16 @@
 import React, { useState, useEffect } from "react";
 import { listen } from "@tauri-apps/api/event";
 import styles from "../dashboard.module.css";
-import { getErrorMessage } from "../../../utils/errorUtils";
 import { useAppStore } from "../../../store/useAppStore";
-import { getOtherPanelId } from "../../../store/types";
-import { setPanelPath } from "../../../ipc/commands";
 import { scanCollection, CollectionScanPayload } from "../../../ipc/commands";
 import SectionWrapper from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
 import cardStyles from "../components/DashboardCard.module.css";
-import { AddCollectionsModal } from "../../../ui/modals/AddCollectionsModal";
-import PencilIcon from "/assets/outlined-icons/new-icons/pen.svg?react";
-import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
+import { AddCollectionsModal } from "../../../ui";
 import { useShallow } from "zustand/react/shallow";
 import { AppState } from "../../../store/types";
-
-function formatBytes(bytes: bigint): string {
-    if (bytes === BigInt(0)) return "0 B";
-    const k = BigInt(1024);
-    const sizes = ["B", "KB", "MB", "GB", "TB", "PB"];
-    let i = 0;
-    let b = bytes;
-    while (b >= k && i < sizes.length - 1) {
-        b /= k;
-        i++;
-    }
-    // W JS łatwiej to sformatować dla przyjaznego UI używając Number()
-    // By uzyskać np 1.5 GB obliczmy resztę dla ułamka
-    const exactNum = Number(bytes) / Math.pow(1024, i);
-    // 1 dziesiętna jeśli nie B
-    return `${i === 0 ? exactNum : exactNum.toFixed(2)} ${sizes[i]}`;
-}
+import { useSidebarContextMenu } from "../../sidebar/hooks/useSidebarContextMenu";
+import { formatBytes } from "../../../utils/formatters";
 
 interface WrapperProps {
     id: string;
@@ -38,7 +18,6 @@ interface WrapperProps {
 }
 
 export default function CollectionsWidget(props: WrapperProps) {
-
     const {
         collections,
         scannedData,
@@ -46,10 +25,7 @@ export default function CollectionsWidget(props: WrapperProps) {
         updateCollectionStats,
         setCollectionScanning,
         activePanel,
-        panels,
-        addTab,
         removeFromCollections,
-        showContextMenu
     } = useAppStore(
         useShallow((s: AppState) => ({
             collections: s.collections,
@@ -58,15 +34,14 @@ export default function CollectionsWidget(props: WrapperProps) {
             updateCollectionStats: s.updateCollectionStats,
             setCollectionScanning: s.setCollectionScanning,
             activePanel: s.activePanel,
-            panels: s.panels,
-            addTab: s.addTab,
             removeFromCollections: s.removeFromCollections,
-            showContextMenu: s.showContextMenu
         }))
     );
 
     const [modalOpen, setModalOpen] = useState(false);
     const [editData, setEditData] = useState<{ id: string; label: string; paths: string[]; icon?: string; color?: string } | undefined>(undefined);
+
+    const { handleNavigate, showCollectionMenu } = useSidebarContextMenu(activePanel);
 
     // Initial trigger and collection listener
     useEffect(() => {
@@ -98,104 +73,30 @@ export default function CollectionsWidget(props: WrapperProps) {
     }, []);
 
     const handleClick = async (e: React.MouseEvent, collectionId: string) => {
-        try {
-            const collection = collections.find(c => c.id === collectionId);
-            if (!collection) return;
+        const collection = collections.find(c => c.id === collectionId);
+        if (!collection) return;
 
-            // Jeśli kolekcja ma dokładnie jeden folder, nawigujemy do niego bezpośrednio
-            // Jeśli ma więcej (multi-folder), używamy widoku wirtualnego vfs://
-            const targetPath = collection.paths.length === 1
-                ? collection.paths[0]
-                : `vfs://collection/${collection.id}`;
+        const targetPath = collection.paths.length === 1
+            ? collection.paths[0]
+            : `vfs://collection/${collection.id}`;
 
-            const state = useAppStore.getState();
-            let targetPanelId = state.layout[0];
-            
-            if (e.ctrlKey) {
-                if (state.layout.length >= 2) {
-                    targetPanelId = state.layout[1];
-                } else {
-                    state.splitPanel(targetPanelId);
-                    targetPanelId = useAppStore.getState().layout[1];
-                }
-            }
-            const p = useAppStore.getState().panels[targetPanelId];
-            await setPanelPath(targetPanelId, targetPath, p?.sortKey || "type", p?.sortDir || "asc");
-        } catch (err: unknown) {
-            console.error("Error opening collection:", err);
-            useAppStore.getState().addToast(`Failed to open collection: ${getErrorMessage(err)}`, "error");
-        }
+        await handleNavigate(targetPath, { isMeta: e.ctrlKey || e.metaKey });
     };
 
     const handleContextMenu = (e: React.MouseEvent, collectionId: string) => {
-        e.preventDefault();
-        e.stopPropagation();
-
         const item = collections.find(c => c.id === collectionId);
         if (!item) return;
 
-        const targetPath = item.paths.length === 1
-            ? item.paths[0]
-            : `vfs://collection/${item.id}`;
-
-        showContextMenu(e.clientX, e.clientY, [
-            {
-                type: "custom_action",
-                id: "openCollection",
-                label: "Open",
-                onClick: () => handleClick(e, item.id)
-            },
-            {
-                type: "custom_action",
-                id: "openInNewTab",
-                label: "Open in New Tab",
-                onClick: () => {
-                    addTab(activePanel, targetPath);
-                    const p = useAppStore.getState().panels[activePanel];
-                    setPanelPath(activePanel, targetPath, p?.sortKey || "name", p?.sortDir || "asc");
-                }
-            },
-            {
-                type: "custom_action",
-                id: "openInOtherPanel",
-                label: "Open in Other Panel",
-                onClick: () => {
-                    const state = useAppStore.getState();
-                    let otherPanel = getOtherPanelId(state, activePanel);
-                    if (otherPanel === activePanel && Object.keys(state.panels).length === 1) {
-                        state.splitPanel(activePanel);
-                        otherPanel = useAppStore.getState().activePanel;
-                    }
-                    addTab(otherPanel, targetPath);
-                    const p = useAppStore.getState().panels[otherPanel];
-                    setPanelPath(otherPanel, targetPath, p?.sortKey || "type", p?.sortDir || "asc");
-                }
-            },
-            { type: "separator", id: "sep1" },
-            {
-                type: "custom_action",
-                id: "editCollection",
-                label: "Edit Collection",
-                icon: <PencilIcon className="fillIcon" />,
-                onClick: () => {
-                    setEditData({
-                        id: item.id,
-                        label: item.label,
-                        paths: item.paths,
-                        icon: item.icon,
-                        color: item.color
-                    });
-                    setModalOpen(true);
-                }
-            },
-            {
-                type: "custom_action",
-                id: "deleteCollection",
-                label: "Delete",
-                icon: <TrashIcon className="fillIcon" />,
-                onClick: () => removeFromCollections(item.id)
-            }
-        ], { panelId: activePanel, target: null, selection: [] });
+        showCollectionMenu(e, item, () => {
+            setEditData({
+                id: item.id,
+                label: item.label,
+                paths: item.paths,
+                icon: item.icon,
+                color: item.color
+            });
+            setModalOpen(true);
+        }, () => removeFromCollections(item.id));
     };
 
     return (
@@ -214,7 +115,7 @@ export default function CollectionsWidget(props: WrapperProps) {
                         if (stats) {
                             try {
                                 const bytes = BigInt(stats.bytes);
-                                sizeStr = formatBytes(bytes);
+                                sizeStr = formatBytes(Number(bytes));
                             } catch {
                                 sizeStr = "0 B";
                             }

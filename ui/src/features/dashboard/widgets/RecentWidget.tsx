@@ -5,6 +5,7 @@ import { useAppStore } from "../../../store/useAppStore";
 import { setPanelPath, handleOpenFileDefault as openFile } from "../../../ipc/commands";
 import { DirectoryEntry } from "../../../ipc/types";
 import { getOtherPanelId } from "../../../store/types";
+import { useSidebarContextMenu } from "../../sidebar/hooks/useSidebarContextMenu";
 
 interface WrapperProps {
     id: string;
@@ -14,9 +15,14 @@ interface WrapperProps {
 }
 
 export default function RecentWidget(props: WrapperProps) {
-    const { recentItems, loadRecentItems, logRecentActivity } = useAppStore();
-    const { activePanel, setActivePanel, panels } = useAppStore();
-    const disks = useAppStore((state) => state.disks);
+    const { 
+        recentItems, 
+        loadRecentItems, 
+        logRecentActivity, 
+        activePanel, 
+        disks 
+    } = useAppStore();
+    const { handleNavigate } = useSidebarContextMenu(activePanel);
 
     useEffect(() => {
         loadRecentItems();
@@ -24,20 +30,7 @@ export default function RecentWidget(props: WrapperProps) {
 
     const handleItemClick = async (e: React.MouseEvent, item: DirectoryEntry) => {
         if (item.is_dir) {
-            const state = useAppStore.getState();
-            let targetPanelId = state.layout[0];
-            
-            if (e.ctrlKey) {
-                if (state.layout.length >= 2) {
-                    targetPanelId = state.layout[1];
-                } else {
-                    state.splitPanel(targetPanelId);
-                    targetPanelId = useAppStore.getState().layout[1];
-                }
-            }
-            setActivePanel(targetPanelId);
-            const panel = useAppStore.getState().panels[targetPanelId];
-            await setPanelPath(targetPanelId, item.path, panel?.sortKey || "type", panel?.sortDir || "asc");
+            await handleNavigate(item.path, { isMeta: e.ctrlKey || e.metaKey });
         } else {
             await openFile(item.path);
         }

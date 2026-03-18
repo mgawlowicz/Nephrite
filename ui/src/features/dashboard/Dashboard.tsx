@@ -24,12 +24,18 @@ import RecentWidget from "./widgets/RecentWidget";
 import CollectionsWidget from "./widgets/CollectionsWidget";
 import CloudWidget from "./widgets/CloudWidget";
 import DevicesWidget from "./widgets/DevicesWidget";
+import { ErrorBoundary } from "../../ui";
+
+interface WidgetProps {
+    id: string;
+    isDragOverlay?: boolean;
+}
 
 export default function Dashboard() {
     const widgetOrder = useAppStore((state) => state.widgetOrder);
     const setWidgetOrder = useAppStore((state) => state.setWidgetOrder);
 
-    const WIDGETS: Record<string, React.FC<any>> = {
+    const WIDGETS: Record<string, React.FC<WidgetProps>> = {
         collections: CollectionsWidget,
         drives: DrivesWidget,
         devices: DevicesWidget,
@@ -88,10 +94,11 @@ export default function Dashboard() {
                             if (!WidgetComponent) return null;
 
                             return (
-                                <WidgetComponent
-                                    key={id}
-                                    id={id}
-                                />
+                                <ErrorBoundary key={id} name={`Widget: ${id}`}>
+                                    <WidgetComponent
+                                        id={id}
+                                    />
+                                </ErrorBoundary>
                             );
                         })}
                     </SortableContext>

@@ -3,18 +3,10 @@ import { StateCreator } from "zustand";
 import { AppState, DashboardSlice } from "../types";
 
 export const createDashboardSlice: StateCreator<AppState, [], [], DashboardSlice> = (set) => ({
-    dashboardModal: {
-        type: null,
-        data: null,
-    },
     widgetOrder: ["collections", "drives", "devices", "cloud", "smart", "recent"],
     collapsedWidgets: {},
     collectionStats: {},
     scanningCollectionIds: [],
-
-    setDashboardModal: (type, data = null) => set({
-        dashboardModal: { type, data }
-    }),
 
     setWidgetOrder: (newOrder) => set({
         widgetOrder: newOrder

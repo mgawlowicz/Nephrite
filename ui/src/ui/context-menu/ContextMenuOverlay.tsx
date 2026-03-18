@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppStore } from "../../store/useAppStore";
-import { MenuItem, CommandContext } from "../../commands/types";
+import { MenuItem, CommandContext } from "../../commands";
 import { commandRegistry } from "../../commands/CommandRegistry";
 import styles from "./ContextMenuOverlay.module.css";
 // We'll reuse the ContextItem component layout or write a new one

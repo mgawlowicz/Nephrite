@@ -7,9 +7,9 @@
 type LogLevel = "debug" | "info" | "warn" | "error";
 
 class Logger {
-    private isDev = (import.meta as any).env?.DEV;
+    private isDev = import.meta.env.DEV;
 
-    private log(level: LogLevel, message: string, ...args: any[]) {
+    private log(level: LogLevel, message: string, ...args: unknown[]) {
         const timestamp = new Date().toISOString();
         const prefix = `[${timestamp}] [${level.toUpperCase()}]`;
 
@@ -27,19 +27,19 @@ class Logger {
         }
     }
 
-    debug(message: string, ...args: any[]) {
+    debug(message: string, ...args: unknown[]) {
         this.log("debug", message, ...args);
     }
 
-    info(message: string, ...args: any[]) {
+    info(message: string, ...args: unknown[]) {
         this.log("info", message, ...args);
     }
 
-    warn(message: string, ...args: any[]) {
+    warn(message: string, ...args: unknown[]) {
         this.log("warn", message, ...args);
     }
 
-    error(message: string, error?: unknown, ...args: any[]) {
+    error(message: string, error?: unknown, ...args: unknown[]) {
         this.log("error", message, error, ...args);
     }
 }

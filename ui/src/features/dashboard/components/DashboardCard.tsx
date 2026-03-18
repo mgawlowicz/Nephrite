@@ -146,7 +146,7 @@ export default function DashboardCard({
             {(sizeStr || isScanning) && (
                 <div className={styles.cardSub}>
                     {isScanning ? (
-                        <span style={{ fontStyle: "italic", opacity: 0.8 }}>Calculating size...</span>
+                        <span className={styles.scanning}>Calculating size...</span>
                     ) : (
                         <span>
                             {sizeStr}

@@ -1,18 +1,16 @@
 import React, { useState } from "react";
 import styles from "../dashboard.module.css";
-import { getErrorMessage } from "../../../utils/errorUtils";
 import { useAppStore } from "../../../store/useAppStore";
-import { getOtherPanelId } from "../../../store/types";
-import { setPanelPath, ConnectionProfile, handleRevealInExplorer, openTerminal } from "../../../ipc/commands";
-import InfoIcon from "/assets/outlined-icons/new-icons/info.svg?react";
-import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
+import { setPanelPath, ConnectionProfile } from "../../../ipc/commands";
+import { DiskInfo } from "../../../ipc/types";
 import { formatBytes } from "../../../utils/formatters";
 import SectionWrapper from "../components/SectionWrapper";
 import sectionStyles from "../components/SectionWrapper.module.css";
 import DashboardCard from "../components/DashboardCard";
 import cardStyles from "../components/DashboardCard.module.css";
-import { AddRemoteModal } from "../../../ui/modals/AddRemoteModal";
-import { ConfirmModal } from "../../../ui/modals/ConfirmModal";
+import { AddRemoteModal, ConfirmModal } from "../../../ui";
+import { useSidebarContextMenu } from "../../sidebar/hooks/useSidebarContextMenu";
+import { NavigationOptions } from "../../../store/types";
 
 interface DriveItem {
     name: string;
@@ -38,35 +36,15 @@ export default function DrivesWidget(props: WrapperProps) {
     const disks = useAppStore((state) => state.disks);
     const connections = useAppStore((state) => state.connections);
     const removeConnection = useAppStore((state) => state.removeConnection);
+    const activePanelId = useAppStore((state) => state.activePanel);
 
     const [remoteModalOpen, setRemoteModalOpen] = useState(false);
     const [confirmModalData, setConfirmModalData] = useState<{ open: boolean, id: string, name: string }>({ open: false, id: "", name: "" });
 
-    const showContextMenu = useAppStore((state) => state.showContextMenu);
+    const { handleNavigate, showDiskMenu, showConnectionMenu } = useSidebarContextMenu(activePanelId);
 
-    const activePanelId = useAppStore((state) => state.activePanel);
-    const activePanelState = useAppStore((state) => state.panels[activePanelId]) || { sortKey: 'name', sortDir: 'asc' };
-
-    const handleDriveClick = async (e: React.MouseEvent, mountPoint: string) => {
-        try {
-            const state = useAppStore.getState();
-            let targetPanelId = state.layout[0];
-            
-            if (e.ctrlKey) {
-                if (state.layout.length >= 2) {
-                    targetPanelId = state.layout[1];
-                } else {
-                    state.splitPanel(targetPanelId);
-                    targetPanelId = useAppStore.getState().layout[1];
-                }
-            }
-            // Need fresh panel obj in case we just created it
-            const panel = useAppStore.getState().panels[targetPanelId];
-            await setPanelPath(targetPanelId, mountPoint, panel?.sortKey || "type", panel?.sortDir || "asc");
-        } catch (err: unknown) {
-            console.error("Error opening drive from Dashboard:", err);
-            useAppStore.getState().addToast(`Failed to open drive: ${getErrorMessage(err)}`, "error");
-        }
+    const handleDriveClick = async (mountPoint: string, options?: NavigationOptions) => {
+        await handleNavigate(mountPoint, options);
     };
 
     const items: DriveItem[] = [
@@ -117,117 +95,22 @@ export default function DrivesWidget(props: WrapperProps) {
     };
 
     const handleContextMenu = (e: React.MouseEvent, d: DriveItem) => {
-        e.preventDefault();
-        e.stopPropagation();
-
-        const mountPoint = d.mount_point;
-        const state = useAppStore.getState();
-        const activePanelId = state.activePanel;
-        const panels = state.panels;
-        const addTab = state.addTab;
-
-        const items = [
-            {
-                type: "custom_action",
-                id: "open",
-                label: "Open",
-                onClick: () => handleDriveClick({ ctrlKey: false } as any, mountPoint)
-            },
-            {
-                type: "custom_action",
-                id: "openInNewTab",
-                label: "Open in New Tab",
-                onClick: () => {
-                    addTab(activePanelId, mountPoint);
-                    const p = panels[activePanelId];
-                    setPanelPath(activePanelId, mountPoint, p?.sortKey || "name", p?.sortDir || "asc");
-                }
-            },
-            {
-                type: "custom_action",
-                id: "openInOtherPanel",
-                label: "Open in Other Panel",
-                onClick: () => {
-                    const state = useAppStore.getState();
-                    let otherPanelId = getOtherPanelId(state, activePanelId);
-                    
-                    if (otherPanelId === activePanelId && state.layout.length < 2) {
-                        state.splitPanel(activePanelId);
-                        otherPanelId = useAppStore.getState().layout[1];
-                    }
-                    
-                    state.addTab(otherPanelId, mountPoint);
-                    const p = useAppStore.getState().panels[otherPanelId];
-                    setPanelPath(otherPanelId, mountPoint, p?.sortKey || "name", p?.sortDir || "asc");
-                }
-            },
-            { type: "separator", id: "sep1" }
-        ];
-
         if (!d.isNet) {
-            items.push(
-                {
-                    type: "custom_action",
-                    id: "revealInExplorer",
-                    label: "Reveal in Explorer",
-                    onClick: () => handleRevealInExplorer(mountPoint)
-                } as any,
-                {
-                    type: "custom_action",
-                    id: "openTerminal",
-                    label: "Open in Terminal",
-                    onClick: () => openTerminal(mountPoint)
-                } as any,
-                {
-                    type: "custom_action",
-                    id: "copyPath",
-                    label: "Copy path",
-                    onClick: () => {
-                        navigator.clipboard.writeText(mountPoint);
-                        useAppStore.getState().addToast("Path copied to clipboard", "success");
-                    }
-                } as any
-            );
-        } else {
-            items.push(
-                {
-                    type: "custom_action",
-                    id: "copyAddress",
-                    label: "Copy address",
-                    onClick: () => {
-                        navigator.clipboard.writeText(mountPoint);
-                        useAppStore.getState().addToast("Address copied to clipboard", "success");
-                    }
-                } as any
-            );
+            showDiskMenu(e, {
+                mount_point: d.mount_point,
+                name: d.name,
+                available_space: d.available_space,
+                total_space: d.total_space,
+                short_label: d.short_label,
+                removable: d.removable,
+                file_system: d.file_system,
+                is_read_only: d.is_read_only
+            });
+        } else if (d.connection) {
+            showConnectionMenu(e, d.connection, (id, name) => {
+                setConfirmModalData({ open: true, id, name });
+            });
         }
-
-        items.push({ type: "separator", id: "sep2" } as any);
-
-        if (!d.isNet) {
-            items.push({
-                type: "custom_action",
-                id: "properties",
-                label: "Properties",
-                onClick: () => useAppStore.getState().setDetailsModal(d as any)
-            } as any);
-        } else {
-            items.push({
-                type: "custom_action",
-                id: "removeConnection",
-                label: "Remove Connection",
-                icon: <TrashIcon className="strokeIcon" />,
-                onClick: () => {
-                    setConfirmModalData({
-                        open: true,
-                        id: d.connection?.id || "",
-                        name: d.short_label
-                    });
-                }
-            } as any);
-        }
-
-        showContextMenu(e.clientX, e.clientY, items as any, { panelId: activePanelId, target: null, selection: [] });
     };
 
     return (
@@ -241,8 +124,20 @@ export default function DrivesWidget(props: WrapperProps) {
                                 <DashboardCard
                                     key={d.mount_point}
                                     {...getDriveProps(d)}
-                                    onClick={(e) => handleDriveClick(e, d.mount_point)}
-                                    onDetailsClick={() => useAppStore.getState().setDetailsModal(d)}
+                                    onClick={(e) => handleDriveClick(d.mount_point, { isMeta: e.ctrlKey || e.metaKey })}
+                                    onDetailsClick={() => {
+                                        const diskInfo: DiskInfo = {
+                                            name: d.name,
+                                            mount_point: d.mount_point,
+                                            short_label: d.short_label,
+                                            total_space: d.total_space,
+                                            available_space: d.available_space,
+                                            removable: d.removable,
+                                            file_system: d.file_system,
+                                            is_read_only: d.is_read_only
+                                        };
+                                        useAppStore.getState().setDetailsModal(diskInfo);
+                                    }}
                                     onContextMenu={(e) => handleContextMenu(e, d)}
                                 />
                             ))}
@@ -257,8 +152,20 @@ export default function DrivesWidget(props: WrapperProps) {
                                 <DashboardCard
                                     key={d.mount_point}
                                     {...getDriveProps(d)}
-                                    onClick={(e) => handleDriveClick(e, d.mount_point)}
-                                    onDetailsClick={() => useAppStore.getState().setDetailsModal(d)}
+                                    onClick={(e) => handleDriveClick(d.mount_point, { isMeta: e.ctrlKey || e.metaKey })}
+                                    onDetailsClick={() => {
+                                        const diskInfo: DiskInfo = {
+                                            name: d.name,
+                                            mount_point: d.mount_point,
+                                            short_label: d.short_label,
+                                            total_space: d.total_space,
+                                            available_space: d.available_space,
+                                            removable: d.removable,
+                                            file_system: d.file_system,
+                                            is_read_only: d.is_read_only
+                                        };
+                                        useAppStore.getState().setDetailsModal(diskInfo);
+                                    }}
                                     onContextMenu={(e) => handleContextMenu(e, d)}
                                 />
                             ))}
@@ -271,10 +178,8 @@ export default function DrivesWidget(props: WrapperProps) {
                         <DashboardCard
                             key={d.mount_point}
                             {...getDriveProps(d)}
-                            onClick={(e) => handleDriveClick(e, d.mount_point)}
+                            onClick={(e) => handleDriveClick(d.mount_point, { isMeta: e.ctrlKey || e.metaKey })}
                             onDetailsClick={() => {
-                                // For FTP, we can't use scanDriveCategories directly as it's for local disks
-                                // but we can still open the modal and it will try to scan as a folder
                                 useAppStore.getState().setDetailsModal({
                                     path: d.mount_point,
                                     is_dir: true,
@@ -284,14 +189,14 @@ export default function DrivesWidget(props: WrapperProps) {
                                     size: 0,
                                     formatted_size: "---",
                                     modified: 0,
+                                    formatted_date: "---",
+                                    created: 0,
+                                    formatted_created: "---",
                                     restricted: false,
                                     is_system: false,
                                     has_subdirs: true,
                                     permissions: "",
-                                    owner: "",
-                                    created: 0,
-                                    formatted_date: "",
-                                    formatted_created: ""
+                                    owner: ""
                                 });
                             }}
                             onContextMenu={(e) => handleContextMenu(e, d)}

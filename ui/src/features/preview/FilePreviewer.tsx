@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useMemo, useRef } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { convertFileSrc } from '@tauri-apps/api/core';
+import DOMPurify from 'dompurify';
 import styles from './FilePreviewer.module.css';
 import { DirectoryEntry } from '../../ipc/types';
 
@@ -413,7 +414,7 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
                   ))}
                 </div>
                 <pre className={`${styles.textPreview} language-${language}`}>
-                  <code dangerouslySetInnerHTML={{ __html: highlighted }} />
+                  <code dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(highlighted) }} />
                 </pre>
               </div>
             </div>
