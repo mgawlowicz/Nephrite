@@ -1,100 +1,70 @@
-import React, { useState } from "react";
+import React, { useState, useCallback } from "react";
 import styles from "../../common/sidebarShared.module.css";
 import { useAppStore } from "../../../../store/useAppStore";
 import { useShallow } from "zustand/react/shallow";
 import { AppState } from "../../../../store/types";
-import { setPanelPath, handleRevealInExplorer, openTerminal } from "../../../../ipc/commands";
-import type { DirectoryEntry } from "../../../../ipc/types";
 import { isSamePath } from "../../../../utils/pathUtils";
-import { getOtherPanelId } from "../../../../store/types";
-import FolderIcon from "/assets/outlined-icons/new-icons/folder-simple-fill.svg?react";
 import OrangeCircleIcon from "/assets/outlined-icons/new-icons/circle-fill-orange.svg?react";
-import HardDriveIcon from "/assets/outlined-icons/new-icons/hard-drive-fill.svg?react";
-import UsbIcon from "/assets/outlined-icons/new-icons/usb-fill.svg?react";
-import DatabaseIcon from "/assets/outlined-icons/new-icons/collections-icons/database-fill.svg?react";
-import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
-import TrashIcon from "/assets/outlined-icons/trash-simple.svg?react";
-import { AddRemoteModal } from "../../../../ui/modals/AddRemoteModal";
-import { ConfirmModal } from "../../../../ui/modals/ConfirmModal";
-import { SidebarTreeNode } from "../../common/SidebarTreeNode";
-import { DiskItem } from "./components/DiskItem";
-import { selectPathLabel, selectIsPathActive } from "../../../../store/types";
+import { AddRemoteModal, ConfirmModal } from "../../../../ui";
+import { FixedDisksSection } from "./FixedDisksSection";
+import { RemovableDisksSection } from "./RemovableDisksSection";
+import { NetworkConnectionsSection } from "./NetworkConnectionsSection";
 import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
-
-
+import { DiskInfo, ConnectionProfile } from "../../../../ipc/types";
+import PlusIcon from "/assets/outlined-icons/new-icons/plus.svg?react";
+import { useSidebarContextMenu } from "../../hooks/useSidebarContextMenu";
 
 export const Local: React.FC = () => {
     const [remoteModalOpen, setRemoteModalOpen] = useState(false);
     const [isCollapsed, setIsCollapsed] = useState(false);
+    const [confirmModalData, setConfirmModalData] = useState<{ open: boolean, id: string, name: string }>({ open: false, id: "", name: "" });
 
-    const {
-        disks,
-        connections,
-        removeConnection,
-        addTab,
-        loadDirectoryForTree,
-        togglePathExpanded,
-        directoryTree,
-        expandedPaths,
-        collapseOther,
-        collapseBranch,
-        showContextMenu,
-        activePanel
-    } = useAppStore(
-        useShallow((s: AppState) => ({
-            disks: s.disks,
-            connections: s.connections,
-            removeConnection: s.removeConnection,
-            addTab: s.addTab,
-            loadDirectoryForTree: s.loadDirectoryForTree,
-            togglePathExpanded: s.togglePathExpanded,
-            directoryTree: s.directoryTree,
-            expandedPaths: s.expandedPaths,
-            collapseOther: s.collapseOther,
-            collapseBranch: s.collapseBranch,
-            showContextMenu: s.showContextMenu,
-            activePanel: s.activePanel
-        }))
-    );
+    const disks = useAppStore(s => s.disks);
+    const connections = useAppStore(s => s.connections);
+    const expandedPaths = useAppStore(s => s.expandedPaths);
+    const activePanel = useAppStore(s => s.activePanel);
+    
+    const removeConnection = useAppStore(s => s.removeConnection);
+    const togglePathExpanded = useAppStore(s => s.togglePathExpanded);
+    const collapseOther = useAppStore(s => s.collapseOther);
+    const collapseBranch = useAppStore(s => s.collapseBranch);
 
     const panelPaths = useAppStore(
         useShallow((s: AppState) => s.layout.map(id => s.panels[id]?.path))
     );
 
-    const [confirmModalData, setConfirmModalData] = useState<{ open: boolean, id: string, name: string }>({ open: false, id: "", name: "" });
+    const { handleNavigate, showDiskMenu, showConnectionMenu } = useSidebarContextMenu(activePanel);
 
-    const handleClick = async (path: string, event: React.MouseEvent) => {
-        const state = useAppStore.getState();
-        let panelId = state.layout[0];
-        
-        if (event.ctrlKey) {
-            if (state.layout.length >= 2) {
-                panelId = state.layout[1];
-            } else {
-                state.splitPanel(panelId);
-                // After split, we need the new state to get layout[1]
-                panelId = useAppStore.getState().layout[1];
+    const handleClick = useCallback(async (path: string, options?: { isMeta?: boolean }) => {
+        const isMeta = !!options?.isMeta;
+        if (!isMeta) {
+            const state = useAppStore.getState();
+            // Default target is the first panel for sidebar clicks (unless Ctrl used)
+            const panelId = state.layout[0];
+            const panel = state.panels[panelId];
+            if (panel && isSamePath(panel.path, path)) {
+                state.closeTab(panelId, panel.activeTabIndex);
+                return;
             }
         }
-        
-        const panel = useAppStore.getState().panels[panelId];
+        await handleNavigate(path, options);
+    }, [handleNavigate]);
 
-        // Only close tab if it's a normal click (toggle behavior)
-        if (!event.ctrlKey && panel && isSamePath(panel.path, path)) {
-            useAppStore.getState().closeTab(panelId, panel.activeTabIndex);
-            return;
+    const handleDiskContextMenu = useCallback((e: React.MouseEvent, d: DiskInfo | { mount_point: string } | ConnectionProfile) => {
+        if ('mount_point' in d) {
+            showDiskMenu(e, d as DiskInfo);
+        } else {
+            showConnectionMenu(e, d as ConnectionProfile, (id, name) => {
+                setConfirmModalData({ open: true, id, name });
+            });
         }
+    }, [showDiskMenu, showConnectionMenu]);
 
-        // If panel has no tabs, create one. On splitPanel, a tab is inherited, but safety check remains.
-        if (!panel || panel.tabs.length === 0) {
-            addTab(panelId, path);
-        }
+    const isPathActive = useCallback((path: string) => {
+        return panelPaths.some(p => isSamePath(p, path));
+    }, [panelPaths]);
 
-        const pUpdated = useAppStore.getState().panels[panelId];
-        await setPanelPath(panelId, path, pUpdated?.sortKey || "type", pUpdated?.sortDir || "asc");
-    };
-
-    const getPathLabelReactive = (path: string) => {
+    const getPathLabel = useCallback((path: string) => {
         const labels: string[] = [];
         panelPaths.forEach((p, index) => {
             if (isSamePath(p, path)) {
@@ -102,26 +72,17 @@ export const Local: React.FC = () => {
             }
         });
         return labels.length > 0 ? labels.join(", ") : null;
-    };
+    }, [panelPaths]);
 
-    const isPathActiveReactive = (path: string) => {
-        return panelPaths.some(p => isSamePath(p, path));
-    };
-
-    const handleExpand = async (path: string) => {
+    const handleExpand = useCallback(async (path: string) => {
         const isExpanded = !!expandedPaths[path];
-        const willExpand = !isExpanded;
-
-        if (willExpand) {
+        if (!isExpanded) {
             collapseOther(path);
             togglePathExpanded(path);
-            await loadDirectoryForTree(path);
         } else {
             collapseBranch(path);
         }
-    };
-
-
+    }, [expandedPaths, collapseOther, togglePathExpanded, collapseBranch]);
 
     return (
         <div className={styles.sidebarSection}>
@@ -152,269 +113,35 @@ export const Local: React.FC = () => {
             <div className={`${styles.collapsibleWrapper} ${isCollapsed ? styles.collapsed : ""}`}>
                 <div className={styles.collapsibleInner}>
                     <ul className={styles.sidebarSectionList}>
-                        {/* Fixed Disks */}
-                        {disks.filter(d => !d.removable).length > 0 && (
-                            <div className={styles.subsectionLabel}>Fixed</div>
-                        )}
-                        {disks.filter(d => !d.removable).map((d) => (
-                            <DiskItem
-                                key={d.mount_point}
-                                path={d.mount_point}
-                                label={`Disk (${d.short_label})`}
-                                Icon={HardDriveIcon}
-                                isActive={isPathActiveReactive(d.mount_point)}
-                                isExpanded={!!expandedPaths[d.mount_point]}
-                                onExpand={handleExpand}
-                                onClick={handleClick}
-                                selectionLabel={getPathLabelReactive(d.mount_point)}
-                                children={directoryTree[d.mount_point]}
-                                onContextMenu={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    showContextMenu(e.clientX, e.clientY, [
-                                        {
-                                            type: "custom_action",
-                                            id: "open",
-                                            label: "Open",
-                                            onClick: () => handleClick(d.mount_point, { ctrlKey: false } as any)
-                                        },
-                                        {
-                                            type: "custom_action",
-                                            id: "openInNewTab",
-                                            label: "Open in New Tab",
-                                            onClick: () => {
-                                                const state = useAppStore.getState();
-                                                state.addTab(activePanel, d.mount_point);
-                                                const p = state.panels[activePanel];
-                                                setPanelPath(activePanel, d.mount_point, p?.sortKey || "name", p?.sortDir || "asc");
-                                            }
-                                        },
-                                        {
-                                            type: "custom_action",
-                                            id: "openInOtherPanel",
-                                            label: "Open in Other Panel",
-                                            onClick: () => {
-                                                const state = useAppStore.getState();
-                                                let otherPanel = getOtherPanelId(state, activePanel);
-                                                
-                                                if (otherPanel === activePanel && state.layout.length < 2) {
-                                                    state.splitPanel(activePanel);
-                                                    otherPanel = useAppStore.getState().layout[1];
-                                                }
-                                                
-                                                state.addTab(otherPanel, d.mount_point);
-                                                const p = useAppStore.getState().panels[otherPanel];
-                                                setPanelPath(otherPanel, d.mount_point, p?.sortKey || "name", p?.sortDir || "asc");
-                                            }
-                                        },
-                                        { type: "separator", id: "sep1" },
-                                        {
-                                            type: "custom_action",
-                                            id: "revealInExplorer",
-                                            label: "Reveal in Explorer",
-                                            onClick: () => handleRevealInExplorer(d.mount_point)
-                                        },
-                                        {
-                                            type: "custom_action",
-                                            id: "openTerminal",
-                                            label: "Open in Terminal",
-                                            onClick: () => openTerminal(d.mount_point)
-                                        },
-                                        {
-                                            type: "custom_action",
-                                            id: "copyPath",
-                                            label: "Copy path",
-                                            onClick: () => {
-                                                navigator.clipboard.writeText(d.mount_point);
-                                                useAppStore.getState().addToast("Path copied to clipboard", "success");
-                                            }
-                                        },
-                                        { type: "separator", id: "sep2" },
-                                        {
-                                            type: "custom_action",
-                                            id: "properties",
-                                            label: "Properties",
-                                            onClick: () => useAppStore.getState().setDetailsModal(d)
-                                        }
-                                    ], { panelId: activePanel, target: null, selection: [] });
-                                }}
-                            />
-                        ))}
+                        <FixedDisksSection
+                            disks={disks}
+                            expandedPaths={expandedPaths}
+                            onExpand={handleExpand}
+                            onClick={handleClick}
+                            onContextMenu={handleDiskContextMenu}
+                            isPathActive={isPathActive}
+                            getPathLabel={getPathLabel}
+                        />
 
-                        {/* Removable Disks */}
-                        {disks.filter(d => d.removable).length > 0 && (
-                            <div className={styles.subsectionLabel}>Removable</div>
-                        )}
-                        {disks.filter(d => d.removable).map((d) => (
-                            <DiskItem
-                                key={d.mount_point}
-                                path={d.mount_point}
-                                label={`USB (${d.short_label})`}
-                                Icon={UsbIcon}
-                                isActive={isPathActiveReactive(d.mount_point)}
-                                isExpanded={!!expandedPaths[d.mount_point]}
-                                onExpand={handleExpand}
-                                onClick={handleClick}
-                                selectionLabel={getPathLabelReactive(d.mount_point)}
-                                children={directoryTree[d.mount_point]}
-                                onContextMenu={(e) => {
-                                    e.preventDefault();
-                                    e.stopPropagation();
-                                    showContextMenu(e.clientX, e.clientY, [
-                                        {
-                                            type: "custom_action",
-                                            id: "open",
-                                            label: "Open",
-                                            onClick: () => handleClick(d.mount_point, { ctrlKey: false } as any)
-                                        },
-                                        {
-                                            type: "custom_action",
-                                            id: "openInNewTab",
-                                            label: "Open in New Tab",
-                                            onClick: () => {
-                                                const state = useAppStore.getState();
-                                                state.addTab(activePanel, d.mount_point);
-                                                const p = state.panels[activePanel];
-                                                setPanelPath(activePanel, d.mount_point, p?.sortKey || "name", p?.sortDir || "asc");
-                                            }
-                                        },
-                                        {
-                                            type: "custom_action",
-                                            id: "openInOtherPanel",
-                                            label: "Open in Other Panel",
-                                            onClick: () => {
-                                                const state = useAppStore.getState();
-                                                let otherPanel = getOtherPanelId(state, activePanel);
-                                                
-                                                if (otherPanel === activePanel && state.layout.length < 2) {
-                                                    state.splitPanel(activePanel);
-                                                    otherPanel = useAppStore.getState().layout[1];
-                                                }
-                                                
-                                                state.addTab(otherPanel, d.mount_point);
-                                                const p = useAppStore.getState().panels[otherPanel];
-                                                setPanelPath(otherPanel, d.mount_point, p?.sortKey || "name", p?.sortDir || "asc");
-                                            }
-                                        },
-                                        { type: "separator", id: "sep1" },
-                                        {
-                                            type: "custom_action",
-                                            id: "revealInExplorer",
-                                            label: "Reveal in Explorer",
-                                            onClick: () => handleRevealInExplorer(d.mount_point)
-                                        },
-                                        {
-                                            type: "custom_action",
-                                            id: "openTerminal",
-                                            label: "Open in Terminal",
-                                            onClick: () => openTerminal(d.mount_point)
-                                        },
-                                        {
-                                            type: "custom_action",
-                                            id: "copyPath",
-                                            label: "Copy path",
-                                            onClick: () => {
-                                                navigator.clipboard.writeText(d.mount_point);
-                                                useAppStore.getState().addToast("Path copied to clipboard", "success");
-                                            }
-                                        },
-                                        { type: "separator", id: "sep2" },
-                                        {
-                                            type: "custom_action",
-                                            id: "properties",
-                                            label: "Properties",
-                                            onClick: () => useAppStore.getState().setDetailsModal(d)
-                                        }
-                                    ], { panelId: activePanel, target: null, selection: [] });
-                                }}
-                            />
-                        ))}
+                        <RemovableDisksSection
+                            disks={disks}
+                            expandedPaths={expandedPaths}
+                            onExpand={handleExpand}
+                            onClick={handleClick}
+                            onContextMenu={handleDiskContextMenu}
+                            isPathActive={isPathActive}
+                            getPathLabel={getPathLabel}
+                        />
 
-                        {/* Network Connections */}
-                        <div className={styles.subsectionLabel}>Network</div>
-                        {connections.map((conn) => {
-                            const path = `ftp://${conn.id}/`;
-                            return (
-                                <DiskItem
-                                    key={conn.id}
-                                    path={path}
-                                    label={`FTP: ${conn.label}`}
-                                    Icon={DatabaseIcon}
-                                    iconStyle={{ filter: "invert(63%) sepia(87%) saturate(2227%) hue-rotate(301deg) brightness(97%) contrast(92%)" }}
-                                    isActive={isPathActiveReactive(path)}
-                                    isExpanded={!!expandedPaths[path]}
-                                    onExpand={handleExpand}
-                                    onClick={handleClick}
-                                    selectionLabel={getPathLabelReactive(path)}
-                                    children={directoryTree[path]}
-                                    onContextMenu={(e: React.MouseEvent) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        showContextMenu(e.clientX, e.clientY, [
-                                            {
-                                                type: "custom_action",
-                                                id: "open",
-                                                label: "Open",
-                                                onClick: () => handleClick(path, { ctrlKey: false } as any)
-                                            },
-                                            {
-                                                type: "custom_action",
-                                                id: "openInNewTab",
-                                                label: "Open in New Tab",
-                                                onClick: () => {
-                                                    const state = useAppStore.getState();
-                                                    state.addTab(activePanel, path);
-                                                    const p = state.panels[activePanel];
-                                                    setPanelPath(activePanel, path, p?.sortKey || "name", p?.sortDir || "asc");
-                                                }
-                                            },
-                                            {
-                                                type: "custom_action",
-                                                id: "openInOtherPanel",
-                                                label: "Open in Other Panel",
-                                                onClick: () => {
-                                                    const state = useAppStore.getState();
-                                                    let otherPanel = getOtherPanelId(state, activePanel);
-                                                    
-                                                    if (otherPanel === activePanel && state.layout.length < 2) {
-                                                        state.splitPanel(activePanel);
-                                                        otherPanel = useAppStore.getState().layout[1];
-                                                    }
-                                                    
-                                                    state.addTab(otherPanel, path);
-                                                    const p = useAppStore.getState().panels[otherPanel];
-                                                    setPanelPath(otherPanel, path, p?.sortKey || "name", p?.sortDir || "asc");
-                                                }
-                                            },
-                                            { type: "separator", id: "sep1" },
-                                            {
-                                                type: "custom_action",
-                                                id: "copyAddress",
-                                                label: "Copy address",
-                                                onClick: () => {
-                                                    navigator.clipboard.writeText(path);
-                                                    useAppStore.getState().addToast("Address copied to clipboard", "success");
-                                                }
-                                            },
-                                            { type: "separator", id: "sep2" },
-                                            {
-                                                type: "custom_action",
-                                                id: "removeConnection",
-                                                label: "Remove Connection",
-                                                icon: <TrashIcon className="strokeIcon" />,
-                                                onClick: () => {
-                                                    setConfirmModalData({
-                                                        open: true,
-                                                        id: conn.id,
-                                                        name: conn.label
-                                                    });
-                                                }
-                                            }
-                                        ], { panelId: activePanel, target: null, selection: [] });
-                                    }}
-                                />
-                            );
-                        })}
+                        <NetworkConnectionsSection
+                            connections={connections}
+                            expandedPaths={expandedPaths}
+                            onExpand={handleExpand}
+                            onClick={handleClick}
+                            onContextMenu={handleDiskContextMenu}
+                            isPathActive={isPathActive}
+                            getPathLabel={getPathLabel}
+                        />
 
                         <li className={styles.sidebarSectionItemWrapper}>
                             <button
@@ -422,7 +149,7 @@ export const Local: React.FC = () => {
                                 className={styles.sidebarAddItemButton}
                                 onClick={() => setRemoteModalOpen(true)}
                             >
-                                <PlusIcon />
+                                <PlusIcon style={{ color: "var(--accent)" }} />
                                 <span className={styles.sidebarSectionItemLabel}>
                                     Add remote disk
                                 </span>
@@ -436,8 +163,6 @@ export const Local: React.FC = () => {
                 open={remoteModalOpen}
                 onClose={() => setRemoteModalOpen(false)}
             />
-
-
 
             <ConfirmModal
                 open={confirmModalData.open}

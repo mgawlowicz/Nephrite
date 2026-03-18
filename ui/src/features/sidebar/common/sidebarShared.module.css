@@ -206,6 +206,7 @@
 .sidebarAddItemButton svg {
     height: 16px;
     width: 16px;
+    color: var(--accent);
 }
 
 .sidebarAddItemButton span {

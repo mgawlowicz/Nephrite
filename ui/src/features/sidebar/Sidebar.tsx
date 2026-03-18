@@ -8,6 +8,7 @@ import {
   sidebarFooterActionSecondary
 } from "./config/sidebarFooterActions";
 import { useSidebarWidth } from "./hooks/useSidebarWidth";
+import { ErrorBoundary } from "../../ui";
 
 export default function Sidebar() {
   const isPinned = useAppStore((state) => state.isSidebarPinned);
@@ -64,7 +65,11 @@ export default function Sidebar() {
         <div className={styles.sidebarMain}>
           {sidebarSections.map((section) => {
             const SectionComponent = section.component;
-            return <SectionComponent key={section.id} />;
+            return (
+              <ErrorBoundary key={section.id} name={`Sidebar: ${section.id}`}>
+                <SectionComponent />
+              </ErrorBoundary>
+            );
           })}
         </div>
 
