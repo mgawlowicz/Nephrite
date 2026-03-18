@@ -5,19 +5,19 @@
 export function getErrorMessage(err: unknown): string {
     if (!err) return "An unknown error occurred";
 
-    let message = "";
+    let message: string;
     if (typeof err === "string") {
         message = err;
     } else if (err instanceof Error) {
         message = err.message;
-    } else if (typeof err === "object" && err !== null) {
+    } else if (typeof err === "object") {
         try {
             message = JSON.stringify(err);
         } catch {
-            message = String(err);
+            message = "[object]";
         }
     } else {
-        message = String(err);
+        message = String(err as string);
     }
 
     // Common sanitization logic

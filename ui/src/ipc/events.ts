@@ -1,6 +1,6 @@
 import { listen } from "@tauri-apps/api/event";
 import { useAppStore } from "../store/useAppStore";
-import type { DiskInfo, DirectoryEntry } from "./types";
+import type { DiskInfo } from "./types";
 
 let listenersInitialized = false;
 
@@ -25,7 +25,7 @@ export async function initEventListeners() {
     const payload = event.payload;
     const store = useAppStore.getState();
     const panel = store.panels[payload.panel_id];
-    if (!panel) return;
+    if (panel === undefined) return;
 
     if (payload.error) {
         setPanel(payload.panel_id, { path: "", loading: false });
@@ -53,7 +53,7 @@ export async function initEventListeners() {
     const payload = event.payload;
     const store = useAppStore.getState();
     const panel = store.panels[payload.panel_id];
-    if (!panel) return;
+    if (panel === undefined) return;
 
     if (payload.error) {
         setPanel(payload.panel_id, { path: "", loading: false });

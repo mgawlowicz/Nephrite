@@ -5,7 +5,6 @@ import {
   ConnectionProfile,
   ExtendedMetadata,
   FolderSizeResult,
-  CollectionScanPayload,
   StorageScanResultWrapper
 } from "./types";
 
@@ -107,14 +106,14 @@ export async function removeConnection(id: string): Promise<void> {
 }
 
 export async function testFtpConnection(host: string, port: number, username?: string, password?: string): Promise<string> {
-  return safeInvoke("test_ftp_connection", { host, port, username: username || null, password: password || null });
+  return safeInvoke("test_ftp_connection", { host, port, username: username ?? null, password: password ?? null });
 }
 
 export async function scanCollection(id: string, paths: string[]): Promise<void> {
   return safeInvoke("scan_collection", { id, paths });
 }
 
-export async function scanDriveCategories(mountPoint: string, forceRefresh: boolean = false): Promise<StorageScanResultWrapper> {
+export async function scanDriveCategories(mountPoint: string, forceRefresh = false): Promise<StorageScanResultWrapper> {
   return safeInvoke("scan_drive_categories", { mountPoint, forceRefresh });
 }
 

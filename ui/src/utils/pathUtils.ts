@@ -29,7 +29,7 @@ export function isSamePath(path1: string, path2: string): boolean {
         // Pozwalamy na usunięcie z '/' oraz np. 'vfs://collection/123/' -> 'vfs://collection/123'
         if (normalized.length > 1 && normalized.endsWith("/")) {
             // Zachowaj slash dla korzeni dysków, np. c:/
-            if (!normalized.match(/^[a-z]:\/$/)) {
+            if (!(/^[a-z]:\/$/.exec(normalized))) {
                 normalized = normalized.slice(0, -1);
             }
         }

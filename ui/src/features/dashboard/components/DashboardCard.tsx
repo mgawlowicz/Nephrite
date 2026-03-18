@@ -1,6 +1,5 @@
 import React from "react";
 import styles from "./DashboardCard.module.css";
-import { useAppStore } from "../../../store/useAppStore";
 
 export type CardStatus = "active" | "connected" | "coming-soon" | "disabled";
 
@@ -138,12 +137,12 @@ export default function DashboardCard({
                 <div className={styles.progressTrack}>
                     <div
                         className={`${styles.progressFill} ${styles[getProgressClass(progress)]}`}
-                        style={{ width: `${progress}%` }}
+                        style={{ width: `${String(progress)}%` }}
                     />
                 </div>
             )}
 
-            {(sizeStr || isScanning) && (
+            {(sizeStr ?? isScanning) && (
                 <div className={styles.cardSub}>
                     {isScanning ? (
                         <span className={styles.scanning}>Calculating size...</span>

@@ -1,8 +1,6 @@
 import { StateCreator } from "zustand";
 import { AppState, NavigationSlice } from "../types";
 import { getParent } from "../../utils/pathUtils";
-import { listDirectory } from "../../ipc/commands";
-import type { DirectoryEntry } from "../../ipc/types";
 
 export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSlice> = (set) => ({
     disks: [],
@@ -10,7 +8,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
     thumbnailCache: {},
     thumbnailCacheOrder: [],
 
-    setThumbnailCache: (path, thumb) => set((state) => {
+    setThumbnailCache: (path, thumb) => { set((state) => {
         const MAX_CACHE_SIZE = 500;
 
         // If already cached, just update (no order change needed)
@@ -20,15 +18,15 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
             };
         }
 
-        let newCache = { ...state.thumbnailCache, [path]: thumb };
-        let newOrder = [...state.thumbnailCacheOrder, path];
+        const newCache = { ...state.thumbnailCache, [path]: thumb };
+        const newOrder = [...state.thumbnailCacheOrder, path];
 
         // Evict oldest entries if over limit
         if (newOrder.length > MAX_CACHE_SIZE) {
             const toEvict = newOrder.length - MAX_CACHE_SIZE;
             const evicted = newOrder.splice(0, toEvict);
             for (const key of evicted) {
-                delete newCache[key];
+                Reflect.deleteProperty(newCache, key);
             }
         }
 
@@ -36,14 +34,14 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
             thumbnailCache: newCache,
             thumbnailCacheOrder: newOrder,
         };
-    }),
+    }); },
 
-    clearThumbnailCache: () => set({
+    clearThumbnailCache: () => { set({
         thumbnailCache: {},
         thumbnailCacheOrder: [],
-    }),
+    }); },
 
-    setDisks: (disks) => set({ disks }),
+    setDisks: (disks) => { set({ disks }); },
 
 
     togglePathExpanded: (path: string) => {
@@ -119,7 +117,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
     },
 
     collapseBranch: (rootPath: string) =>
-        set((state) => {
+        { set((state) => {
             const next = { ...state.expandedPaths };
 
             const sep = rootPath.includes("\\") ? "\\" : "/";
@@ -127,10 +125,10 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
 
             for (const p of Object.keys(next)) {
                 if (p === rootPath || p.startsWith(prefix)) {
-                    delete next[p];
+                    Reflect.deleteProperty(next, p);
                 }
             }
 
             return { expandedPaths: next };
-        }),
+        }); },
 });

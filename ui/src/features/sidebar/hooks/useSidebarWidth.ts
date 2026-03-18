@@ -132,8 +132,8 @@ export function useSidebarWidth(
     useEffect(() => {
         if (typeof window === "undefined") return;
 
-        const mouseMoveHandler = (e: MouseEvent) => handleMouseMove(e);
-        const mouseUpHandler = () => handleMouseUp();
+        const mouseMoveHandler = (e: MouseEvent) => { handleMouseMove(e); };
+        const mouseUpHandler = () => { handleMouseUp(); };
 
         if (isResizing) {
             window.addEventListener("mousemove", mouseMoveHandler);
@@ -153,13 +153,12 @@ export function useSidebarWidth(
         const handleResize = () => {
             const winWidth = window.innerWidth || 1200;
             const minWidth = Math.round(winWidth * minWidthRatio);
-            const initial = Math.round(winWidth * initialWidthRatio);
             const newWidth = clampWidth(minWidth);
             setWidth(newWidth);
         };
 
         window.addEventListener("resize", handleResize);
-        return () => window.removeEventListener("resize", handleResize);
+        return () => { window.removeEventListener("resize", handleResize); };
     }, [initialWidthRatio, minWidthRatio]);
 
     useEffect(() => {

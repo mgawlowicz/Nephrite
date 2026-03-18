@@ -38,7 +38,7 @@ export const TabIcon: React.FC<TabIconProps> = ({ tab, panelId, className, style
     } else if (tab.path.startsWith("vfs://collection/")) {
         const id = tab.path.slice(17);
         const currentCollection = collections.find((c) => c.id === id);
-        if (currentCollection && currentCollection.icon) {
+        if (currentCollection?.icon) {
             return (
                 <div
                     className={className || TabBarStyles.tabIcon}

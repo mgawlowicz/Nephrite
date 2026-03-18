@@ -4,8 +4,8 @@ import styles from "./search-input.module.css";
 export const SearchInput: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
 
-  const toggleModal = useCallback(() => setModalOpen((prev) => !prev), []);
-  const closeModal = useCallback(() => setModalOpen(false), []);
+  const toggleModal = useCallback(() => { setModalOpen((prev) => !prev); }, []);
+  const closeModal = useCallback(() => { setModalOpen(false); }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -24,7 +24,7 @@ export const SearchInput: React.FC = () => {
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => { window.removeEventListener("keydown", handleKeyDown); };
   }, [toggleModal, closeModal, modalOpen]);
 
   return (
@@ -48,7 +48,7 @@ export const SearchInput: React.FC = () => {
         <div className={styles.searchModalBackdrop} onClick={closeModal}>
           <div
             className={styles.searchModal}
-            onClick={(e) => e.stopPropagation()}
+            onClick={(e) => { e.stopPropagation(); }}
           >
             {/* INPUT HEADER */}
             <div className={styles.searchModal__inputwrap}>

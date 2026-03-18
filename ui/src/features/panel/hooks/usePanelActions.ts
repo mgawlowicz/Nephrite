@@ -25,7 +25,7 @@ export const usePanelActions = (panelId: string) => {
 
         // Set loading state before calling backend
         state.setPanel(panelId, { loading: true });
-        state.logRecentActivity?.(path, true);
+        void state.logRecentActivity?.(path, true);
 
         try {
             await setPanelPath(panelId, path, panel?.sortKey || "type", panel?.sortDir || "asc", panel?.sortGrouped ?? true);
@@ -73,7 +73,7 @@ export const usePanelActions = (panelId: string) => {
             await setPanelPath(targetId, path, targetPanelObj?.sortKey || "type", targetPanelObj?.sortDir || "asc", targetPanelObj?.sortGrouped ?? true);
         } catch (err: unknown) {
             logger.error("New tab navigation failed:", err);
-            addToast(`Access Denied: Could not open "${path}". \n${err}`, "warning");
+            addToast(`Access Denied: Could not open "${path}". ${getErrorMessage(err)}`, "warning");
             useAppStore.getState().setPanel(targetId, { loading: false });
         }
     }, [addTab, addToast, panelId]);
@@ -96,7 +96,7 @@ export const usePanelActions = (panelId: string) => {
         if (entry.is_dir) {
             await navigateTo(entry.path);
         } else {
-            useAppStore.getState().logRecentActivity?.(entry.path, false);
+            void useAppStore.getState().logRecentActivity?.(entry.path, false);
             await handleOpenFileDefault(entry.path);
         }
     }, [navigateTo]);

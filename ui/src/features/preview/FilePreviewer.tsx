@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo, useRef } from 'react';
+import React, { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { invoke } from '@tauri-apps/api/core';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import DOMPurify from 'dompurify';
@@ -15,8 +15,6 @@ import MinusIcon from "/assets/outlined-icons/new-icons/minus.svg?react";
 import RotateIcon from "/assets/outlined-icons/new-icons/arrows-clockwise.svg?react"; // We'll use this for rotate
 import ResetIcon from "/assets/outlined-icons/new-icons/arrow-clockwise.svg?react"; // And this for reset as requested
 import CopyIcon from "/assets/outlined-icons/copy.svg?react";
-import MagnifyingGlassIcon from "/assets/outlined-icons/magnifying-glass.svg?react";
-import { setClipboard } from '../../ipc/commands';
 
 interface FilePreviewerProps {
   entry: DirectoryEntry | null;
@@ -90,13 +88,53 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
 
   const previewType = useMemo(() => entry ? getPreviewType(entry) : 'unsupported', [entry]);
 
-  // Reset state on entry change
-  useEffect(() => {
+  const [prevPath, setPrevPath] = useState<string | undefined>(entry?.path);
+
+  // Reset state on entry change - during render to avoid cascading effect renders
+  if (entry?.path !== prevPath) {
+    setPrevPath(entry?.path);
     setViewState({ zoom: 1, offset: { x: 0, y: 0 } });
     setRotation(0);
     setIsFlipped(false);
     setDimensions(null);
-  }, [entry?.path]);
+    setTextContent(null);
+    setResolvedImagePath(null);
+    setError(null);
+    // Move loading reset to head of change to avoid cascading renders in effect
+    const nextType = entry ? getPreviewType(entry) : 'unsupported';
+    setLoading(nextType === 'text' || nextType === 'image');
+  }
+
+  const getConstrainedOffset = useCallback((x: number, y: number, currentZoom: number) => {
+    if (!containerRef.current) return { x, y };
+    
+    const rect = containerRef.current.getBoundingClientRect();
+    
+    // Fallback if dimensions aren't loaded yet
+    const dw = Math.max(dimensions?.width ?? rect.width ?? 1, 1);
+    const dh = Math.max(dimensions?.height ?? rect.height ?? 1, 1);
+
+    const padding = 64;
+    const availW = Math.max(0, rect.width - padding);
+    const availH = Math.max(0, rect.height - padding);
+    
+    const ratio = Math.min(availW / dw, availH / dh, 1);
+    const baseW = dw * ratio;
+    const baseH = dh * ratio;
+    
+    const scaledW = baseW * currentZoom;
+    const scaledH = baseH * currentZoom;
+    
+    // High permissiveness: allow dragging until only 10% stays visible
+    const margin = 0.9; 
+    const limitX = (scaledW / 2) + (rect.width / 2) * margin;
+    const limitY = (scaledH / 2) + (rect.height / 2) * margin;
+
+    return {
+      x: Math.max(-limitX, Math.min(limitX, x)),
+      y: Math.max(-limitY, Math.min(limitY, y))
+    };
+  }, [dimensions]);
 
   // Handle native wheel for reliable preventDefault and focal zoom
   useEffect(() => {
@@ -130,26 +168,22 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
     };
 
     container.addEventListener('wheel', handleNativeWheel, { passive: false });
-    return () => container.removeEventListener('wheel', handleNativeWheel);
-  }, [previewType, dimensions]); // Re-bind basics to stay consistent with helpers
+    return () => { container.removeEventListener('wheel', handleNativeWheel); };
+  }, [previewType, getConstrainedOffset]); // Re-bind basics to stay consistent with helpers
 
   useEffect(() => {
     if (!entry || entry.is_dir) {
-      setTextContent(null);
-      setError(null);
       return;
     }
 
     if (previewType === 'text' && entry.path) {
       let isMounted = true;
-      setLoading(true);
-      setError(null);
 
       invoke('fs_read_preview', { path: entry.path, maxSize: 50 * 1024 })
         .then((content) => {
           if (isMounted) setTextContent(content as string);
         })
-        .catch((e) => {
+        .catch((e: unknown) => {
           if (isMounted) setError(String(e));
         })
         .finally(() => {
@@ -159,14 +193,12 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
       return () => { isMounted = false; };
     } else if (previewType === 'image' && entry.path) {
       let isMounted = true;
-      setLoading(true);
-      setError(null);
 
       invoke('fs_get_image_preview', { path: entry.path })
         .then((path) => {
           if (isMounted) setResolvedImagePath(path as string);
         })
-        .catch((e) => {
+        .catch((e: unknown) => {
           if (isMounted) setError(String(e));
         })
         .finally(() => {
@@ -174,10 +206,6 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
         });
 
       return () => { isMounted = false; };
-    } else {
-      setTextContent(null);
-      setResolvedImagePath(null);
-      setError(null);
     }
   }, [entry?.path, previewType]);
 
@@ -206,37 +234,6 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
           offset: getConstrainedOffset(prev.offset.x, prev.offset.y, nextZoom)
         };
     });
-  };
-
-  const getConstrainedOffset = (x: number, y: number, currentZoom: number) => {
-    if (!containerRef.current) return { x, y };
-    
-    const rect = containerRef.current.getBoundingClientRect();
-    
-    // Fallback if dimensions aren't loaded yet
-    const dw = Math.max(dimensions?.width || rect.width, 1);
-    const dh = Math.max(dimensions?.height || rect.height, 1);
-
-    const padding = 64;
-    const availW = Math.max(0, rect.width - padding);
-    const availH = Math.max(0, rect.height - padding);
-    
-    const ratio = Math.min(availW / dw, availH / dh, 1);
-    const baseW = dw * ratio;
-    const baseH = dh * ratio;
-    
-    const scaledW = baseW * currentZoom;
-    const scaledH = baseH * currentZoom;
-    
-    // High permissiveness: allow dragging until only 10% stays visible
-    const margin = 0.9; 
-    const limitX = (scaledW / 2) + (rect.width / 2) * margin;
-    const limitY = (scaledH / 2) + (rect.height / 2) * margin;
-
-    return {
-      x: Math.max(-limitX, Math.min(limitX, x)),
-      y: Math.max(-limitY, Math.min(limitY, y))
-    };
   };
 
   // handleWheel is now native in useEffect to avoid React issues with preventDefault/passive
@@ -292,10 +289,10 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
           <div className={styles.imageContainer}>
             <div className={styles.toolbar}>
               <div className={styles.actionGroup}>
-                <button className={styles.toolbarButton} onClick={() => handleZoom(1.25)} title="Zoom In">
+                <button className={styles.toolbarButton} onClick={() => { handleZoom(1.25); }} title="Zoom In">
                   <PlusIcon />
                 </button>
-                <button className={styles.toolbarButton} onClick={() => handleZoom(0.8)} title="Zoom Out">
+                <button className={styles.toolbarButton} onClick={() => { handleZoom(0.8); }} title="Zoom Out">
                   <MinusIcon />
                 </button>
                 <button className={styles.toolbarButton} onClick={() => { setViewState({ zoom: 1, offset: { x: 0, y: 0 } }); setRotation(0); setIsFlipped(false); }} title="Reset View">
@@ -303,7 +300,7 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
                 </button>
               </div>
               <div className={styles.divider} />
-              <button className={styles.toolbarButton} onClick={() => setRotation(r => (r + 90) % 360)} title="Rotate Clockwise">
+              <button className={styles.toolbarButton} onClick={() => { setRotation(r => (r + 90) % 360); }} title="Rotate Clockwise">
                 <RotateIcon />
               </button>
               <div className={styles.divider} />
@@ -376,19 +373,24 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
             </div>
           </div>
         );
-      case 'text':
+      case 'text': {
         const language = getPrismLanguage(entry.ext.toLowerCase());
         let highlighted = '';
         if (textContent) {
           try {
-            const prismLang = Prism.languages[language] || Prism.languages.clike;
+            // Safer way to access Prism languages
+            const prism = Prism as { 
+              languages: Record<string, unknown>; 
+              highlight: (text: string, grammar: unknown, language: string) => string 
+            };
+            const prismLang = prism.languages[language] ?? prism.languages.clike;
             if (!prismLang) {
               console.warn(`Prism grammar for ${language} and clike missing, using raw text.`);
               highlighted = textContent;
             } else {
-              highlighted = Prism.highlight(textContent, prismLang, language);
+              highlighted = prism.highlight(textContent, prismLang, language);
             }
-          } catch (e) {
+          } catch (e: unknown) {
             console.error(`Prism highlighting failed for ${language}:`, e);
             highlighted = textContent; // Fallback to raw text
           }
@@ -399,7 +401,7 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
           <div className={styles.imageContainer}>
             <div className={styles.toolbar}>
               <div className={styles.actionGroup}>
-                <button className={styles.toolbarButton} onClick={copyPath} title="Copy Path">
+                <button className={styles.toolbarButton} onClick={() => { void copyPath(); }} title="Copy Path">
                   <CopyIcon className={styles.iconStroke} />
                 </button>
               </div>
@@ -430,6 +432,7 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
             </div>
           </div>
         );
+      }
       case 'folder':
         return (
           <div className={styles.imageContainer}>

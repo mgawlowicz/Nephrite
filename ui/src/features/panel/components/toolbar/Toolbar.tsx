@@ -1,7 +1,7 @@
 
 import React from "react";
 import { useAppStore } from "../../../../store/useAppStore";
-import { setClipboard, pasteClipboard, deleteFile, setPanelPath } from "../../../../ipc/commands";
+import { setPanelPath } from "../../../../ipc/commands";
 import styles from "./toolbar.module.css";
 import { NewButton } from "./new-button/NewButton";
 // SVGR Icons
@@ -20,7 +20,7 @@ import BoxArrowDownIcon from "/assets/outlined-icons/new-icons/box-arrow-down.sv
 import DotsIcon from "/assets/outlined-icons/new-icons/dots-three.svg?react";
 import MagnifyingGlassIcon from "/assets/outlined-icons/magnifying-glass.svg?react";
 import CaretDownFillIcon from "/assets/outlined-icons/new-icons/caret-down-fill.svg?react";
-import CheckIcon from "/assets/outlined-icons/new-icons/plus.svg?react"; // Using plus as a placeholder if no checkmark, or just text
+// Using plus as a placeholder if no checkmark, or just text
 
 import { commandRegistry } from "../../../../commands/CommandRegistry";
 import type { CommandContext } from "../../../../commands/types";
@@ -82,7 +82,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        return () => { document.removeEventListener("mousedown", handleClickOutside); };
     }, [panel?.isFilterActive, panel?.isSortActive, panelId, toggleFilter, setIsSortActive]);
 
     if (!panel) return null;
@@ -96,7 +96,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                     <button
                         title="cut"
                         className={`${styles.toolbarButton} ${panel.selected.length === 0 || isRestricted ? styles.disabled : ""}`}
-                        onClick={() => commandRegistry.execute("fs.cut", buildCtx())}
+                        onClick={() => { commandRegistry.execute("fs.cut", buildCtx()); }}
                         disabled={panel.selected.length === 0 || isRestricted}
                     >
                         <ScissorsIcon className={styles.toolbarButtonIconCut} />
@@ -104,7 +104,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                     <button
                         title="copy"
                         className={`${styles.toolbarButton} ${panel.selected.length === 0 || isRestricted ? styles.disabled : ""}`}
-                        onClick={() => commandRegistry.execute("fs.copy", buildCtx())}
+                        onClick={() => { commandRegistry.execute("fs.copy", buildCtx()); }}
                         disabled={panel.selected.length === 0 || isRestricted}
                     >
                         <CopyIcon className={styles.toolbarButtonIconCopy} />
@@ -112,7 +112,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                     <button
                         title="paste"
                         className={`${styles.toolbarButton} ${!canPaste || isVirtualRoot ? styles.disabled : ""}`}
-                        onClick={() => commandRegistry.execute("fs.paste", buildCtx())}
+                        onClick={() => { commandRegistry.execute("fs.paste", buildCtx()); }}
                         disabled={!canPaste || isVirtualRoot}
                     >
                         <PasteIcon className={styles.toolbarButtonIconPaste} />
@@ -120,7 +120,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                     <button
                         title="rename"
                         className={`${styles.toolbarButton} ${styles.hideOnNarrow} ${panel.selected.length !== 1 || isRestricted ? styles.disabled : ""}`}
-                        onClick={() => commandRegistry.execute("fs.rename", buildCtx())}
+                        onClick={() => { commandRegistry.execute("fs.rename", buildCtx()); }}
                         disabled={panel.selected.length !== 1 || isRestricted}
                     >
                         <RenameIcon className={styles.toolbarButtonIconRename} />
@@ -128,7 +128,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                     <button
                         title="delete"
                         className={`${styles.toolbarButton} ${styles.hideOnNarrow} ${panel.selected.length === 0 || isRestricted ? styles.disabled : ""}`}
-                        onClick={() => commandRegistry.execute("fs.delete", buildCtx())}
+                        onClick={() => { commandRegistry.execute("fs.delete", buildCtx()); }}
                         disabled={panel.selected.length === 0 || isRestricted}
                     >
                         <TrashIcon className={styles.toolbarButtonIconDelete} />
@@ -157,7 +157,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                 <div className={styles.overflowWrapper} ref={overflowRef}>
                     <button
                         className={`${styles.toolbarButton} ${styles.showOnlyOnNarrow}`}
-                        onClick={() => setOverflowOpen(!overflowOpen)}
+                        onClick={() => { setOverflowOpen(!overflowOpen); }}
                         title="More actions"
                     >
                         <DotsIcon className={styles.toolButtonIcon} />
@@ -172,10 +172,10 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                                 <TrashIcon className={styles.menuIconFill} /> Delete
                             </button>
                             <div className={styles.menuDivider} />
-                            <button onClick={() => setOverflowOpen(false)} disabled={panel.selected.length === 0 || isRestricted}>
+                            <button onClick={() => { setOverflowOpen(false); }} disabled={panel.selected.length === 0 || isRestricted}>
                                 <BoxArrowDownIcon className={styles.menuIconFill} /> Create archive
                             </button>
-                            <button onClick={() => setOverflowOpen(false)} disabled={panel.selected.length === 0 || isRestricted}>
+                            <button onClick={() => { setOverflowOpen(false); }} disabled={panel.selected.length === 0 || isRestricted}>
                                 <BoxArrowUpIcon className={styles.menuIconFill} /> Extract archive
                             </button>
                         </div>
@@ -187,7 +187,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                     <button
                         title="filter"
                         className={`${styles.toolButton} ${panel.filterType ? styles.toolButtonActive : ""}`}
-                        onClick={() => toggleFilter(panelId)}
+                        onClick={() => { toggleFilter(panelId); }}
                     >
                         {panel.filterType ? (
                             <FunnelFillIcon className={styles.toolButtonIconActive} />
@@ -207,7 +207,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                                     placeholder="Search extensions..."
                                     className={styles.filterSearchInput}
                                     value={panel.filterQuery}
-                                    onChange={(e) => setFilter(panelId, e.target.value)}
+                                    onChange={(e) => { setFilter(panelId, e.target.value); }}
                                     onKeyDown={(e) => {
                                         if (e.key === "Escape") toggleFilter(panelId);
                                     }}
@@ -258,7 +258,7 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                     <button
                         title="sort"
                         className={`${styles.toolButton} ${panel.isSortActive ? styles.toolButtonActive : ""}`}
-                        onClick={() => toggleSort(panelId)}
+                        onClick={() => { toggleSort(panelId); }}
                     >
                         <SortIcon className={panel.isSortActive ? styles.toolButtonIconActive : styles.toolButtonIcon} />
                         <span>Sort</span>
@@ -328,14 +328,14 @@ export function Toolbar({ panelId, uniqueExtensions, entries }: ToolbarProps) {
                     <button
                         title="list view"
                         className={`${styles.viewButton} ${currentViewMode === "list" ? styles.viewButtonActive : ""}`}
-                        onClick={() => setViewMode(panelId, "list")}
+                        onClick={() => { setViewMode(panelId, "list"); }}
                     >
                         <ListIcon className={styles.toolButtonIcon} />
                     </button>
                     <button
                         title="grid view"
                         className={`${styles.viewButton} ${currentViewMode === "grid" ? styles.viewButtonActive : ""}`}
-                        onClick={() => setViewMode(panelId, "grid")}
+                        onClick={() => { setViewMode(panelId, "grid"); }}
                     >
                         <GridIcon className={styles.toolButtonIcon} />
                     </button>

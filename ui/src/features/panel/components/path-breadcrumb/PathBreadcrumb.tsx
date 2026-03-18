@@ -5,11 +5,11 @@ import HouseIcon from "/assets/outlined-icons/new-icons/house-fill.svg?react";
 import PenIcon from "/assets/outlined-icons/new-icons/pen.svg?react";
 import { useAppStore } from "../../../../store/useAppStore";
 
-type Props = {
+interface Props {
   path: string;
   maxVisible?: number;
   onNavigate: (path: string) => void;
-};
+}
 
 export const PathBreadcrumb: React.FC<Props> = ({
   path,
@@ -64,7 +64,7 @@ export const PathBreadcrumb: React.FC<Props> = ({
 
     // Linux/Mac: pierwszy segment = "/"
     return ["/", ...raw];
-  }, [path, connections]);
+  }, [path, connections, collections]);
 
   const hidden = parts.length > maxVisible ? parts.slice(0, -maxVisible) : [];
   const visible = parts.slice(-maxVisible);
@@ -151,21 +151,21 @@ export const PathBreadcrumb: React.FC<Props> = ({
           type="text"
           className={styles.pathInput}
           value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
+          onChange={(e) => { setInputValue(e.target.value); }}
           onKeyDown={handleKeyDown}
-          onBlur={() => setIsEditing(false)}
+          onBlur={() => { setIsEditing(false); }}
         />
       ) : (
         <>
           {/* Home icon – always first */}
-          <span className={styles.homeBtn} onClick={() => onNavigate("")} title="Home">
+          <span className={styles.homeBtn} onClick={() => { onNavigate(""); }} title="Home">
             <HouseIcon />
           </span>
           <CaretRightIcon className={styles.separator} />
           {hidden.length > 0 && (
             <div className={styles.dropdownWrapper}>
               <span
-                onClick={() => setOpen((o) => !o)}
+                onClick={() => { setOpen((o) => !o); }}
                 className={styles.dropdownTrigger}
               >
                 …
@@ -200,7 +200,7 @@ export const PathBreadcrumb: React.FC<Props> = ({
                 )}
 
                 <span
-                  onClick={() => onNavigate(buildPath(index))}
+                  onClick={() => { onNavigate(buildPath(index)); }}
                   className={`${styles.segment} ${index === parts.length - 1 ? styles.activeSegment : ""}`}
                 >
                   {p}

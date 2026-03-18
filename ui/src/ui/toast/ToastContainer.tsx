@@ -50,7 +50,7 @@ export const ToastContainer: React.FC = () => {
                         {toast.type === 'warning' && <WarningIcon />}
                     </div>
                     <div className={styles.message}>{toast.message}</div>
-                    <button className={styles.close} onClick={() => removeToast(toast.id)}>
+                    <button className={styles.close} onClick={() => { removeToast(toast.id); }}>
                         <CloseIcon />
                     </button>
                 </div>

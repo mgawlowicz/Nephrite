@@ -28,7 +28,7 @@ export function registerFsCommands() {
                 await setClipboard(ctx.selection, "cut");
                 state.setClipboardAvailable(true);
                 state.setClipboardSourceDir(panel.path);
-                state.addToast(`Cut ${ctx.selection.length} item(s)`, "success");
+                state.addToast(`Cut ${ctx.selection.length.toString()} item(s)`, "success");
             } catch (err: unknown) {
                 state.addToast(`Cut failed: ${getErrorMessage(err)}`, "error");
             }
@@ -50,7 +50,7 @@ export function registerFsCommands() {
                 await setClipboard(ctx.selection, "copy");
                 state.setClipboardAvailable(true);
                 state.setClipboardSourceDir(panel.path);
-                state.addToast(`Copied ${ctx.selection.length} item(s)`, "success");
+                state.addToast(`Copied ${ctx.selection.length.toString()} item(s)`, "success");
             } catch (err: unknown) {
                 state.addToast(`Copy failed: ${getErrorMessage(err)}`, "error");
             }
@@ -88,13 +88,14 @@ export function registerFsCommands() {
         icon: <RenameIcon className="strokeIcon" />,
         isVisible: (ctx) => ctx.target !== null,
         isEnabled: (ctx) => ctx.selection.length <= 1 && !ctx.target?.restricted,
-        execute: async (ctx) => {
+        execute: (ctx) => {
             const state = useAppStore.getState();
             const panel = state.panels[ctx.panelId];
-            if (panel.path.startsWith("vfs://collection/")) return;
+            if (panel.path.startsWith("vfs://collection/")) return Promise.resolve();
             if (ctx.target) {
                 state.setEditingPath(ctx.panelId, ctx.target.path);
             }
+            return Promise.resolve();
         }
     });
 
@@ -110,7 +111,7 @@ export function registerFsCommands() {
             const panel = state.panels[ctx.panelId];
             if (panel.path.startsWith("vfs://collection/") || ctx.selection.length === 0) return;
 
-            const isConfirmed = await confirm(`Are you sure you want to move ${ctx.selection.length} item(s) to trash?`, {
+            const isConfirmed = await confirm(`Are you sure you want to move ${ctx.selection.length.toString()} item(s) to trash?`, {
                 title: "Confirm Delete",
                 kind: "warning",
             });
@@ -126,7 +127,7 @@ export function registerFsCommands() {
                 }
             }
             if (successCount > 0) {
-                state.addToast(`Moved ${successCount} item(s) to trash`, "success");
+                state.addToast(`Moved ${successCount.toString()} item(s) to trash`, "success");
             }
         }
     });

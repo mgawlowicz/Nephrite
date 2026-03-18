@@ -25,49 +25,49 @@ export const PanelHeader: React.FC<PanelHeaderProps> = ({
     <div className={styles.headerRow}>
       <div
         className={`${styles.headerName} ${sortKey === "name" ? styles.active : ""}`}
-        onClick={() => onSortChange("name")}
+        onClick={() => { onSortChange("name"); }}
       >
         <span>Name</span>
         {renderSortIcon("name")}
       </div>
       <div
         className={`${styles.headerExt} ${sortKey === "type" ? styles.active : ""}`}
-        onClick={() => onSortChange("type")}
+        onClick={() => { onSortChange("type"); }}
       >
         <span>Type</span>
         {renderSortIcon("type")}
       </div>
       <div
         className={`${styles.headerSize} ${sortKey === "size" ? styles.active : ""}`}
-        onClick={() => onSortChange("size")}
+        onClick={() => { onSortChange("size"); }}
       >
         <span>Size</span>
         {renderSortIcon("size")}
       </div>
       <div
         className={`${styles.headerOwner} ${sortKey === "owner" ? styles.active : ""}`}
-        onClick={() => onSortChange("owner")}
+        onClick={() => { onSortChange("owner"); }}
       >
         <span>Owner</span>
         {renderSortIcon("owner")}
       </div>
       <div
         className={`${styles.headerPermissions} ${sortKey === "permissions" ? styles.active : ""}`}
-        onClick={() => onSortChange("permissions")}
+        onClick={() => { onSortChange("permissions"); }}
       >
         <span>Permissions</span>
         {renderSortIcon("permissions")}
       </div>
       <div
         className={`${styles.headerCreated} ${sortKey === "created" ? styles.active : ""}`}
-        onClick={() => onSortChange("created")}
+        onClick={() => { onSortChange("created"); }}
       >
         <span>Created</span>
         {renderSortIcon("created")}
       </div>
       <div
         className={`${styles.headerModified} ${sortKey === "modified" ? styles.active : ""}`}
-        onClick={() => onSortChange("modified")}
+        onClick={() => { onSortChange("modified"); }}
       >
         <span>Modified</span>
         {renderSortIcon("modified")}

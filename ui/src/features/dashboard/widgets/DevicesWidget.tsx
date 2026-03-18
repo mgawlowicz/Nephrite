@@ -1,6 +1,6 @@
 import React from "react";
 import styles from "../dashboard.module.css";
-import SectionWrapper from "../components/SectionWrapper";
+import { SectionWrapper } from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
 
 interface WrapperProps {

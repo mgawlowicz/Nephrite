@@ -145,7 +145,7 @@ export const AddRemoteModal: React.FC<AddRemoteModalProps> = ({ open, onClose })
                     type="text"
                     placeholder="e.g. My Seedbox"
                     value={formData.label}
-                    onChange={e => setFormData({ ...formData, label: e.target.value })}
+                    onChange={e => { setFormData({ ...formData, label: e.target.value }); }}
                     required
                 />
             </div>
@@ -157,7 +157,7 @@ export const AddRemoteModal: React.FC<AddRemoteModalProps> = ({ open, onClose })
                         type="text"
                         placeholder="192.168.1.100 or ftp.example.com"
                         value={formData.host}
-                        onChange={e => setFormData({ ...formData, host: e.target.value })}
+                        onChange={e => { setFormData({ ...formData, host: e.target.value }); }}
                         required
                     />
                 </div>
@@ -168,7 +168,7 @@ export const AddRemoteModal: React.FC<AddRemoteModalProps> = ({ open, onClose })
                         min={1}
                         max={65535}
                         value={formData.port}
-                        onChange={e => setFormData({ ...formData, port: Number(e.target.value) })}
+                        onChange={e => { setFormData({ ...formData, port: Number(e.target.value) }); }}
                         required
                     />
                 </div>
@@ -181,7 +181,7 @@ export const AddRemoteModal: React.FC<AddRemoteModalProps> = ({ open, onClose })
                         type="text"
                         placeholder="anonymous"
                         value={formData.username}
-                        onChange={e => setFormData({ ...formData, username: e.target.value })}
+                        onChange={e => { setFormData({ ...formData, username: e.target.value }); }}
                     />
                 </div>
                 <div className={styles.inputGroup}>
@@ -190,7 +190,7 @@ export const AddRemoteModal: React.FC<AddRemoteModalProps> = ({ open, onClose })
                         type="password"
                         placeholder="••••••••"
                         value={formData.password}
-                        onChange={e => setFormData({ ...formData, password: e.target.value })}
+                        onChange={e => { setFormData({ ...formData, password: e.target.value }); }}
                     />
                 </div>
             </div>
@@ -232,13 +232,13 @@ export const AddRemoteModal: React.FC<AddRemoteModalProps> = ({ open, onClose })
 
     return (
         <div className={styles.overlay} onClick={resetAndClose}>
-            <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modal} onClick={(e) => { e.stopPropagation(); }}>
                 <div className={styles.header}>
                     {selectedProtocol && (
                         <button
                             type="button"
                             className={styles.backHeaderButton}
-                            onClick={() => setSelectedProtocol(null)}
+                            onClick={() => { setSelectedProtocol(null); }}
                             title="Go back"
                         >
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

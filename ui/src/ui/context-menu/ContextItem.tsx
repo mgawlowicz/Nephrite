@@ -82,8 +82,8 @@ export const ContextItem: React.FC<ContextItemProps> = ({ item, context, hideMen
             ref={itemRef}
             className={`${styles.contextItem} ${disabled ? styles.disabled : ""}`}
             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
-            onMouseEnter={() => setShowSubmenu(true)}
-            onMouseLeave={() => setShowSubmenu(false)}
+            onMouseEnter={() => { setShowSubmenu(true); }}
+            onMouseLeave={() => { setShowSubmenu(false); }}
             onClick={(e) => {
                 if (disabled) return;
 

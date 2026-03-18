@@ -73,13 +73,10 @@ export const PanelContent: React.FC<PanelContentProps> = ({ panelId, panel, acti
     return null;
   }, [activeTab?.viewMode, panelId, queryClient]));
 
-  const handleSortChange = async (key: "name" | "type" | "size" | "modified" | "owner" | "permissions" | "created") => {
-    let newDir = panel.sortDir;
-    if (panel.sortKey === key) {
-      newDir = panel.sortDir === "asc" ? "desc" : "asc";
-    } else {
-      newDir = "asc";
-    }
+  const handleSortChange = (key: "name" | "type" | "size" | "modified" | "owner" | "permissions" | "created") => {
+    const newDir = panel.sortKey === key
+      ? (panel.sortDir === "asc" ? "desc" : "asc")
+      : "asc";
     setPanel(panelId, { sortKey: key, sortDir: newDir });
   };
 
@@ -97,14 +94,16 @@ export const PanelContent: React.FC<PanelContentProps> = ({ panelId, panel, acti
               targetId = useAppStore.getState().activePanel;
           }
       }
-      addTabAndNavigate(entry.path, targetId);
+      void addTabAndNavigate(entry.path, targetId);
     }
   }, [panelId, addTabAndNavigate]);
 
   useEffect(() => {
     if (panel.path) {
-      setPanelPath(panelId, panel.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
+      void setPanelPath(panelId, panel.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
     }
+    // Only on mount to sync initial state
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isLoading = panel.loading || queryLoading;
@@ -114,8 +113,8 @@ export const PanelContent: React.FC<PanelContentProps> = ({ panelId, panel, acti
       setShowSkeleton(false);
       return;
     }
-    const timer = setTimeout(() => setShowSkeleton(true), 150);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => { setShowSkeleton(true); }, 150);
+    return () => { clearTimeout(timer); };
   }, [isLoading]);
 
   const isRoot = useMemo(() => {
@@ -152,7 +151,7 @@ export const PanelContent: React.FC<PanelContentProps> = ({ panelId, panel, acti
           editingPath={editingPath}
           isRoot={isRoot}
           panelId={panelId}
-          onSelect={(e, path) => handleSelect(e, path, lastClicked, setLastClicked)}
+          onSelect={(e, path) => { handleSelect(e, path, lastClicked, setLastClicked); }}
           onOpen={openEntry}
           onGoUp={goUp}
           onContextMenu={handleContextMenu}

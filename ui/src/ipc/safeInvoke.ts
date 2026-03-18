@@ -22,7 +22,7 @@ export async function safeInvoke<T>(
         if (!options.silent) {
             const message = typeof error === 'string' 
                 ? error 
-                : (error instanceof Error ? error.message : String(error || "An unexpected error occurred"));
+                : (error instanceof Error ? error.message : String(error ?? "An unexpected error occurred"));
             
             const prefix = options.errorPrefix ? `${options.errorPrefix}: ` : "";
             

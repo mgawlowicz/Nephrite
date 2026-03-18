@@ -33,7 +33,7 @@ export const usePanelSelection = (panelId: string, sortedPaths: string[]) => {
         selectSingle(panelId, entryPath);
         setMultiSelectMode(false);
         setLastClicked(entryPath);
-    }, [panelId, sortedPaths, selectRange, toggleSelect, selectSingle, setMultiSelectMode]);
+    }, [panelId, sortedPaths, selectRange, toggleSelect, selectSingle, setMultiSelectMode, setActivePanel]);
 
     return { handleSelect };
 };

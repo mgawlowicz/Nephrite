@@ -1,7 +1,7 @@
 import { Command } from "./types";
 
 class CommandRegistry {
-    private commands: Map<string, Command> = new Map();
+    private commands = new Map<string, Command>();
 
     register(command: Command) {
         if (this.commands.has(command.id)) {
@@ -24,7 +24,7 @@ class CommandRegistry {
             if (cmd.isEnabled && !cmd.isEnabled(context)) {
                 return;
             }
-            cmd.execute(context);
+            void cmd.execute(context);
         } else {
             console.warn(`Command not found: ${id}`);
         }

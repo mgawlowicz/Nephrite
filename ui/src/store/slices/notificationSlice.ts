@@ -19,7 +19,7 @@ export const createNotificationSlice: StateCreator<AppState, [], [], Notificatio
         }
     },
     removeToast: (id) =>
-        set((state) => ({
+        { set((state) => ({
             toasts: state.toasts.filter((t) => t.id !== id),
-        })),
+        })); },
 });

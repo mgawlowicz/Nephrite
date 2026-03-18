@@ -18,14 +18,14 @@ export const QuickLook: React.FC = () => {
         };
 
         window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
+        return () => { window.removeEventListener('keydown', handleKeyDown); };
     }, [entry, setQuickLookEntry]);
 
     if (!entry) return null;
 
     return (
-        <div className={styles.overlay} onClick={() => setQuickLookEntry(null)}>
-            <div className={styles.modal} onClick={e => e.stopPropagation()}>
+        <div className={styles.overlay} onClick={() => { setQuickLookEntry(null); }}>
+            <div className={styles.modal} onClick={e => { e.stopPropagation(); }}>
                 <div className={styles.header}>
                     <span className={styles.title}>{entry.name}</span>
                     <span className={styles.closeHint}>Press Space or Esc to close</span>

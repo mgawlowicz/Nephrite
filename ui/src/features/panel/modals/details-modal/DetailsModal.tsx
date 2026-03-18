@@ -97,7 +97,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
 
     useEffect(() => {
         document.addEventListener("keydown", handleKeyDown);
-        return () => document.removeEventListener("keydown", handleKeyDown);
+        return () => { document.removeEventListener("keydown", handleKeyDown); };
     }, [handleKeyDown]);
 
     const [extMeta, setExtMeta] = useState<ExtendedMetadata | null>(null);
@@ -124,7 +124,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         if ('mount_point' in entry) return entry;
         
         // Simple check for Windows drive roots (e.g. C:, C:\)
-        if (normalizedEntry.path.match(/^[a-zA-Z]:\\?$/)) {
+        if (/^[a-zA-Z]:\\?$/.exec(normalizedEntry.path)) {
             const driveLetter = normalizedEntry.path.charAt(0).toUpperCase();
             return disks.find(d => d.mount_point.toUpperCase().startsWith(driveLetter));
         }
@@ -155,7 +155,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         }
     };
 
-    const performScan = useCallback((forceRefresh: boolean = false, mountedRef?: { current: boolean }) => {
+    const performScan = useCallback((forceRefresh = false, mountedRef?: { current: boolean }) => {
         if (!normalizedEntry.is_dir) return;
 
 
@@ -192,7 +192,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 // Set first load to false shortly after data arrives to trigger/allow animation
                 if (isFirstLoad || forceRefresh) {
                     setIsFirstLoad(true);
-                    setTimeout(() => setIsFirstLoad(false), 800);
+                    setTimeout(() => { setIsFirstLoad(false); }, 800);
                 }
             })
             .catch((err: unknown) => {
@@ -209,7 +209,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         const mountedRef = { current: true };
         getExtendedMetadata(normalizedEntry.path).then((meta) => {
             if (mountedRef.current) setExtMeta(meta);
-        }).catch((err: unknown) => console.error(err));
+        }).catch((err: unknown) => { console.error(err); });
 
         if (normalizedEntry.is_dir) {
             if (!cached) setFolderSizeLoading(true);
@@ -220,7 +220,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                     const cache = FRONTEND_CACHE[normalizedEntry.path] ??= {} as FolderCacheEntry;
                     cache.folderSize = res;
                 })
-                .catch((err: unknown) => console.error(err))
+                .catch((err: unknown) => { console.error(err); })
                 .finally(() => {
                     if (mountedRef.current) setFolderSizeLoading(false);
                 });
@@ -282,7 +282,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
         const grouped: Record<string, { label: string; size: number; color: string; id: string }> = {};
 
         categories.forEach((c) => {
-            const def = CATEGORY_DEFAULTS[c.id as StorageCategoryId];
+            const def = CATEGORY_DEFAULTS[c.id];
             const label = def?.label || c.label;
             const color = def?.color || c.color;
 
@@ -355,7 +355,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
 
     return (
         <div className={styles.overlay} onClick={onClose}>
-            <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modal} onClick={(e) => { e.stopPropagation(); }}>
 
                 {/* Header */}
                 <div className={styles.header}>
@@ -383,13 +383,13 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                     <div className={styles.tabs}>
                         <button
                             className={`${styles.tab} ${activeTab === "overview" ? styles.active : ""}`}
-                            onClick={() => setActiveTab("overview")}
+                            onClick={() => { setActiveTab("overview"); }}
                         >
                             Overview
                         </button>
                         <button
                             className={`${styles.tab} ${activeTab === "largest_files" ? styles.active : ""}`}
-                            onClick={() => setActiveTab("largest_files")}
+                            onClick={() => { setActiveTab("largest_files"); }}
                         >
                             Largest Files
                         </button>
@@ -416,7 +416,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                             ) : null}
                                             <button
                                                 className={`${styles.storageRefreshBtn} ${isScanning ? styles.refreshing : ""}`}
-                                                onClick={() => performScan(true)}
+                                                onClick={() => { performScan(true); }}
                                                 disabled={isScanning}
                                                 title="Force rescan folder"
                                             >
@@ -449,7 +449,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                         </div>
 
                                         <div className={styles.storageLegendInline}>
-                                            {segments.filter(seg => seg.size > 0).map((seg, i) => (
+                                            {segments.filter(seg => seg.size > 0).map((seg, _i) => (
                                                 <div
                                                     key={seg.id}
                                                     className={styles.storageLegendItem}
@@ -627,7 +627,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                                     ) : null}
                                     <button
                                         className={`${styles.storageRefreshBtn} ${isScanning ? styles.refreshing : ""}`}
-                                        onClick={() => performScan(true)}
+                                        onClick={() => { performScan(true); }}
                                         disabled={isScanning}
                                         title="Force rescan folder"
                                     >

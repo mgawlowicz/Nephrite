@@ -10,11 +10,15 @@ export function registerUiCommands() {
         label: "Select All",
         shortcut: "Ctrl + A",
         isVisible: (ctx) => ctx.target === null,
-        execute: async (ctx) => {
+        execute: (ctx) => {
             const state = useAppStore.getState();
             if (state.activePanel === ctx.panelId) {
-                state.selectAll(ctx.panelId);
+                // Entries live in React Query, not in the store.
+                // We use the selection context to pass all paths from the shortcut handler.
+                // For now, set selection to all paths from ctx.selection if available.
+                state.selectAll(ctx.panelId, ctx.selection);
             }
+            return Promise.resolve();
         }
     });
 
@@ -23,7 +27,7 @@ export function registerUiCommands() {
         label: "Properties",
         shortcut: "Alt + Enter",
         isEnabled: (ctx) => ctx.selection.length <= 1,
-        execute: async (ctx) => {
+        execute: (ctx) => {
             const state = useAppStore.getState();
             if (ctx.target) {
                 state.setDetailsModal(ctx.target);
@@ -31,8 +35,8 @@ export function registerUiCommands() {
                 const panel = state.panels[ctx.panelId];
                 state.setDetailsModal({
                     path: panel.path,
-                    name: panel.path.split(/[/\\]/).filter(Boolean).pop() || "Root",
-                    name_no_ext: panel.path.split(/[/\\]/).filter(Boolean).pop() || "Root",
+                    name: panel.path.split(/[/\\]/).filter(Boolean).pop() ?? "Root",
+                    name_no_ext: panel.path.split(/[/\\]/).filter(Boolean).pop() ?? "Root",
                     ext: "",
                     is_dir: true,
                     size: 0,
@@ -48,32 +52,35 @@ export function registerUiCommands() {
                     has_subdirs: true,
                 } as DirectoryEntry);
             }
+            return Promise.resolve();
         }
     });
 
     commandRegistry.register({
         id: "ui.navigateRight",
         label: "Navigate Right",
-        execute: async (ctx) => {
+        execute: (ctx) => {
             const state = useAppStore.getState();
             const layout = state.layout;
             const idx = layout.indexOf(ctx.panelId);
             if (idx !== -1 && idx < layout.length - 1) {
                 state.setActivePanel(layout[idx + 1]);
             }
+            return Promise.resolve();
         }
     });
 
     commandRegistry.register({
         id: "ui.navigateLeft",
         label: "Navigate Left",
-        execute: async (ctx) => {
+        execute: (ctx) => {
             const state = useAppStore.getState();
             const layout = state.layout;
             const idx = layout.indexOf(ctx.panelId);
             if (idx !== -1 && idx > 0) {
                 state.setActivePanel(layout[idx - 1]);
             }
+            return Promise.resolve();
         }
     });
 
@@ -106,7 +113,7 @@ export function registerUiCommands() {
         id: "ui.toggleQuickView",
         label: "Toggle Quick View",
         shortcut: "Ctrl + Q",
-        execute: async (ctx) => {
+        execute: (ctx) => {
             const state = useAppStore.getState();
             let allPanels = state.layout;
             
@@ -115,7 +122,7 @@ export function registerUiCommands() {
             for (const pid of allPanels) {
                 const p = state.panels[pid];
                 const activeTab = p.tabs[p.activeTabIndex];
-                if (activeTab?.viewMode === "quick-view") {
+                if (activeTab.viewMode === "quick-view") {
                     quickViewPanelId = pid;
                     break;
                 }
@@ -132,7 +139,7 @@ export function registerUiCommands() {
                         state.setActivePanel(other);
                     }
                 }
-                return;
+                return Promise.resolve();
             }
 
             // Otherwise, we want to enable quick-view
@@ -147,6 +154,7 @@ export function registerUiCommands() {
             if (inactivePanelId) {
                 state.setViewMode(inactivePanelId, "quick-view");
             }
+            return Promise.resolve();
         }
     });
 }

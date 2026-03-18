@@ -1,12 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import styles from "./sidebar.module.css";
 import { useAppStore } from "../../store/useAppStore";
 import { sidebarSections } from "./config/sidebarSections";
-import { SidebarFooter } from "./components/SidebarFooter";
-import {
-  sidebarFooterActionsMain,
-  sidebarFooterActionSecondary
-} from "./config/sidebarFooterActions";
+
+
 import { useSidebarWidth } from "./hooks/useSidebarWidth";
 import { ErrorBoundary } from "../../ui";
 
@@ -15,13 +12,6 @@ export default function Sidebar() {
 
   // Lokalna widoczność tylko dla auto-hide
   const [isVisible, setIsVisible] = useState(true);
-
-  // Gdy jest przypięty → sidebar zawsze widoczny
-  useEffect(() => {
-    if (isPinned) {
-      setIsVisible(true);
-    }
-  }, [isPinned]);
 
   const {
     width,
@@ -47,7 +37,7 @@ export default function Sidebar() {
       {!isPinned && (
         <div
           className={styles.edgeHover}
-          onMouseEnter={() => setIsVisible(true)}
+          onMouseEnter={() => { setIsVisible(true); }}
         />
       )}
 

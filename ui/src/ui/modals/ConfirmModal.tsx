@@ -23,8 +23,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     if (!open) return null;
 
     return (
-        <div className={styles.overlay} onClick={onCancel} onContextMenu={(e) => e.preventDefault()}>
-            <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+        <div className={styles.overlay} onClick={onCancel} onContextMenu={(e) => { e.preventDefault(); }}>
+            <div className={styles.modal} onClick={(e) => { e.stopPropagation(); }}>
                 <div className={styles.header}>
                     <p className={styles.title}>{title}</p>
                     <div className={styles.closeButton} onClick={onCancel}>

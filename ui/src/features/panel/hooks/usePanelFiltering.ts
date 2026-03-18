@@ -20,7 +20,7 @@ export const usePanelFiltering = (
 
         if (panel.filterType !== null) setFilterType(panelId, null);
         if (panel.filterQuery !== "") setFilter(panelId, "");
-        if (panel.isFilterActive !== false) setIsFilterActive(panelId, false);
+        if (panel.isFilterActive) setIsFilterActive(panelId, false);
     }, [panel?.path, panelId, setFilterType, setFilter, setIsFilterActive]);
 
     const filteredEntries = useMemo(() => {
@@ -56,13 +56,14 @@ export const usePanelFiltering = (
     const uniqueExtensions = useMemo(() => {
         const exts = new Set<string>();
         entries.forEach(e => {
-            if (!e.is_dir) {
-                const parts = e.name.split('.');
-                if (parts.length > 1) {
-                    exts.add('.' + parts.pop()?.toLowerCase());
-                } else {
-                    exts.add('(no ext)');
+            const parts = e.name.split('.');
+            if (parts.length > 1) {
+                const ext = parts.pop();
+                if (ext) {
+                    exts.add('.' + ext.toLowerCase());
                 }
+            } else {
+                exts.add('(no ext)');
             }
         });
         return Array.from(exts).sort();

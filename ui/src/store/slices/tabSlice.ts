@@ -3,7 +3,7 @@ import { AppState, TabSlice, Tab } from "../types";
 
 export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) => ({
     addTab: (panelId, path, isTransient) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
             if (!panel) return state;
 
@@ -96,10 +96,10 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     }
                 }
             };
-        }),
+        }); },
 
     closeTab: (panelId, index) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
             if (!panel) return state;
 
@@ -123,8 +123,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             if (panel.tabs.length <= 1 && !isLastPanel) {
                 const newLayout = state.layout.filter((id: string) => id !== panelId);
 
-                const newPanels = { ...state.panels };
-                delete newPanels[panelId];
+                const { [panelId]: _removed, ...remainingPanels } = state.panels;
 
                 let newActive = state.activePanel;
                 if (newActive === panelId) {
@@ -133,7 +132,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
 
                 return {
                     layout: newLayout,
-                    panels: newPanels,
+                    panels: remainingPanels,
                     activePanel: newActive
                 };
             }
@@ -155,10 +154,10 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     }
                 }
             };
-        }),
+        }); },
 
     switchTab: (panelId, index) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
             if (!panel) return state;
             if (index < 0 || index >= panel.tabs.length) return state;
@@ -175,10 +174,10 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     }
                 }
             };
-        }),
+        }); },
 
     moveTab: (panelId, fromIndex, toIndex) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
             if (!panel) return state;
 
@@ -207,9 +206,9 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     }
                 }
             };
-        }),
+        }); },
     moveTabToPanel: (srcPanelId, destPanelId, srcIndex, destIndex) =>
-        set((state) => {
+        { set((state) => {
             const srcPanel = state.panels[srcPanelId];
             const destPanel = state.panels[destPanelId];
             if (!srcPanel || !destPanel) return state;
@@ -225,25 +224,20 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             if (newSrcTabs.length === 0 && !isLastPanel) {
                 // Remove source panel
                 const newLayout = state.layout.filter((id: string) => id !== srcPanelId);
-                const newPanels = { ...state.panels };
-                delete newPanels[srcPanelId];
+                const { [srcPanelId]: _removed, ...remainingPanels } = state.panels;
 
                 // Add to destination
                 const newDestTabs = [...destPanel.tabs];
                 newDestTabs.splice(destIndex, 0, movedTab);
 
-                let newDestActiveIdx = destPanel.activeTabIndex;
-                if (destIndex <= destPanel.activeTabIndex) {
-                    newDestActiveIdx++;
-                }
-                // Actually, let's make the moved tab active in the destination
-                newDestActiveIdx = destIndex;
+                // Make moved tab active
+                const newDestActiveIdx = destIndex;
                 const activeTab = newDestTabs[newDestActiveIdx];
 
                 return {
                     layout: newLayout,
                     panels: {
-                        ...newPanels,
+                        ...remainingPanels,
                         [destPanelId]: {
                             ...destPanel,
                             tabs: newDestTabs,
@@ -272,13 +266,8 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             if (newSrcActiveIdx >= newSrcTabs.length) newSrcActiveIdx = newSrcTabs.length - 1;
             const srcActiveTab = newSrcTabs[newSrcActiveIdx];
 
-            // Update destination panel active index
-            let newDestActiveIdx = destPanel.activeTabIndex;
-            if (destIndex <= destPanel.activeTabIndex) {
-                newDestActiveIdx++;
-            }
-            // Make moved tab active
-            newDestActiveIdx = destIndex;
+            // Make moved tab active in destination
+            const newDestActiveIdx = destIndex;
             const destActiveTab = newDestTabs[newDestActiveIdx];
 
             return {
@@ -301,5 +290,5 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 },
                 activePanel: destPanelId
             };
-        }),
+        }); },
 });
