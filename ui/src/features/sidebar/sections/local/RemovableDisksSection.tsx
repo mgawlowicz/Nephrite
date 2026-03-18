@@ -3,7 +3,6 @@ import styles from "../../common/sidebarShared.module.css";
 import UsbIcon from "/assets/outlined-icons/new-icons/usb-fill.svg?react";
 import { DiskItem } from "./components/DiskItem";
 import { DiskInfo } from "../../../../ipc/types";
-import { DirectoryEntry } from "../../../../ipc/types";
 
 interface RemovableDisksSectionProps {
     disks: DiskInfo[];
@@ -42,7 +41,7 @@ export const RemovableDisksSection: React.FC<RemovableDisksSectionProps> = ({
                     onExpand={onExpand}
                     onClick={onClick}
                     selectionLabel={getPathLabel(d.mount_point)}
-                    onContextMenu={(e) => onContextMenu(e, d)}
+                    onContextMenu={(e) => { onContextMenu(e, d); }}
                 />
             ))}
         </>

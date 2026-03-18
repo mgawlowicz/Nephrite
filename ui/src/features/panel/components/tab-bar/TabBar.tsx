@@ -20,7 +20,7 @@ interface TabBarProps {
 }
 
 import { useShallow } from "zustand/react/shallow";
-import { AppState, Tab, getOtherPanelId } from "../../../../store/types";
+import { AppState } from "../../../../store/types";
 
 export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
     const {
@@ -87,7 +87,7 @@ export const TabBar: React.FC<TabBarProps> = ({ panelId }) => {
                             label={getTabLabel(tab, panelId, useAppStore.getState())}
                             iconNode={<TabIcon tab={tab} panelId={panelId} />}
                             onClick={() => switchTabAndNavigate(index)}
-                            onClose={(e) => closeTab(panelId, index)}
+                            onClose={() => { closeTab(panelId, index); }}
                             title={tab.path}
                             disabled={panel.tabs.length <= 1}
                         />

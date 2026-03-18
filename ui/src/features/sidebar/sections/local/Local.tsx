@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState } from "react";
 import styles from "../../common/sidebarShared.module.css";
 import { useAppStore } from "../../../../store/useAppStore";
 import { useShallow } from "zustand/react/shallow";
@@ -35,7 +35,7 @@ export const Local: React.FC = () => {
 
     const { handleNavigate, showDiskMenu, showConnectionMenu } = useSidebarContextMenu(activePanel);
 
-    const handleClick = useCallback(async (path: string, options?: { isMeta?: boolean }) => {
+    const handleClick = (path: string, options?: { isMeta?: boolean }) => {
         const isMeta = !!options?.isMeta;
         if (!isMeta) {
             const state = useAppStore.getState();
@@ -47,24 +47,24 @@ export const Local: React.FC = () => {
                 return;
             }
         }
-        await handleNavigate(path, options);
-    }, [handleNavigate]);
+        void handleNavigate(path, options);
+    };
 
-    const handleDiskContextMenu = useCallback((e: React.MouseEvent, d: DiskInfo | { mount_point: string } | ConnectionProfile) => {
+    const handleDiskContextMenu = (e: React.MouseEvent, d: DiskInfo | { mount_point: string } | ConnectionProfile) => {
         if ('mount_point' in d) {
             showDiskMenu(e, d as DiskInfo);
         } else {
-            showConnectionMenu(e, d as ConnectionProfile, (id, name) => {
+            showConnectionMenu(e, d, (id, name) => {
                 setConfirmModalData({ open: true, id, name });
             });
         }
-    }, [showDiskMenu, showConnectionMenu]);
+    };
 
-    const isPathActive = useCallback((path: string) => {
+    const isPathActive = (path: string) => {
         return panelPaths.some(p => isSamePath(p, path));
-    }, [panelPaths]);
+    };
 
-    const getPathLabel = useCallback((path: string) => {
+    const getPathLabel = (path: string) => {
         const labels: string[] = [];
         panelPaths.forEach((p, index) => {
             if (isSamePath(p, path)) {
@@ -72,9 +72,9 @@ export const Local: React.FC = () => {
             }
         });
         return labels.length > 0 ? labels.join(", ") : null;
-    }, [panelPaths]);
+    };
 
-    const handleExpand = useCallback(async (path: string) => {
+    const handleExpand = (path: string) => {
         const isExpanded = !!expandedPaths[path];
         if (!isExpanded) {
             collapseOther(path);
@@ -82,13 +82,13 @@ export const Local: React.FC = () => {
         } else {
             collapseBranch(path);
         }
-    }, [expandedPaths, collapseOther, togglePathExpanded, collapseBranch]);
+    };
 
     return (
         <div className={styles.sidebarSection}>
             <div
                 className={styles.sectionHeader}
-                onClick={() => setIsCollapsed(!isCollapsed)}
+                onClick={() => { setIsCollapsed(!isCollapsed); }}
                 onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
@@ -147,7 +147,7 @@ export const Local: React.FC = () => {
                             <button
                                 type="button"
                                 className={styles.sidebarAddItemButton}
-                                onClick={() => setRemoteModalOpen(true)}
+                                onClick={() => { setRemoteModalOpen(true); }}
                             >
                                 <PlusIcon style={{ color: "var(--accent)" }} />
                                 <span className={styles.sidebarSectionItemLabel}>
@@ -161,7 +161,7 @@ export const Local: React.FC = () => {
 
             <AddRemoteModal
                 open={remoteModalOpen}
-                onClose={() => setRemoteModalOpen(false)}
+                onClose={() => { setRemoteModalOpen(false); }}
             />
 
             <ConfirmModal
@@ -171,10 +171,10 @@ export const Local: React.FC = () => {
                 confirmText="Remove"
                 cancelText="Cancel"
                 onConfirm={() => {
-                    removeConnection(confirmModalData.id);
+                    void removeConnection(confirmModalData.id);
                     setConfirmModalData({ open: false, id: "", name: "" });
                 }}
-                onCancel={() => setConfirmModalData({ open: false, id: "", name: "" })}
+                onCancel={() => { setConfirmModalData({ open: false, id: "", name: "" }); }}
             />
         </div>
     );

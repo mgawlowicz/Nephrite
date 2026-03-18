@@ -22,8 +22,8 @@ export default function Panel({ panelId }: PanelProps) {
   return (
     <div
       className={styles.panel}
-      onClick={() => setActivePanel(panelId)}
-      onContextMenu={(e) => e.preventDefault()}
+      onClick={() => { setActivePanel(panelId); }}
+      onContextMenu={(e) => { e.preventDefault(); }}
     >
       <TabBar panelId={panelId} />
       <PanelContent panelId={panelId} panel={panel} activeTab={activeTab} />

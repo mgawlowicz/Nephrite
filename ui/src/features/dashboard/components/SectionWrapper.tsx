@@ -8,23 +8,23 @@ interface SectionWrapperProps {
     id: string; // Used for drag and drop
     color?: string;
     title: string;
-    defaultCollapsed?: boolean;
+    _defaultCollapsed?: boolean;
     children: React.ReactNode;
     flex?: number;
     isDragOverlay?: boolean;
 }
 
-export default function SectionWrapper({
-    id, color, title, defaultCollapsed = false, children, flex,
+export function SectionWrapper({
+    id, color, title, _defaultCollapsed = false, children, flex,
     isDragOverlay = false
 }: SectionWrapperProps) {
     const isCollapsedInStore = useAppStore((state) => state.collapsedWidgets[id]);
     const toggleWidgetCollapsed = useAppStore((state) => state.toggleWidgetCollapsed);
 
     // If not set in store yet, use defaultCollapsed
-    const collapsed = isCollapsedInStore ?? defaultCollapsed;
+    const collapsed = isCollapsedInStore;
 
-    const handleToggle = () => toggleWidgetCollapsed(id);
+    const handleToggle = () => { toggleWidgetCollapsed(id); };
 
     const {
         attributes,
@@ -89,3 +89,4 @@ export default function SectionWrapper({
         </div>
     );
 }
+

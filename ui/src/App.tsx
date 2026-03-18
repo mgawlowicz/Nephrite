@@ -24,11 +24,11 @@ export default function App() {
     );
 
     useEffect(() => {
-        initEventListeners();
-        loadCollections();
-        loadConnections();
-        emit("frontend-ready");
-    }, []);
+        void initEventListeners();
+        void loadCollections();
+        void loadConnections();
+        void emit("frontend-ready");
+    }, [loadCollections, loadConnections]);
 
     const handleContextMenu = (e: React.MouseEvent) => {
         e.preventDefault();
@@ -75,7 +75,7 @@ export default function App() {
             <ContextMenuOverlay />
             <QuickLook />
             {detailsModal && (
-                <DetailsModal entry={detailsModal} onClose={() => setDetailsModal(null)} />
+                <DetailsModal entry={detailsModal} onClose={() => { setDetailsModal(null); }} />
             )}
         </div>
     );

@@ -45,6 +45,13 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
 
     const addToCollections = useAppStore((state) => state.addToCollections);
 
+    const resetState = () => {
+        setLabel("");
+        setPaths([]);
+        setSelectedIconId(COLLECTION_ICONS[0].id);
+        setSelectedColor(COLORS[0].value);
+    };
+
     React.useEffect(() => {
         if (open) {
             if (initialData) {
@@ -55,7 +62,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
                 if (matchedIcon) setSelectedIconId(matchedIcon.id);
                 else setSelectedIconId(COLLECTION_ICONS[0].id);
 
-                setSelectedColor(initialData.color || COLORS[0].value);
+                setSelectedColor(initialData.color ?? COLORS[0].value);
             } else {
                 resetState();
             }
@@ -63,13 +70,6 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
     }, [open, initialData]);
 
     if (!open) return null;
-
-    const resetState = () => {
-        setLabel("");
-        setPaths([]);
-        setSelectedIconId(COLLECTION_ICONS[0].id);
-        setSelectedColor(COLORS[0].value);
-    };
 
     const handleClose = () => {
         resetState();
@@ -122,7 +122,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
 
     return (
         <div className={styles.overlay} onClick={handleClose}>
-            <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <div className={styles.modal} onClick={(e) => { e.stopPropagation(); }}>
                 <div className={styles.header}>
                     <p className={styles.title}>{initialData ? "Edit Collection" : "New Collection Item"}</p>
                     <div className={styles.closeButton} onClick={handleClose}>
@@ -137,7 +137,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
                             <input
                                 className={styles.input}
                                 value={label}
-                                onChange={(e) => setLabel(e.target.value)}
+                                onChange={(e) => { setLabel(e.target.value); }}
                                 placeholder="Collection name (e.g. Work Projects)"
                                 spellCheck={false}
                             />
@@ -156,7 +156,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
                                         <button
                                             type="button"
                                             className={styles.removePathButton}
-                                            onClick={() => handleRemovePath(p)}
+                                            onClick={() => { handleRemovePath(p); }}
                                             style={{ background: 'transparent', border: 'none', cursor: 'pointer', opacity: 0.6 }}
                                         >
                                             <CloseIcon width={16} height={16} />
@@ -179,7 +179,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
                                         key={id}
                                         type="button"
                                         className={`${styles.iconOption} ${selectedIconId === id ? styles.iconOptionActive : ""}`}
-                                        onClick={() => setSelectedIconId(id)}
+                                        onClick={() => { setSelectedIconId(id); }}
                                         style={{ color: selectedColor }}
                                     >
                                         <Component
@@ -197,7 +197,7 @@ export const AddCollectionsModal: React.FC<AddCollectionsModalProps> = ({
                                         type="button"
                                         title={c.name}
                                         className={`${styles.colorOption} ${selectedColor === c.value ? styles.colorOptionActive : ""}`}
-                                        onClick={() => setSelectedColor(c.value)}
+                                        onClick={() => { setSelectedColor(c.value); }}
                                     >
                                         <div
                                             className={styles.colorInner}

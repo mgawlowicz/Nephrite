@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAppStore } from "../../store/useAppStore";
-import { MenuItem, CommandContext } from "../../commands";
+import { MenuItem } from "../../commands";
 import { commandRegistry } from "../../commands/CommandRegistry";
 import styles from "./ContextMenuOverlay.module.css";
 // We'll reuse the ContextItem component layout or write a new one
-import { ContextItem } from "./ContextItem";
 import { ContextGroup } from "./ContextGroup";
 
 export function ContextMenuOverlay() {
@@ -117,7 +116,7 @@ export function ContextMenuOverlay() {
                 visibility: position.x <= -1000 ? 'hidden' : 'visible'
             }}
             onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}
-            onMouseDown={(e) => e.stopPropagation()} // Prevent clicking inside menu from closing it
+            onMouseDown={(e) => { e.stopPropagation(); }} // Prevent clicking inside menu from closing it
         >
             {itemGroups.map((group, index) => (
                 <ContextGroup

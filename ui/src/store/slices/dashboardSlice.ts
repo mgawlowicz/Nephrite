@@ -8,28 +8,28 @@ export const createDashboardSlice: StateCreator<AppState, [], [], DashboardSlice
     collectionStats: {},
     scanningCollectionIds: [],
 
-    setWidgetOrder: (newOrder) => set({
+    setWidgetOrder: (newOrder) => { set({
         widgetOrder: newOrder
-    }),
+    }); },
 
-    toggleWidgetCollapsed: (id) => set((state) => ({
+    toggleWidgetCollapsed: (id) => { set((state) => ({
         collapsedWidgets: {
             ...state.collapsedWidgets,
             [id]: !state.collapsedWidgets[id],
         }
-    })),
+    })); },
 
-    updateCollectionStats: (id, stats) => set((state) => ({
+    updateCollectionStats: (id, stats) => { set((state) => ({
         collectionStats: {
             ...state.collectionStats,
             [id]: stats
         }
-    })),
+    })); },
 
-    setCollectionScanning: (id, isScanning) => set((state) => {
+    setCollectionScanning: (id, isScanning) => { set((state) => {
         const next = new Set(state.scanningCollectionIds);
         if (isScanning) next.add(id);
         else next.delete(id);
         return { scanningCollectionIds: Array.from(next) };
-    }),
+    }); },
 });

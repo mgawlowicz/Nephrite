@@ -45,7 +45,7 @@ const Header: React.FC = () => {
       <div className={styles.headerRight} data-tauri-drag-region>
         <div className={styles.headerActions}>
           <button
-            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
+            onClick={() => { setTheme(theme === "light" ? "dark" : "light"); }}
             className={styles.actionBtn}
             title="Toggle theme"
           >

@@ -1,52 +1,48 @@
 import { StateCreator } from "zustand";
-import { AppState, SelectionSlice, getOtherPanelId } from "../types";
+import { AppState, SelectionSlice } from "../types";
 
 export const createSelectionSlice: StateCreator<AppState, [], [], SelectionSlice> = (set) => ({
     multiSelectMode: false,
 
-    setMultiSelectMode: (value) => set({ multiSelectMode: value }),
+    setMultiSelectMode: (value) => { set({ multiSelectMode: value }); },
 
     selectSingle: (panelId, path) =>
-        set((state) => {
+        { set((state) => {
             const panels = { ...state.panels };
             const otherIds = Object.keys(panels).filter(id => id !== panelId);
 
-            if (panels[panelId]) {
-                panels[panelId] = { ...panels[panelId], selected: [path] };
-            }
+            panels[panelId] = { ...panels[panelId], selected: [path] };
 
             otherIds.forEach(id => {
-                if (panels[id]) panels[id] = { ...panels[id], selected: [] };
+                panels[id] = { ...panels[id], selected: [] };
             });
 
             return {
                 panels,
                 multiSelectMode: false,
             };
-        }),
+        }); },
 
     toggleSelect: (panelId, path) =>
-        set((state) => {
+        { set((state) => {
             const panels = { ...state.panels };
             const otherIds = Object.keys(panels).filter(id => id !== panelId);
             const panel = panels[panelId];
 
-            if (panel) {
-                const selected = panel.selected.includes(path)
-                    ? panel.selected.filter((p) => p !== path)
-                    : [...panel.selected, path];
-                panels[panelId] = { ...panel, selected };
-            }
+            const selected = panel.selected.includes(path)
+                ? panel.selected.filter((p) => p !== path)
+                : [...panel.selected, path];
+            panels[panelId] = { ...panel, selected };
 
             otherIds.forEach(id => {
-                if (panels[id]) panels[id] = { ...panels[id], selected: [] };
+                panels[id] = { ...panels[id], selected: [] };
             });
 
             return { panels };
-        }),
+        }); },
 
     selectRange: (panelId, start, end, visiblePaths) =>
-        set((state) => {
+        { set((state) => {
             const panels = { ...state.panels };
             const otherIds = Object.keys(panels).filter(id => id !== panelId);
             const panel = panels[panelId];
@@ -64,42 +60,37 @@ export const createSelectionSlice: StateCreator<AppState, [], [], SelectionSlice
             panels[panelId] = { ...panel, selected: range };
 
             otherIds.forEach(id => {
-                if (panels[id]) panels[id] = { ...panels[id], selected: [] };
+                panels[id] = { ...panels[id], selected: [] };
             });
 
             return { panels };
-        }),
+        }); },
 
-    selectAll: (panelId) =>
-        set((state) => {
+    selectAll: (panelId, allPaths) =>
+        { set((state) => {
             const panels = { ...state.panels };
             const otherIds = Object.keys(panels).filter(id => id !== panelId);
             const panel = panels[panelId];
 
-            if (panel) {
-                const allPaths = panel.entries.map((e) => e.path);
-                panels[panelId] = { ...panel, selected: allPaths };
-            }
+            panels[panelId] = { ...panel, selected: allPaths };
 
             otherIds.forEach(id => {
-                if (panels[id]) panels[id] = { ...panels[id], selected: [] };
+                panels[id] = { ...panels[id], selected: [] };
             });
 
             return {
                 panels,
                 multiSelectMode: true,
             };
-        }),
+        }); },
 
     clearSelection: (panelId) =>
-        set((state) => {
+        { set((state) => {
             const panels = { ...state.panels };
-            if (panels[panelId]) {
-                panels[panelId] = { ...panels[panelId], selected: [] };
-            }
+            panels[panelId] = { ...panels[panelId], selected: [] };
             return {
                 panels,
                 multiSelectMode: false,
             };
-        }),
+        }); },
 });

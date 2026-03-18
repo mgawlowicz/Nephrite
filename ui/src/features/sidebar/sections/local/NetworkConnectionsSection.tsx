@@ -3,7 +3,6 @@ import styles from "../../common/sidebarShared.module.css";
 import DatabaseIcon from "/assets/outlined-icons/new-icons/collections-icons/database-fill.svg?react";
 import { DiskItem } from "./components/DiskItem";
 import { ConnectionProfile } from "../../../../ipc/types";
-import { DirectoryEntry } from "../../../../ipc/types";
 
 interface NetworkConnectionsSectionProps {
     connections: ConnectionProfile[];
@@ -41,7 +40,7 @@ export const NetworkConnectionsSection: React.FC<NetworkConnectionsSectionProps>
                         onExpand={onExpand}
                         onClick={onClick}
                         selectionLabel={getPathLabel(path)}
-                        onContextMenu={(e: React.MouseEvent) => onContextMenu(e, conn)}
+                        onContextMenu={(e: React.MouseEvent) => { onContextMenu(e, conn); }}
                     />
                 );
             })}

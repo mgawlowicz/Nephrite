@@ -3,7 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import styles from "../dashboard.module.css";
 import { useAppStore } from "../../../store/useAppStore";
 import { scanCollection, CollectionScanPayload } from "../../../ipc/commands";
-import SectionWrapper from "../components/SectionWrapper";
+import { SectionWrapper } from "../components/SectionWrapper";
 import DashboardCard from "../components/DashboardCard";
 import cardStyles from "../components/DashboardCard.module.css";
 import { AddCollectionsModal } from "../../../ui";
@@ -51,13 +51,13 @@ export default function CollectionsWidget(props: WrapperProps) {
         if (unScanned.length > 0) {
             unScanned.forEach(c => {
                 setCollectionScanning(c.id, true);
-                scanCollection(c.id, c.paths).catch(err => {
+                void scanCollection(c.id, c.paths).catch((err: unknown) => {
                     console.error("Failed to start scan for collection:", c.id, err);
                     setCollectionScanning(c.id, false);
                 });
             });
         }
-    }, [collections, scannedData, scanningIds]);
+    }, [collections, scannedData, scanningIds, setCollectionScanning]);
 
     // Tauri Event Listener for completions
     useEffect(() => {
@@ -68,9 +68,9 @@ export default function CollectionsWidget(props: WrapperProps) {
         });
 
         return () => {
-            unlistenPromise.then(unlisten => unlisten());
+            void unlistenPromise.then(unlisten => { unlisten(); });
         };
-    }, []);
+    }, [updateCollectionStats, setCollectionScanning]);
 
     const handleClick = async (e: React.MouseEvent, collectionId: string) => {
         const collection = collections.find(c => c.id === collectionId);
@@ -96,7 +96,7 @@ export default function CollectionsWidget(props: WrapperProps) {
                 color: item.color
             });
             setModalOpen(true);
-        }, () => removeFromCollections(item.id));
+        }, () => { void removeFromCollections(item.id); });
     };
 
     return (
@@ -129,7 +129,7 @@ export default function CollectionsWidget(props: WrapperProps) {
                                 iconMask={{ color: iconColor }}
                                 tooltip={c.id}
                                 onClick={(e) => handleClick(e, c.id)}
-                                onContextMenu={(e) => handleContextMenu(e, c.id)}
+                                onContextMenu={(e) => { handleContextMenu(e, c.id); }}
                                 isScanning={isScanning}
                                 files={stats?.files}
                                 folders={stats?.folders}
@@ -156,7 +156,7 @@ export default function CollectionsWidget(props: WrapperProps) {
 
             <AddCollectionsModal
                 open={modalOpen}
-                onClose={() => setModalOpen(false)}
+                onClose={() => { setModalOpen(false); }}
                 initialData={editData}
             />
         </>

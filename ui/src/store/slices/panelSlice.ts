@@ -28,9 +28,8 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
     editingPaths: {},
 
     setViewMode: (panelId, mode) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
-            if (!panel) return state;
             const newTabs = [...panel.tabs];
             if (newTabs[panel.activeTabIndex]) {
                 newTabs[panel.activeTabIndex] = {
@@ -44,12 +43,11 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                     [panelId]: { ...panel, tabs: newTabs },
                 }
             };
-        }),
+        }); },
 
     setPanel: (panelId, data) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
-            if (!panel) return state;
             const newTabs = [...panel.tabs];
             const activeIdx = panel.activeTabIndex;
 
@@ -71,38 +69,37 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                     }
                 }
             };
-        }),
+        }); },
 
-    setActivePanel: (panelId) => set({ activePanel: panelId }),
+    setActivePanel: (panelId) => { set({ activePanel: panelId }); },
 
     setEditingPath: (panelId, path) =>
-        set((state) => ({
+        { set((state) => ({
             editingPaths: {
                 ...state.editingPaths,
                 [panelId]: path
             }
-        })),
+        })); },
 
     setFilter: (panelId, query) =>
-        set((state) => ({
+        { set((state) => ({
             panels: {
                 ...state.panels,
                 [panelId]: { ...state.panels[panelId], filterQuery: query },
             }
-        })),
+        })); },
 
     setFilterType: (panelId, type) =>
-        set((state) => ({
+        { set((state) => ({
             panels: {
                 ...state.panels,
                 [panelId]: { ...state.panels[panelId], filterType: type },
             }
-        })),
+        })); },
 
     setIsFilterActive: (panelId, active) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
-            if (!panel) return state;
             return {
                 panels: {
                     ...state.panels,
@@ -113,12 +110,11 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                     }
                 }
             };
-        }),
+        }); },
 
     toggleFilter: (panelId) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
-            if (!panel) return state;
             return {
                 panels: {
                     ...state.panels,
@@ -129,20 +125,19 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                     }
                 }
             };
-        }),
+        }); },
 
     setSortGrouped: (panelId, grouped) =>
-        set((state) => ({
+        { set((state) => ({
             panels: {
                 ...state.panels,
                 [panelId]: { ...state.panels[panelId], sortGrouped: grouped },
             }
-        })),
+        })); },
 
     setIsSortActive: (panelId, active) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
-            if (!panel) return state;
             return {
                 panels: {
                     ...state.panels,
@@ -153,12 +148,11 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                     }
                 }
             };
-        }),
+        }); },
 
     toggleSort: (panelId) =>
-        set((state) => {
+        { set((state) => {
             const panel = state.panels[panelId];
-            if (!panel) return state;
             return {
                 panels: {
                     ...state.panels,
@@ -169,23 +163,23 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                     }
                 }
             };
-        }),
+        }); },
 
     splitPanel: (panelId) => 
-        set((state) => {
+        { set((state) => {
             if (state.layout.length >= 2) return state; // Only 2 columns max
 
             const targetColIdx = state.layout.indexOf(panelId);
             if (targetColIdx === -1) return state; 
             
-            const newId = `panel-${Date.now()}`;
+            const newId = `panel-${String(Date.now())}`;
             const originPanel = state.panels[panelId];
 
             const newPanelState = {
                 ...defaultPanelState(newId),
                 path: originPanel.path,
                 selected: [...originPanel.selected],
-                tabs: originPanel.tabs.map((t) => ({ ...t, id: `tab-${newId}-${Math.random()}` })),
+                tabs: originPanel.tabs.map((t) => ({ ...t, id: `tab-${newId}-${String(Math.random())}` })),
                 activeTabIndex: originPanel.activeTabIndex,
             };
 
@@ -200,18 +194,17 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                 },
                 activePanel: newId
             };
-        }),
+        }); },
 
     closePanel: (panelId) => 
-        set((state) => {
+        { set((state) => {
             // Can't close if only 1 panel remains
             if (state.layout.length <= 1) return state;
 
             const newLayout = state.layout.filter(id => id !== panelId);
             if (newLayout.length === state.layout.length) return state;
 
-            const newPanels = { ...state.panels };
-            delete newPanels[panelId];
+            const { [panelId]: _removed, ...remainingPanels } = state.panels;
 
             let newActive = state.activePanel;
             if (newActive === panelId) {
@@ -220,13 +213,13 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
 
             return {
                 layout: newLayout,
-                panels: newPanels,
+                panels: remainingPanels,
                 activePanel: newActive
             };
-        }),
+        }); },
 
     moveTabToNewPanel: (srcPanelId, srcIndex, position) =>
-        set((state) => {
+        { set((state) => {
             const srcPanel = state.panels[srcPanelId];
             if (!srcPanel) return state;
 
@@ -236,11 +229,14 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             const isLastPanel = Object.keys(state.panels).length <= 1;
 
             // If source panel is now empty and not the last panel, we close it
-            let newPanels = { ...state.panels };
+            const newPanels = { ...state.panels };
             let newLayout = [...state.layout];
 
             if (newSrcTabs.length === 0 && !isLastPanel) {
-                delete newPanels[srcPanelId];
+                const { [srcPanelId]: _removed, ...rest } = newPanels;
+                Object.assign(newPanels, rest);
+                // Remove the src panel key
+                Reflect.deleteProperty(newPanels, srcPanelId);
                 newLayout = newLayout.filter(id => id !== srcPanelId);
             } else if (newSrcTabs.length === 0 && isLastPanel) {
                 // If it was the last panel, don't close it, just add a default tab
@@ -267,7 +263,7 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             }
 
             // Create new panel
-            const newId = `panel-${Date.now()}`;
+            const newId = `panel-${String(Date.now())}`;
             const newPanelState: PanelState = {
                 ...defaultPanelState(newId),
                 path: movedTab.path,
@@ -289,12 +285,16 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
             if (newLayout.length > 2) {
                 if (position === 'left') {
                     // Remove the rightmost panel
-                    const removedId = newLayout.pop()!;
-                    delete newPanels[removedId];
+                    const removedId = newLayout.pop();
+                    if (removedId) {
+                        Reflect.deleteProperty(newPanels, removedId);
+                    }
                 } else {
                     // Remove the leftmost panel
-                    const removedId = newLayout.shift()!;
-                    delete newPanels[removedId];
+                    const removedId = newLayout.shift();
+                    if (removedId) {
+                        Reflect.deleteProperty(newPanels, removedId);
+                    }
                 }
             }
 
@@ -303,5 +303,5 @@ export const createPanelSlice: StateCreator<AppState, [], [], PanelSlice> = (set
                 layout: newLayout,
                 activePanel: newId
             };
-        })
+        }); }
 });

@@ -6,7 +6,7 @@ import { AppState, CollectionSlice, CollectionEntry } from "../types";
 export const createCollectionSlice: StateCreator<AppState, [], [], CollectionSlice> = (set) => ({
     collections: [],
 
-    setCollections: (list) => set({ collections: list }),
+    setCollections: (list) => { set({ collections: list }); },
 
     loadCollections: async () => {
         const result = await invoke<CollectionEntry[]>("load_collections");

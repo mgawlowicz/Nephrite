@@ -7,21 +7,21 @@ export const WindowControls: React.FC = () => {
     const [isMaximized, setIsMaximized] = React.useState(false);
 
     React.useEffect(() => {
-        win.isMaximized().then(setIsMaximized);
+        void win.isMaximized().then(setIsMaximized);
 
-        const unlisten = win.onResized(async () => {
-            setIsMaximized(await win.isMaximized());
+        const unlistenPromise = win.onResized(() => {
+            void win.isMaximized().then(setIsMaximized);
         });
 
         return () => {
-            unlisten.then((fn) => fn());
+            void unlistenPromise.then((fn) => { fn(); });
         };
-    }, []);
+    }, [win]);
 
     return (
         <>
             <button
-                onClick={() => win.minimize()}
+                onClick={() => { void win.minimize(); }}
                 className={styles.windowBtn}
                 aria-label="Minimize window"
             >
@@ -29,7 +29,7 @@ export const WindowControls: React.FC = () => {
             </button>
 
             <button
-                onClick={() => win.toggleMaximize()}
+                onClick={() => { void win.toggleMaximize(); }}
                 className={styles.windowBtn}
                 aria-label={isMaximized ? "Restore window" : "Maximize window"}
             >
@@ -44,7 +44,7 @@ export const WindowControls: React.FC = () => {
             </button>
 
             <button
-                onClick={() => win.close()}
+                onClick={() => { void win.close(); }}
                 className={`${styles.windowBtn} ${styles.closeBtn}`}
                 aria-label="Close window"
             >

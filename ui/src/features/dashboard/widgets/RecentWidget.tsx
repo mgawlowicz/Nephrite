@@ -1,10 +1,9 @@
 import React, { useEffect } from "react";
-import SectionWrapper from "../components/SectionWrapper";
+import { SectionWrapper } from "../components/SectionWrapper";
 import DashboardList from "../components/DashboardList";
 import { useAppStore } from "../../../store/useAppStore";
-import { setPanelPath, handleOpenFileDefault as openFile } from "../../../ipc/commands";
+import { handleOpenFileDefault as openFile } from "../../../ipc/commands";
 import { DirectoryEntry } from "../../../ipc/types";
-import { getOtherPanelId } from "../../../store/types";
 import { useSidebarContextMenu } from "../../sidebar/hooks/useSidebarContextMenu";
 
 interface WrapperProps {
@@ -25,7 +24,7 @@ export default function RecentWidget(props: WrapperProps) {
     const { handleNavigate } = useSidebarContextMenu(activePanel);
 
     useEffect(() => {
-        loadRecentItems();
+        void loadRecentItems();
     }, [loadRecentItems]);
 
     const handleItemClick = async (e: React.MouseEvent, item: DirectoryEntry) => {

@@ -1,6 +1,6 @@
 import React, { useCallback } from "react";
 import { useAppStore } from "../../../store/useAppStore";
-import { getOtherPanelId, NavigationOptions } from "../../../store/types";
+import { NavigationOptions } from "../../../store/types";
 import { setPanelPath, handleRevealInExplorer, openTerminal } from "../../../ipc/commands";
 import { MenuItem } from "../../../commands/types";
 import { DiskInfo, ConnectionProfile, DirectoryEntry } from "../../../ipc/types";
@@ -30,12 +30,12 @@ export const useSidebarContextMenu = (activePanelId: string) => {
 
         const panel = useAppStore.getState().panels[targetPanelId];
         // Always add tab if meta (opening in specific/other panel) or if target is empty
-        if (isMeta || !panel || panel.tabs.length === 0) {
+        if (isMeta || panel.tabs.length === 0) {
             addTab(targetPanelId, path);
         }
 
         const pUpdated = useAppStore.getState().panels[targetPanelId];
-        await setPanelPath(targetPanelId, path, pUpdated?.sortKey || "type", pUpdated?.sortDir || "asc");
+        await setPanelPath(targetPanelId, path, pUpdated.sortKey ?? "type", pUpdated.sortDir ?? "asc");
     }, [activePanelId, addTab, splitPanel]);
 
     const showDiskMenu = useCallback((e: React.MouseEvent, disk: DiskInfo | { mount_point: string }) => {
@@ -49,33 +49,33 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 type: "custom_action",
                 id: "open",
                 label: "Open",
-                onClick: () => handleNavigate(path)
+                onClick: () => { void handleNavigate(path); }
             },
             {
                 type: "custom_action",
                 id: "openInNewTab",
                 label: "Open in New Tab",
-                onClick: () => handleNavigate(path, { isMeta: true })
+                onClick: () => { void handleNavigate(path, { isMeta: true }); }
             },
             { type: "separator", id: "sep1" },
             {
                 type: "custom_action",
                 id: "revealInExplorer",
                 label: "Reveal in Explorer",
-                onClick: () => handleRevealInExplorer(path)
+                onClick: () => { void handleRevealInExplorer(path); }
             },
             {
                 type: "custom_action",
                 id: "openTerminal",
                 label: "Open in Terminal",
-                onClick: () => openTerminal(path)
+                onClick: () => { void openTerminal(path); }
             },
             {
                 type: "custom_action",
                 id: "copyPath",
                 label: "Copy path",
                 onClick: () => {
-                    navigator.clipboard.writeText(path);
+                    void navigator.clipboard.writeText(path);
                     addToast("Path copied to clipboard", "success");
                 }
             },
@@ -84,7 +84,7 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 type: "custom_action",
                 id: "properties",
                 label: "Properties",
-                onClick: () => setDetailsModal(disk as DiskInfo)
+                onClick: () => { setDetailsModal(disk as DiskInfo); }
             }
         ];
 
@@ -102,13 +102,13 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 type: "custom_action",
                 id: "open",
                 label: "Open",
-                onClick: () => handleNavigate(path)
+                onClick: () => { void handleNavigate(path); }
             },
             {
                 type: "custom_action",
                 id: "openInNewTab",
                 label: "Open in New Tab",
-                onClick: () => handleNavigate(path, { isMeta: true })
+                onClick: () => { void handleNavigate(path, { isMeta: true }); }
             },
             { type: "separator", id: "sep1" },
             {
@@ -116,7 +116,7 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 id: "copyAddress",
                 label: "Copy address",
                 onClick: () => {
-                    navigator.clipboard.writeText(path);
+                    void navigator.clipboard.writeText(path);
                     addToast("Address copied to clipboard", "success");
                 }
             },
@@ -125,7 +125,7 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 id: "copyPath",
                 label: "Copy path",
                 onClick: () => {
-                    navigator.clipboard.writeText(path);
+                    void navigator.clipboard.writeText(path);
                     addToast("Path copied to clipboard", "success");
                 }
             },
@@ -135,7 +135,7 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 id: "removeConnection",
                 label: "Remove Connection",
                 icon: <TrashIcon className="strokeIcon" />,
-                onClick: () => onRemove(conn.id, conn.label)
+                onClick: () => { onRemove(conn.id, conn.label); }
             }
         ];
 
@@ -153,33 +153,33 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 type: "custom_action",
                 id: "open",
                 label: "Open",
-                onClick: () => handleNavigate(path)
+                onClick: () => { void handleNavigate(path); }
             },
             {
                 type: "custom_action",
                 id: "openInNewTab",
                 label: "Open in New Tab",
-                onClick: () => handleNavigate(path, { isMeta: true })
+                onClick: () => { void handleNavigate(path, { isMeta: true }); }
             },
             { type: "separator", id: "sep1" },
             {
                 type: "custom_action",
                 id: "revealInExplorer",
                 label: "Reveal in Explorer",
-                onClick: () => handleRevealInExplorer(path)
+                onClick: () => { void handleRevealInExplorer(path); }
             },
             {
                 type: "custom_action",
                 id: "openTerminal",
                 label: "Open in Terminal",
-                onClick: () => openTerminal(path)
+                onClick: () => { void openTerminal(path); }
             },
             {
                 type: "custom_action",
                 id: "copyPath",
                 label: "Copy path",
                 onClick: () => {
-                    navigator.clipboard.writeText(path);
+                    void navigator.clipboard.writeText(path);
                     addToast("Path copied to clipboard", "success");
                 }
             },
@@ -188,7 +188,7 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 type: "custom_action",
                 id: "properties",
                 label: "Properties",
-                onClick: () => setDetailsModal(entry as DirectoryEntry)
+                onClick: () => { setDetailsModal(entry as DirectoryEntry); }
             }
         ];
 
@@ -212,13 +212,13 @@ export const useSidebarContextMenu = (activePanelId: string) => {
                 type: "custom_action",
                 id: "open",
                 label: "Open",
-                onClick: () => handleNavigate(targetPath)
+                onClick: () => { void handleNavigate(targetPath); }
             },
             {
                 type: "custom_action",
                 id: "openInNewTab",
                 label: "Open in New Tab",
-                onClick: () => handleNavigate(targetPath, { isMeta: true })
+                onClick: () => { void handleNavigate(targetPath, { isMeta: true }); }
             },
             { type: "separator", id: "sep1" },
             {

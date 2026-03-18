@@ -49,7 +49,7 @@ export const FileEntry = React.memo(({
         if (e.button === 1) {
             e.preventDefault();
         }
-    }, [onOpen]);
+    }, [onOpen, onSelect]);
 
     const handleMouseUp = React.useCallback((e: React.MouseEvent) => {
         if (e.button === 1) {
@@ -95,8 +95,8 @@ export const FileEntry = React.memo(({
                             <input
                                 autoFocus
                                 defaultValue={entry.name_no_ext}
-                                onFocus={(e) => e.target.select()}
-                                onBlur={(e) => onRename(entry.path, e.target.value)}
+                                onFocus={(e) => { e.target.select(); }}
+                                onBlur={(e) => { onRename(entry.path, e.target.value); }}
                                 onKeyDown={(e) => { if (e.key === "Enter") onRename(entry.path, e.currentTarget.value); }}
                                 className={baseStyles.inlineInput}
                             />
@@ -120,8 +120,8 @@ export const FileEntry = React.memo(({
                         <input
                             autoFocus
                             defaultValue={entry.name_no_ext}
-                            onFocus={(e) => e.target.select()}
-                            onBlur={(e) => onRename(entry.path, e.target.value)}
+                            onFocus={(e) => { e.target.select(); }}
+                            onBlur={(e) => { onRename(entry.path, e.target.value); }}
                             onKeyDown={(e) => { if (e.key === "Enter") onRename(entry.path, e.currentTarget.value); }}
                             className={baseStyles.inlineInput}
                             style={{ textAlign: "center", width: "100%" }}

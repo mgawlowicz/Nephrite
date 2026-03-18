@@ -13,10 +13,10 @@ import { listen } from '@tauri-apps/api/event';
  */
 export const usePanelEntries = (panelId: string) => {
     const queryClient = useQueryClient();
-    const sequenceRef = useRef<{ [path: string]: number }>({});
+    const sequenceRef = useRef<Record<string, number>>({});
 
     // We only react to path and sort metadata changes in the store
-    const { path, sortKey, sortDir, sortGrouped, lastSequenceId } = useAppStore(
+    const { path, sortKey, sortDir, sortGrouped, _lastSequenceId } = useAppStore(
         useShallow((state) => {
             const panel = state.panels[panelId];
             return {
@@ -24,7 +24,7 @@ export const usePanelEntries = (panelId: string) => {
                 sortKey: panel?.sortKey || "type",
                 sortDir: panel?.sortDir || "asc",
                 sortGrouped: panel?.sortGrouped ?? true,
-                lastSequenceId: panel?.lastSequenceId || 0
+                _lastSequenceId: panel?.lastSequenceId || 0
             };
         })
     );
@@ -58,7 +58,7 @@ export const usePanelEntries = (panelId: string) => {
         ];
 
         return () => {
-            unlistenProms.forEach(async (p) => (await p)());
+            unlistenProms.forEach((p) => { void p.then((fn) => { fn(); }); });
         };
     }, [panelId, queryClient]);
 
@@ -79,34 +79,28 @@ export const usePanelEntries = (panelId: string) => {
                 if (!a.is_dir && b.is_dir) return 1;
             }
 
-            let comparison = 0;
-            switch (sortKey) {
-                case "name":
-                    comparison = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-                    break;
-                case "size":
-                    comparison = a.size - b.size;
-                    break;
-                case "modified":
-                    comparison = a.modified - b.modified;
-                    break;
-                case "created":
-                    comparison = (a.created || 0) - (b.created || 0);
-                    break;
-                case "owner":
-                    comparison = (a.owner || "").localeCompare(b.owner || "");
-                    break;
-                case "permissions":
-                    comparison = (a.permissions || "").localeCompare(b.permissions || "");
-                    break;
-                case "type":
-                default:
-                    comparison = (a.ext || "").localeCompare(b.ext || "");
-                    if (comparison === 0) {
-                        comparison = a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+            const comparison = (() => {
+                switch (sortKey) {
+                    case "name":
+                        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+                    case "size":
+                        return a.size - b.size;
+                    case "modified":
+                        return a.modified - b.modified;
+                    case "created":
+                        return (a.created || 0) - (b.created || 0);
+                    case "owner":
+                        return (a.owner || "").localeCompare(b.owner || "");
+                    case "permissions":
+                        return (a.permissions || "").localeCompare(b.permissions || "");
+                    case "type":
+                    default: {
+                        const extCmp = (a.ext || "").localeCompare(b.ext || "");
+                        if (extCmp !== 0) return extCmp;
+                        return a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
                     }
-                    break;
-            }
+                }
+            })();
 
             return sortDir === "asc" ? comparison : -comparison;
         });

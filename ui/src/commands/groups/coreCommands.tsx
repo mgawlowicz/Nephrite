@@ -17,7 +17,7 @@ export function registerCoreCommands() {
             if (ctx.target.is_dir) {
                 const panel = state.panels[ctx.panelId];
                 state.setPanel(ctx.panelId, { loading: true });
-                state.logRecentActivity?.(ctx.target.path, true);
+                void state.logRecentActivity?.(ctx.target.path, true);
                 try {
                     await setPanelPath(ctx.panelId, ctx.target.path, panel.sortKey, panel.sortDir, panel.sortGrouped);
                 } catch (err: unknown) {
@@ -25,7 +25,7 @@ export function registerCoreCommands() {
                     state.setPanel(ctx.panelId, { loading: false });
                 }
             } else {
-                state.logRecentActivity?.(ctx.target.path, false);
+                void state.logRecentActivity?.(ctx.target.path, false);
                 await handleOpenFileDefault(ctx.target.path);
             }
         }
@@ -45,7 +45,7 @@ export function registerCoreCommands() {
         id: "core.openInNewTab",
         label: "Open in New Tab",
         shortcut: "Middle Click",
-        isVisible: (ctx) => ctx.target !== null && ctx.target.is_dir,
+        isVisible: (ctx) => ctx.target?.is_dir === true,
         isEnabled: (ctx) => ctx.selection.length <= 1,
         execute: async (ctx) => {
             const state = useAppStore.getState();
@@ -68,7 +68,7 @@ export function registerCoreCommands() {
         id: "core.openInOtherPanel",
         label: "Open in Other Panel",
         shortcut: "Ctrl + >",
-        isVisible: (ctx) => ctx.target !== null && ctx.target.is_dir,
+        isVisible: (ctx) => ctx.target?.is_dir === true,
         isEnabled: (ctx) => ctx.selection.length <= 1,
         execute: async (ctx) => {
             const state = useAppStore.getState();
@@ -85,7 +85,7 @@ export function registerCoreCommands() {
             useAppStore.getState().addTab(targetId, ctx.target.path);
             useAppStore.getState().setPanel(targetId, { loading: true });
             try {
-                await setPanelPath(targetId, ctx.target.path, targetPanelObj?.sortKey || "type", targetPanelObj?.sortDir || "asc", targetPanelObj?.sortGrouped ?? true);
+                await setPanelPath(targetId, ctx.target.path, targetPanelObj.sortKey, targetPanelObj.sortDir, targetPanelObj.sortGrouped);
             } catch (err: unknown) {
                 useAppStore.getState().addToast(`Access Denied: Could not open "${ctx.target.path}". \n${getErrorMessage(err)}`, "warning");
                 useAppStore.getState().setPanel(targetId, { loading: false });
@@ -98,11 +98,12 @@ export function registerCoreCommands() {
         label: "Quick Look",
         shortcut: "Space",
         isVisible: (ctx) => ctx.target !== null,
-        execute: async (ctx) => {
+        execute: (ctx) => {
             const state = useAppStore.getState();
             if (ctx.target) {
                 state.setQuickLookEntry(ctx.target);
             }
+            return Promise.resolve();
         }
     });
 }

@@ -25,7 +25,7 @@ export const NewButton: React.FC = () => {
             }
         };
         document.addEventListener("mousedown", handleClickOutside);
-        return () => document.removeEventListener("mousedown", handleClickOutside);
+        return () => { document.removeEventListener("mousedown", handleClickOutside); };
     }, []);
 
 
@@ -76,7 +76,7 @@ export const NewButton: React.FC = () => {
                     <div
                         className={styles.dropdownItem}
                         onClick={() => {
-                            handleCreateFolder();
+                            void handleCreateFolder();
                             setOpen(false);
                         }}
                     >
@@ -86,7 +86,7 @@ export const NewButton: React.FC = () => {
                     <div
                         className={styles.dropdownItem}
                         onClick={() => {
-                            handleCreateFile();
+                            void handleCreateFile();
                             setOpen(false);
                         }}
                     >

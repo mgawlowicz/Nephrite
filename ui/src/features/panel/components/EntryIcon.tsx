@@ -3,7 +3,6 @@ import React from "react";
 import { useAppStore } from "../../../store/useAppStore";
 import { DirectoryEntry } from "../../../ipc/types";
 import { AppState } from "../../../store/types";
-import baseStyles from "../panel.module.css";
 import listStyles from "../views/ListView.module.css";
 import gridStyles from "../views/GridView.module.css";
 import { thumbnailQueue } from "../../../utils/thumbnailQueue";

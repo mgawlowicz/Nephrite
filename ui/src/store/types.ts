@@ -1,6 +1,5 @@
 import type { DirectoryEntry, DiskInfo, ConnectionProfile } from "../ipc/types";
 import type { MenuItem, CommandContext } from "../commands/types";
-import { isSamePath } from "../utils/pathUtils";
 
 // --- Base Types ---
 
@@ -84,7 +83,7 @@ export interface SelectionSlice {
     selectSingle: (panelId: string, path: string) => void;
     toggleSelect: (panelId: string, path: string) => void;
     selectRange: (panelId: string, start: string, end: string, visiblePaths: string[]) => void;
-    selectAll: (panelId: string) => void;
+    selectAll: (panelId: string, allPaths: string[]) => void;
     clearSelection: (panelId: string) => void;
 }
 

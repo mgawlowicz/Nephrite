@@ -72,7 +72,8 @@ class ThumbnailQueue {
 
     private processNext() {
         while (this.queue.length > 0 && this.running < this.maxConcurrency) {
-            const next = this.queue.shift()!;
+            const next = this.queue.shift();
+            if (!next) break;
 
             // Skip items that were aborted while waiting in queue
             if (next.signal?.aborted) {

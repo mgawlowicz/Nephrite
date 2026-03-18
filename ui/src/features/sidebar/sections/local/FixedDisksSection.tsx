@@ -3,7 +3,6 @@ import styles from "../../common/sidebarShared.module.css";
 import HardDriveIcon from "/assets/outlined-icons/new-icons/hard-drive-fill.svg?react";
 import { DiskItem } from "./components/DiskItem";
 import { DiskInfo } from "../../../../ipc/types";
-import { DirectoryEntry } from "../../../../ipc/types";
 
 interface FixedDisksSectionProps {
     disks: DiskInfo[];
@@ -42,7 +41,7 @@ export const FixedDisksSection: React.FC<FixedDisksSectionProps> = ({
                     onExpand={onExpand}
                     onClick={onClick}
                     selectionLabel={getPathLabel(d.mount_point)}
-                    onContextMenu={(e) => onContextMenu(e, d)}
+                    onContextMenu={(e) => { onContextMenu(e, d); }}
                 />
             ))}
         </>

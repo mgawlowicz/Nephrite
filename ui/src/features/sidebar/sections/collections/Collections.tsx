@@ -60,7 +60,7 @@ const CollectionItem: React.FC<CollectionItemProps> = ({
         <li className={styles.sidebarSectionItemWrapper}>
             <div
                 className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
-                onClick={(e) => handleClick(targetPath, { isMeta: e.ctrlKey || e.metaKey })}
+                onClick={(e) => { handleClick(targetPath, { isMeta: e.ctrlKey || e.metaKey }); }}
                 onKeyDown={(e) => {
                     if (e.key === "Enter") {
                         e.preventDefault();
@@ -70,10 +70,10 @@ const CollectionItem: React.FC<CollectionItemProps> = ({
                         handleExpand(targetPath);
                     }
                 }}
-                onContextMenu={(e) => showCollectionMenu(e, item, () => {
+                onContextMenu={(e) => { showCollectionMenu(e, item, () => {
                     setEditData(item);
                     setModalOpen(true);
-                }, () => removeFromCollections(item.id))}
+                }, () => { removeFromCollections(item.id); }); }}
                 onAuxClick={async (e) => {
                     if (e.button === 1) { // Middle click
                         e.stopPropagation();
@@ -210,7 +210,7 @@ export const Collections: React.FC = () => {
         <div className={styles.sidebarSection}>
             <div
                 className={styles.sectionHeader}
-                onClick={() => setIsCollapsed(!isCollapsed)}
+                onClick={() => { setIsCollapsed(!isCollapsed); }}
                 onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
@@ -269,7 +269,7 @@ export const Collections: React.FC = () => {
 
                     <AddCollectionsModal
                         open={modalOpen}
-                        onClose={() => setModalOpen(false)}
+                        onClose={() => { setModalOpen(false); }}
                         initialData={editData}
                     />
                 </div>

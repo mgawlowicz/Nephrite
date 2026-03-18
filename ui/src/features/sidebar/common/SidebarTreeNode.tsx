@@ -78,14 +78,14 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
                     e.stopPropagation();
                     onItemClick(entry.path, { isMeta: e.ctrlKey || e.metaKey });
                 }}
-                onContextMenu={(e) => showDirectoryMenu(e, entry)}
+                onContextMenu={(e) => { showDirectoryMenu(e, entry); }}
                 onKeyDown={(e) => {
                     if (e.key === "Enter") {
                         e.preventDefault();
                         onItemClick(entry.path);
                     } else if (e.key === " ") {
                         e.preventDefault();
-                        handleExpand(entry.path);
+                        void handleExpand(entry.path);
                     }
                 }}
                 onAuxClick={async (e) => {
@@ -107,7 +107,7 @@ export const SidebarTreeNode: React.FC<SidebarTreeNodeProps> = ({
                         className={styles.arrowContainer}
                         onClick={(e) => {
                             e.stopPropagation();
-                            handleExpand(entry.path);
+                            void handleExpand(entry.path);
                         }}
                     >
                         <CaretIcon

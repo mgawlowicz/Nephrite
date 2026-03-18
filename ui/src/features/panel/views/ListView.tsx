@@ -99,14 +99,14 @@ export const ListView = ({
                 isEditing={editingPath === entry.path}
                 displayMode="list"
                 isScrolling={isScrolling}
-                onSelect={(e) => onSelect(e, entry.path)}
-                onOpen={() => onOpen(entry)}
-                onContextMenu={(e) => onContextMenu(e, entry)}
-                onAuxClick={(e) => onAuxClick(e, entry)}
+                onSelect={(e) => { onSelect(e, entry.path); }}
+                onOpen={() => { onOpen(entry); }}
+                onContextMenu={(e) => { onContextMenu(e, entry); }}
+                onAuxClick={(e) => { onAuxClick(e, entry); }}
                 onRename={onRename}
             />
         );
-    }, [entries, selectedPaths, editingPath, isRoot, isEmpty, hasGoUp, onSelect, onOpen, onGoUp, onContextMenu, onAuxClick, onRename, isScrolling]);
+    }, [entries, selectedPaths, editingPath, isRoot, isEmpty, hasGoUp, onSelect, onOpen, onGoUp, onContextMenu, onAuxClick, onRename, isScrolling, panelId, setActivePanel]);
 
     return (
         <Virtuoso

@@ -48,7 +48,7 @@ export const PanelViewSwitcher: React.FC<PanelViewSwitcherProps> = ({
     previewEntry
 }) => {
     return (
-        <div className={styles.viewContainer} onMouseDown={() => clearSelection(panelId)} onContextMenu={onEmptyContextMenu}>
+        <div className={styles.viewContainer} onMouseDown={() => { clearSelection(panelId); }} onContextMenu={onEmptyContextMenu}>
             {showSkeleton ? (
                 <SkeletonView viewMode={activeTab?.viewMode === "grid" ? "grid" : "list"} />
             ) : (

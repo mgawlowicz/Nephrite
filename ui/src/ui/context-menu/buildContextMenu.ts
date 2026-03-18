@@ -17,8 +17,6 @@ export function buildPanelContextMenu(context: CommandContext): MenuItem[] {
         ];
     }
 
-    const isMulti = context.selection.length > 1;
-
     const baseActions: MenuItem[] = [
         { type: "action", id: "cut", commandId: "fs.cut" },
         { type: "action", id: "copy", commandId: "fs.copy" },

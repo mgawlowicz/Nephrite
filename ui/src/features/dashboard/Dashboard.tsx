@@ -31,18 +31,18 @@ interface WidgetProps {
     isDragOverlay?: boolean;
 }
 
+const WIDGETS: Record<string, React.FC<WidgetProps>> = {
+    collections: CollectionsWidget,
+    drives: DrivesWidget,
+    devices: DevicesWidget,
+    cloud: CloudWidget,
+    smart: SmartCollectionsWidget,
+    recent: RecentWidget
+};
+
 export default function Dashboard() {
     const widgetOrder = useAppStore((state) => state.widgetOrder);
     const setWidgetOrder = useAppStore((state) => state.setWidgetOrder);
-
-    const WIDGETS: Record<string, React.FC<WidgetProps>> = {
-        collections: CollectionsWidget,
-        drives: DrivesWidget,
-        devices: DevicesWidget,
-        cloud: CloudWidget,
-        smart: SmartCollectionsWidget,
-        recent: RecentWidget
-    };
 
     const sensors = useSensors(
         useSensor(PointerSensor, {
@@ -54,11 +54,11 @@ export default function Dashboard() {
 
     const [activeId, setActiveId] = useState<string | null>(null);
 
-    const handleDragStart = (event: DragStartEvent) => {
+    const handleDragStart = React.useCallback((event: DragStartEvent) => {
         setActiveId(event.active.id as string);
-    };
+    }, []);
 
-    const handleDragEnd = (event: DragEndEvent) => {
+    const handleDragEnd = React.useCallback((event: DragEndEvent) => {
         setActiveId(null);
         const { active, over } = event;
 
@@ -70,7 +70,7 @@ export default function Dashboard() {
                 setWidgetOrder(arrayMove(widgetOrder, oldIndex, newIndex));
             }
         }
-    };
+    }, [widgetOrder, setWidgetOrder]);
 
     // Zabezpieczenie przed błędem jeśli ID nie istnieje w WIDGETS
     const ActiveWidgetComponent = activeId ? WIDGETS[activeId] : null;
@@ -91,7 +91,7 @@ export default function Dashboard() {
                     >
                         {widgetOrder.map((id) => {
                             const WidgetComponent = WIDGETS[id];
-                            if (!WidgetComponent) return null;
+                            if (WidgetComponent === undefined) return null;
 
                             return (
                                 <ErrorBoundary key={id} name={`Widget: ${id}`}>

@@ -4,7 +4,6 @@ import { VirtuosoGrid } from "react-virtuoso";
 import { DirectoryEntry } from "../../../ipc/types";
 import { FileEntry } from "../components/FileEntry";
 import ArrowBendLeftUpIcon from "/assets/outlined-icons/arrow-bend-left-up.svg?react";
-import baseStyles from "../panel.module.css";
 import gridStyles from "./GridView.module.css";
 
 interface GridViewProps {
@@ -97,14 +96,14 @@ export const GridView = ({
                 isEditing={editingPath === entry.path}
                 displayMode="grid"
                 isScrolling={isScrolling}
-                onSelect={(e) => onSelect(e, entry.path)}
-                onOpen={() => onOpen(entry)}
-                onContextMenu={(e) => onContextMenu(e, entry)}
-                onAuxClick={(e) => onAuxClick(e, entry)}
+                onSelect={(e) => { onSelect(e, entry.path); }}
+                onOpen={() => { onOpen(entry); }}
+                onContextMenu={(e) => { onContextMenu(e, entry); }}
+                onAuxClick={(e) => { onAuxClick(e, entry); }}
                 onRename={onRename}
             />
         );
-    }, [entries, selectedPaths, editingPath, hasGoUp, isScrolling, onSelect, onGoUp, onOpen, onContextMenu, onAuxClick, onRename]);
+    }, [entries, selectedPaths, editingPath, hasGoUp, isScrolling, onSelect, onGoUp, onOpen, onContextMenu, onAuxClick, onRename, panelId, setActivePanel]);
 
     return (
         <VirtuosoGrid

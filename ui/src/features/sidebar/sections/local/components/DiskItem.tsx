@@ -2,7 +2,6 @@ import React from "react";
 import styles from "../../../common/sidebarShared.module.css";
 import CaretIcon from "/assets/outlined-icons/new-icons/caret-right-fill.svg?react";
 import { SidebarTreeNode } from "../../../common/SidebarTreeNode";
-import { DirectoryEntry } from "../../../../../ipc/types";
 import { NavigationOptions } from "../../../../../store/types";
 import { useSidebarTree } from "../../../hooks/useSidebarTree";
 
@@ -36,7 +35,7 @@ export const DiskItem: React.FC<DiskItemProps> = React.memo(({
         <li className={styles.sidebarSectionItemWrapper}>
             <div
                 className={`${styles.sidebarSectionItem} ${isActive ? styles.active : ""}`}
-                onClick={(e) => onClick(path, { isMeta: e.ctrlKey || e.metaKey })}
+                onClick={(e) => { onClick(path, { isMeta: e.ctrlKey || e.metaKey }); }}
                 onKeyDown={(e) => {
                     if (e.key === "Enter") {
                         e.preventDefault();

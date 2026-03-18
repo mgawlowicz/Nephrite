@@ -1,10 +1,10 @@
 import React, { useState } from "react";
 import styles from "../dashboard.module.css";
 import { useAppStore } from "../../../store/useAppStore";
-import { setPanelPath, ConnectionProfile } from "../../../ipc/commands";
+import { ConnectionProfile } from "../../../ipc/commands";
 import { DiskInfo } from "../../../ipc/types";
 import { formatBytes } from "../../../utils/formatters";
-import SectionWrapper from "../components/SectionWrapper";
+import { SectionWrapper } from "../components/SectionWrapper";
 import sectionStyles from "../components/SectionWrapper.module.css";
 import DashboardCard from "../components/DashboardCard";
 import cardStyles from "../components/DashboardCard.module.css";
@@ -138,7 +138,7 @@ export default function DrivesWidget(props: WrapperProps) {
                                         };
                                         useAppStore.getState().setDetailsModal(diskInfo);
                                     }}
-                                    onContextMenu={(e) => handleContextMenu(e, d)}
+                                    onContextMenu={(e) => { handleContextMenu(e, d); }}
                                 />
                             ))}
                         </div>
@@ -166,7 +166,7 @@ export default function DrivesWidget(props: WrapperProps) {
                                         };
                                         useAppStore.getState().setDetailsModal(diskInfo);
                                     }}
-                                    onContextMenu={(e) => handleContextMenu(e, d)}
+                                    onContextMenu={(e) => { handleContextMenu(e, d); }}
                                 />
                             ))}
                         </div>
@@ -199,7 +199,7 @@ export default function DrivesWidget(props: WrapperProps) {
                                     owner: ""
                                 });
                             }}
-                            onContextMenu={(e) => handleContextMenu(e, d)}
+                            onContextMenu={(e) => { handleContextMenu(e, d); }}
                         />
                     ))}
 
@@ -216,7 +216,7 @@ export default function DrivesWidget(props: WrapperProps) {
                         status="coming-soon"
                     />
 
-                    <div className={cardStyles.addCard} onClick={() => setRemoteModalOpen(true)}>
+                    <div className={cardStyles.addCard} onClick={() => { setRemoteModalOpen(true); }}>
                         <img
                             src="/assets/outlined-icons/new-icons/plus.svg"
                             className={cardStyles.autoInvert}
@@ -229,7 +229,7 @@ export default function DrivesWidget(props: WrapperProps) {
 
             <AddRemoteModal
                 open={remoteModalOpen}
-                onClose={() => setRemoteModalOpen(false)}
+                onClose={() => { setRemoteModalOpen(false); }}
             />
 
             <ConfirmModal
@@ -239,10 +239,10 @@ export default function DrivesWidget(props: WrapperProps) {
                 confirmText="Remove"
                 cancelText="Cancel"
                 onConfirm={() => {
-                    removeConnection(confirmModalData.id);
+                    void removeConnection(confirmModalData.id);
                     setConfirmModalData({ open: false, id: "", name: "" });
                 }}
-                onCancel={() => setConfirmModalData({ open: false, id: "", name: "" })}
+                onCancel={() => { setConfirmModalData({ open: false, id: "", name: "" }); }}
             />
         </>
     );

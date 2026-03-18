@@ -19,7 +19,7 @@ export const usePanelShortcuts = (
             if (isInput) return;
 
             const target = panel.selected.length === 1
-                ? entries.find(entry => entry.path === panel.selected[0]) || null
+                ? entries.find(entry => entry.path === panel.selected[0]) ?? null
                 : null;
 
             const context: CommandContext = {
@@ -33,7 +33,8 @@ export const usePanelShortcuts = (
                 commandRegistry.execute("fs.newFolder", context);
             } else if (e.ctrlKey && e.key.toLowerCase() === "a") {
                 e.preventDefault();
-                commandRegistry.execute("ui.selectAll", context);
+                const allPaths = entries.map(entry => entry.path);
+                commandRegistry.execute("ui.selectAll", { ...context, selection: allPaths });
             } else if (e.ctrlKey && e.key.toLowerCase() === "c") {
                 e.preventDefault();
                 commandRegistry.execute("fs.copy", context);
@@ -78,6 +79,6 @@ export const usePanelShortcuts = (
             }
         };
         window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [panelId, activePanel, panel]);
+        return () => { window.removeEventListener("keydown", handleKeyDown); };
+    }, [panelId, activePanel, panel, entries]);
 };
