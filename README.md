@@ -28,6 +28,10 @@ Instead of just browsing folders, Nephrite helps you *work with your files effic
 
 ---
 
+<div align="center">
+  <img src="./nephrite-main.webp" alt="Nephrite Preview" width="900"/>
+</div>
+
 ## 🚀 Key Features
 
 * **Fast by design**
