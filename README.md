@@ -2,7 +2,7 @@
   <!-- Tutaj w przyszłości możesz wrzucić logo, wystarczy zmienić link -->
   <img src="https://img.shields.io/badge/Project-X-blueviolet?style=for-the-badge&logo=rocket" alt="Project X Logo" height="80">
 
-  <h1>Project X</h1>
+  <h1>Nephrite</h1>
   <p><strong>Next-Generation File Manager for Power Users</strong></p>
 
   <p>
