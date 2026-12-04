@@ -44,6 +44,13 @@ pub trait VfsProvider: Send + Sync {
     /// Download a file and return its contents as a buffer.
     async fn download_file(&self, path: &str) -> AppResult<Vec<u8>>;
 
+    /// Download at most `max_bytes` from the start of a file (for lightweight previews).
+    async fn download_file_head(&self, path: &str, max_bytes: usize) -> AppResult<Vec<u8>> {
+        let mut data = self.download_file(path).await?;
+        data.truncate(max_bytes);
+        Ok(data)
+    }
+
     /// Upload a file buffer to the specified path.
     #[allow(dead_code)]
     async fn upload_file(&self, path: &str, content: Vec<u8>) -> AppResult<()>;

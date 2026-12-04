@@ -226,7 +226,7 @@ impl VfsProvider for FtpProvider {
         
         // Check if connection exists in ConnectionManager
         use crate::core::net::connections::ConnectionManager;
-        let conns = ConnectionManager::load_connections()
+        let conns = ConnectionManager::load_connections_public()
             .map_err(|e| AppError::Vfs(format!("Failed to load connections: {}", e)))?;
             
         if !conns.iter().any(|c| c.id == conn_id) {
@@ -249,7 +249,7 @@ impl VfsProvider for FtpProvider {
 
             // Try to get the friendly label from ConnectionManager
             use crate::core::net::connections::ConnectionManager;
-            if let Ok(conns) = ConnectionManager::load_connections() {
+            if let Ok(conns) = ConnectionManager::load_connections_public() {
                 if let Some(c) = conns.into_iter().find(|c| c.id == conn_id) {
                     name = c.label.clone();
                 }
@@ -350,6 +350,61 @@ impl VfsProvider for FtpProvider {
             }
         })
         .await
+    }
+
+    async fn download_file_head(&self, path: &str, max_bytes: usize) -> AppResult<Vec<u8>> {
+        use std::time::Duration;
+        use tokio::io::AsyncReadExt;
+
+        let (conn_id, remote_path) = FtpPool::parse_path(path);
+        let mut stream = self.pool.acquire(&conn_id).await.map_err(AppError::Vfs)?;
+
+        let data_stream = match stream.retr_as_stream(&remote_path).await {
+            Ok(ds) => ds,
+            Err(e) => {
+                let _ = tokio::time::timeout(Duration::from_secs(1), stream.quit()).await;
+                return Err(AppError::Vfs(format!("FTP RETR failed: {}", e)));
+            }
+        };
+
+        let mut limited = data_stream.take(max_bytes as u64);
+        let mut buffer = Vec::with_capacity(max_bytes.min(64 * 1024));
+        let read_res =
+            tokio::time::timeout(Duration::from_secs(15), limited.read_to_end(&mut buffer)).await;
+        let inner_stream = limited.into_inner();
+
+        match read_res {
+            Ok(Ok(_)) => {
+                if buffer.len() < max_bytes {
+                    match tokio::time::timeout(
+                        Duration::from_secs(3),
+                        stream.finalize_retr_stream(inner_stream),
+                    )
+                    .await
+                    {
+                        Ok(Ok(())) => self.pool.release(&conn_id, stream).await,
+                        _ => {
+                            let _ =
+                                tokio::time::timeout(Duration::from_secs(1), stream.quit()).await;
+                        }
+                    }
+                } else {
+                    drop(inner_stream);
+                    let _ = tokio::time::timeout(Duration::from_secs(1), stream.quit()).await;
+                }
+                Ok(buffer)
+            }
+            Ok(Err(e)) => {
+                drop(inner_stream);
+                let _ = tokio::time::timeout(Duration::from_secs(1), stream.quit()).await;
+                Err(AppError::Vfs(e.to_string()))
+            }
+            Err(_) => {
+                drop(inner_stream);
+                let _ = tokio::time::timeout(Duration::from_secs(1), stream.quit()).await;
+                Err(AppError::Vfs("FTP preview read timed out".to_string()))
+            }
+        }
     }
 
     async fn upload_file(&self, path: &str, content: Vec<u8>) -> AppResult<()> {

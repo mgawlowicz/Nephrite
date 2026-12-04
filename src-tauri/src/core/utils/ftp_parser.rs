@@ -113,3 +113,36 @@ pub fn parse_list_line(line: &str, parent_full_path: &str) -> Option<DirectoryEn
         has_subdirs: is_dir,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::parse_list_line;
+
+    #[test]
+    fn test_parse_file_with_spaces() {
+        let line = "-rw-r--r-- 1 user group 2048 Jan 15 10:30 my report final.txt";
+        let entry = parse_list_line(line, "ftp://conn1/docs").expect("should parse file");
+        assert!(!entry.is_dir);
+        assert_eq!(entry.name, "my report final.txt");
+        assert_eq!(entry.name_no_ext, "my report final");
+        assert_eq!(entry.ext, "txt");
+        assert_eq!(entry.size, 2048);
+        assert_eq!(entry.path, "ftp://conn1/docs/my report final.txt");
+    }
+
+    #[test]
+    fn test_parse_directory() {
+        let line = "drwxr-xr-x 2 root wheel 4096 Feb 03 2024 backup dir";
+        let entry = parse_list_line(line, "ftp://conn1/").expect("should parse dir");
+        assert!(entry.is_dir);
+        assert_eq!(entry.name, "backup dir");
+        assert_eq!(entry.path, "ftp://conn1/backup dir");
+    }
+
+    #[test]
+    fn test_skip_dot_entries() {
+        assert!(parse_list_line("drwxr-xr-x 2 root root 4096 Jan 01 12:00 .", "ftp://conn1/").is_none());
+        assert!(parse_list_line("drwxr-xr-x 2 root root 4096 Jan 01 12:00 ..", "ftp://conn1/").is_none());
+        assert!(parse_list_line("   ", "ftp://conn1/").is_none());
+    }
+}

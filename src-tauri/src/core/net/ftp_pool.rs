@@ -130,11 +130,12 @@ impl FtpPool {
 
     /// Create a fresh FTP connection (connect + login).
     async fn create_connection(&self, conn_id: &str) -> std::result::Result<AsyncFtpStream, String> {
-        let connections = ConnectionManager::load_connections()?;
-        let conn = connections
-            .into_iter()
-            .find(|c| c.id == conn_id)
-            .ok_or_else(|| format!("Connection profile '{}' not found", conn_id))?;
+        let id_owned = conn_id.to_string();
+        let conn = tokio::task::spawn_blocking(move || {
+            ConnectionManager::load_connection_with_secret(&id_owned)
+        })
+        .await
+        .map_err(|e| format!("Task join error: {}", e))??;
 
         let addr = format!("{}:{}", conn.host.trim(), conn.port);
         let mut stream = tokio::time::timeout(std::time::Duration::from_secs(10), AsyncFtpStream::connect(&addr))
@@ -210,5 +211,34 @@ impl FtpPool {
         // Also clear the cache for this connection
         let prefix = format!("ftp://{}", conn_id);
         self.invalidate_cache(&prefix).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FtpPool;
+
+    #[test]
+    fn test_parse_path_nested() {
+        assert_eq!(
+            FtpPool::parse_path("ftp://conn1/dir/file.txt"),
+            ("conn1".to_string(), "/dir/file.txt".to_string())
+        );
+    }
+
+    #[test]
+    fn test_parse_path_root_with_slash() {
+        assert_eq!(
+            FtpPool::parse_path("ftp://conn1/"),
+            ("conn1".to_string(), "/".to_string())
+        );
+    }
+
+    #[test]
+    fn test_parse_path_root_without_slash() {
+        assert_eq!(
+            FtpPool::parse_path("ftp://conn1"),
+            ("conn1".to_string(), "/".to_string())
+        );
     }
 }

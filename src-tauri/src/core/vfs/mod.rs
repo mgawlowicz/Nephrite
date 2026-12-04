@@ -111,6 +111,12 @@ impl VfsRouter {
         self.get_provider(path)?.download_file(path).await
     }
 
+    pub async fn download_file_head(&self, path: &str, max_bytes: usize) -> AppResult<Vec<u8>> {
+        self.get_provider(path)?
+            .download_file_head(path, max_bytes)
+            .await
+    }
+
     #[allow(dead_code)]
     pub async fn upload_file(&self, path: &str, content: Vec<u8>) -> AppResult<()> {
         self.get_provider(path)?.upload_file(path, content).await

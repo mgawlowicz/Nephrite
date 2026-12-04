@@ -15,9 +15,13 @@ pub async fn fs_read_preview(
     vfs: State<'_, VfsRouter>
 ) -> Result<String, String> {
     validate_path(&path).map_err(|e| e.to_string())?;
+    let capped = (max_size as usize).min(10 * 1024 * 1024);
     if path.contains("://") && !path.starts_with("local://") {
-        let buffer = vfs.download_file(&path).await.map_err(|e| e.to_string())?;
-        let size_to_read = std::cmp::min(buffer.len(), max_size as usize);
+        let buffer = vfs
+            .download_file_head(&path, capped)
+            .await
+            .map_err(|e| e.to_string())?;
+        let size_to_read = std::cmp::min(buffer.len(), capped);
         let content = String::from_utf8_lossy(&buffer[..size_to_read]).into_owned();
         return Ok(content);
     }
