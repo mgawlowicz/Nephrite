@@ -39,10 +39,6 @@ pub fn get_disks(disks: &mut Disks) -> Vec<DiskInfo> {
         })
         .collect()
 }
-pub fn get_available_space(path: &str) -> Option<u64> {
-    let disks = Disks::new_with_refreshed_list();
-    get_available_space_from_disks(&disks, path)
-}
 
 pub fn get_available_space_from_disks(disks: &Disks, path: &str) -> Option<u64> {
     let path_buf = std::path::Path::new(path);

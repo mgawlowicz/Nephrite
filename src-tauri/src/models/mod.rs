@@ -41,6 +41,16 @@ pub struct DirectoryEntry {
 impl DirectoryEntry {
     pub fn from_path(path: &std::path::Path) -> Result<Self, String> {
         let metadata = fs::metadata(path).map_err(|e| e.to_string())?;
+        Self::from_path_and_metadata(path, metadata)
+    }
+
+    /// Builds a `DirectoryEntry` directly from a `std::fs::DirEntry` to reuse directory enumeration metadata on Windows.
+    pub fn from_dir_entry(entry: &fs::DirEntry) -> Result<Self, String> {
+        let metadata = entry.metadata().map_err(|e| e.to_string())?;
+        Self::from_path_and_metadata(&entry.path(), metadata)
+    }
+
+    fn from_path_and_metadata(path: &std::path::Path, metadata: fs::Metadata) -> Result<Self, String> {
         let is_dir = metadata.is_dir();
         let mut file_name = path
             .file_name()
@@ -113,8 +123,9 @@ impl DirectoryEntry {
         #[cfg(windows)]
         {
             use crate::core::sys::windows_fs;
-            permissions = windows_fs::get_file_attributes_string(&full_path);
-            owner = windows_fs::get_file_owner(&full_path);
+            use std::os::windows::fs::MetadataExt;
+            permissions = windows_fs::format_file_attributes(metadata.file_attributes());
+            owner = String::new();
         }
 
         #[cfg(unix)]
@@ -258,50 +269,55 @@ pub struct FolderSizeResult {
     pub folder_count: u64,
 }
 
+#[inline]
+fn cmp_ignore_ascii_case(a: &str, b: &str) -> std::cmp::Ordering {
+    let mut a_bytes = a.bytes().map(|c| c.to_ascii_lowercase());
+    let mut b_bytes = b.bytes().map(|c| c.to_ascii_lowercase());
+    loop {
+        match (a_bytes.next(), b_bytes.next()) {
+            (Some(ac), Some(bc)) => {
+                let ord = ac.cmp(&bc);
+                if ord != std::cmp::Ordering::Equal {
+                    return ord;
+                }
+            }
+            (None, Some(_)) => return std::cmp::Ordering::Less,
+            (Some(_), None) => return std::cmp::Ordering::Greater,
+            (None, None) => return std::cmp::Ordering::Equal,
+        }
+    }
+}
+
 pub fn sort_entries(
     entries: &mut [DirectoryEntry],
     sort_key: &str,
     sort_dir: &str,
     sort_grouped: bool,
 ) {
+    let desc = sort_dir == "desc";
     entries.sort_by(|a, b| {
         if sort_grouped {
-            match a.is_dir.cmp(&b.is_dir).reverse() {
-                std::cmp::Ordering::Equal => {
-                    let cmp = match sort_key {
-                        "name" => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-                        "type" => a.ext.to_lowercase().cmp(&b.ext.to_lowercase()),
-                        "size" => a.size.cmp(&b.size),
-                        "modified" => a.modified.cmp(&b.modified),
-                        "created" => a.created.cmp(&b.created),
-                        "owner" => a.owner.to_lowercase().cmp(&b.owner.to_lowercase()),
-                        "permissions" => a.permissions.cmp(&b.permissions),
-                        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-                    };
-                    if sort_dir == "desc" {
-                        cmp.reverse()
-                    } else {
-                        cmp
-                    }
-                }
-                other => other,
+            match b.is_dir.cmp(&a.is_dir) {
+                std::cmp::Ordering::Equal => {}
+                other => return other,
             }
+        }
+
+        let cmp = match sort_key {
+            "name" => cmp_ignore_ascii_case(&a.name, &b.name),
+            "type" => cmp_ignore_ascii_case(&a.ext, &b.ext),
+            "size" => a.size.cmp(&b.size),
+            "modified" => a.modified.cmp(&b.modified),
+            "created" => a.created.cmp(&b.created),
+            "owner" => cmp_ignore_ascii_case(&a.owner, &b.owner),
+            "permissions" => a.permissions.cmp(&b.permissions),
+            _ => cmp_ignore_ascii_case(&a.name, &b.name),
+        };
+
+        if desc {
+            cmp.reverse()
         } else {
-            let cmp = match sort_key {
-                "name" => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-                "type" => a.ext.to_lowercase().cmp(&b.ext.to_lowercase()),
-                "size" => a.size.cmp(&b.size),
-                "modified" => a.modified.cmp(&b.modified),
-                "created" => a.created.cmp(&b.created),
-                "owner" => a.owner.to_lowercase().cmp(&b.owner.to_lowercase()),
-                "permissions" => a.permissions.cmp(&b.permissions),
-                _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
-            };
-            if sort_dir == "desc" {
-                cmp.reverse()
-            } else {
-                cmp
-            }
+            cmp
         }
     });
 }

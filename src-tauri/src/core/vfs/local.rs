@@ -64,7 +64,7 @@ impl VfsProvider for LocalProvider {
             }
 
             for entry_res in dir_res.unwrap().flatten() {
-                if let Ok(dir_entry) = DirectoryEntry::from_path(&entry_res.path()) {
+                if let Ok(dir_entry) = DirectoryEntry::from_dir_entry(&entry_res) {
                     entries.push(dir_entry);
                 }
             }

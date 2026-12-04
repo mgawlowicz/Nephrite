@@ -21,7 +21,7 @@ open = "3"
 md5 = "0.7.0"
 sha2 = "0.10.8"
 trash = "5.2.5"
-tokio = { version = "1.49.0", features = ["full"] }
+tokio = { version = "1.49.0", features = ["rt-multi-thread", "macros", "sync", "time", "io-util", "net", "fs"] }
 async-trait = "0.1.89"
 suppaftp = { version = "8.0.2", features = ["async-secure", "tokio"] }
 dirs = "6.0.0"
@@ -36,10 +36,7 @@ fast_image_resize = "3.0"
 windows = { version = "0.58", features = [
     "Win32_Storage_FileSystem",
     "Win32_Security",
-    "Win32_Security_Authorization",
-    "Win32_System_Memory",
-    "Win32_Foundation",
-    "Win32_System_Threading"
+    "Win32_Foundation"
 ] }
 
 [build-dependencies]

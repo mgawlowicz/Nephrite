@@ -14,9 +14,10 @@ import { listen } from '@tauri-apps/api/event';
 export const usePanelEntries = (panelId: string) => {
     const queryClient = useQueryClient();
     const sequenceRef = useRef<Record<string, number>>({});
+    const chunkBufferRef = useRef<Record<string, { seq: number; items: DirectoryEntry[] }>>({});
 
     // We only react to path and sort metadata changes in the store
-    const { path, sortKey, sortDir, sortGrouped, _lastSequenceId } = useAppStore(
+    const { path, sortKey, sortDir, sortGrouped, loading, _lastSequenceId } = useAppStore(
         useShallow((state) => {
             const panel = state.panels[panelId];
             return {
@@ -24,6 +25,7 @@ export const usePanelEntries = (panelId: string) => {
                 sortKey: panel?.sortKey || "type",
                 sortDir: panel?.sortDir || "asc",
                 sortGrouped: panel?.sortGrouped ?? true,
+                loading: panel?.loading ?? false,
                 _lastSequenceId: panel?.lastSequenceId || 0
             };
         })
@@ -42,18 +44,30 @@ export const usePanelEntries = (panelId: string) => {
                 sequenceRef.current[eventPath] = sequence_id;
                 queryClient.setQueryData(['entries', eventPath], entries);
             }),
-            listen<{ panel_id: string, path: string, chunk: DirectoryEntry[], sequence_id: number, is_first: boolean }>("DirectoryChunk", (event) => {
-                const { panel_id, path: eventPath, chunk, sequence_id, is_first } = event.payload;
+            listen<{ panel_id: string, path: string, chunk: DirectoryEntry[], sequence_id: number, is_first: boolean, is_last: boolean }>("DirectoryChunk", (event) => {
+                const { panel_id, path: eventPath, chunk, sequence_id, is_first, is_last } = event.payload;
                 if (panel_id !== panelId) return;
 
                 const currentSeq = sequenceRef.current[eventPath] || 0;
                 if (sequence_id < currentSeq) return;
 
                 sequenceRef.current[eventPath] = sequence_id;
-                queryClient.setQueryData<DirectoryEntry[]>(['entries', eventPath], (old) => {
-                    const base = (is_first || sequence_id > currentSeq) ? [] : (old || []);
-                    return [...base, ...chunk];
-                });
+
+                let buf = chunkBufferRef.current[eventPath];
+                if (!buf || is_first || sequence_id > buf.seq) {
+                    buf = { seq: sequence_id, items: [...chunk] };
+                    chunkBufferRef.current[eventPath] = buf;
+                } else {
+                    buf.items.push(...chunk);
+                }
+
+                if (is_first || is_last) {
+                    queryClient.setQueryData<DirectoryEntry[]>(['entries', eventPath], [...buf.items]);
+                }
+
+                if (is_last) {
+                    Reflect.deleteProperty(chunkBufferRef.current, eventPath);
+                }
             })
         ];
 
@@ -65,8 +79,10 @@ export const usePanelEntries = (panelId: string) => {
     const query = useQuery({
         queryKey: ['entries', path],
         queryFn: () => listDirectory(path),
-        enabled: !!path,
-        staleTime: 1000 * 60, 
+        enabled: !!path && !loading,
+        staleTime: 1000 * 30,
+        refetchOnWindowFocus: false,
+        refetchOnMount: false,
     });
 
     const sortedEntries = useMemo(() => {

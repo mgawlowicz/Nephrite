@@ -8,6 +8,7 @@ import {
     setPanelPath,
     cancelOperation,
 } from "../../../../ipc/commands";
+import { isCancellationError } from "../../../../ipc/safeInvoke";
 import type { ExtendedMetadata, FolderSizeResult, StorageScanResultWrapper, TopFileEntry, DirectoryEntry, DiskInfo } from "../../../../ipc/types";
 import styles from "./detailsModal.module.css";
 import { formatBytes } from "../../../../utils/formatters";
@@ -196,6 +197,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                 }
             })
             .catch((err: unknown) => {
+                if (isCancellationError(err) || (mountedRef && !mountedRef.current)) return;
                 console.error("Failed to scan folder categories:", err);
                 useAppStore.getState().addToast(`Scan failed: ${getErrorMessage(err)}`, "error");
             })
@@ -220,7 +222,10 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
                     const cache = FRONTEND_CACHE[normalizedEntry.path] ??= {} as FolderCacheEntry;
                     cache.folderSize = res;
                 })
-                .catch((err: unknown) => { console.error(err); })
+                .catch((err: unknown) => {
+                    if (isCancellationError(err) || !mountedRef.current) return;
+                    console.error(err);
+                })
                 .finally(() => {
                     if (mountedRef.current) setFolderSizeLoading(false);
                 });
@@ -251,6 +256,7 @@ export const DetailsModal: React.FC<DetailsModalProps> = ({ entry, onClose }) =>
             if (algo === "md5") setMd5Hash(hash);
             else setSha256Hash(hash);
         } catch (e: unknown) {
+            if (isCancellationError(e)) return;
             console.error(e);
             if (algo === "md5") setMd5Hash("Error calculating md5");
             else setSha256Hash("Error calculating sha256");

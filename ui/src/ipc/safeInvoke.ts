@@ -6,6 +6,13 @@ interface SafeInvokeOptions {
     errorPrefix?: string;
 }
 
+export function isCancellationError(error: unknown): boolean {
+    const msg = typeof error === "string"
+        ? error
+        : (error instanceof Error ? error.message : String(error ?? ""));
+    return /\bcancell?ed\b/i.test(msg);
+}
+
 /**
  * Standardized wrapper for Tauri invoke with built-in toast error handling.
  */
@@ -17,6 +24,10 @@ export async function safeInvoke<T>(
     try {
         return await invoke<T>(cmd, args);
     } catch (error: unknown) {
+        if (isCancellationError(error)) {
+            throw error;
+        }
+
         console.error(`IPC Error [${cmd}]:`, error);
 
         if (!options.silent) {

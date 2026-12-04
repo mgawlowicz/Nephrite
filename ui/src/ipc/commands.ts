@@ -31,6 +31,10 @@ export const setPanelPath = async (
   });
 };
 
+export async function unwatchPanel(panelId: string): Promise<void> {
+  return safeInvoke("unwatch_panel", { panelId }, { silent: true });
+}
+
 export async function listDirectory(path: string, sortKey?: string, sortDir?: string, sortGrouped?: boolean): Promise<DirectoryEntry[]> {
   return safeInvoke<DirectoryEntry[]>("list_directory", {
     path,
@@ -138,6 +142,6 @@ export async function logRecentActivity(path: string, isDir: boolean): Promise<v
 }
 
 export async function cancelOperation(operationId: string): Promise<boolean> {
-  return safeInvoke("cancel_operation", { operation_id: operationId });
+  return safeInvoke("cancel_operation", { operationId }, { silent: true });
 }
 

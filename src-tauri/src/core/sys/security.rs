@@ -2,7 +2,7 @@ use std::fs;
 
 /// Sprawdza atrybuty ścieżki (czy jest to folder systemowy i czy nie rzuca błędu dostępu)
 /// Zwraca krotkę: (is_system, is_restricted)
-pub fn check_folder_security(_path: &str, metadata: &fs::Metadata) -> (bool, bool) {
+pub fn check_folder_security(path: &str, metadata: &fs::Metadata) -> (bool, bool) {
     let mut is_system = false;
     let mut is_restricted = false;
 
@@ -16,11 +16,13 @@ pub fn check_folder_security(_path: &str, metadata: &fs::Metadata) -> (bool, boo
             is_system = true;
         }
 
-        // Detect restricted access (e.g., PerfLogs)
-        // Using a fast path-based check instead of eager directory listing.
-        use crate::core::sys::windows_fs;
-        if !windows_fs::check_access_windows(_path) {
-            is_restricted = true;
+        // Only probe handle access for system directories (e.g. PerfLogs, System Volume Information)
+        // to avoid per-file CreateFileW/CloseHandle syscalls during normal directory listings.
+        if is_system && metadata.is_dir() {
+            use crate::core::sys::windows_fs;
+            if !windows_fs::check_access_windows(path) {
+                is_restricted = true;
+            }
         }
     }
 

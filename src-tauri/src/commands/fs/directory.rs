@@ -104,6 +104,7 @@ pub async fn set_panel_path(
     sort_key: String,
     sort_dir: String,
     sort_grouped: bool,
+    app: tauri::AppHandle,
     state: tauri::State<'_, AppState>,
     vfs: State<'_, VfsRouter>,
 ) -> AppResult<()> {
@@ -111,11 +112,26 @@ pub async fn set_panel_path(
     // Sprawdzenie poprawności ścieżki w VFS robi list_dir (lub get_metadata)
     // Pomijamy walidację dla ścieżek zdalnych (ftp://, smb://), aby opóźnienie sieciowe nie zamykało panelu
     let should_validate = path.starts_with("local://") || !path.contains("://");
-    if should_validate && vfs.get_metadata(&path).await.is_err() {
-        return Err(AppError::Other(format!(
-            "Niepoprawna ścieżka lub brak dostępu: {}",
-            path
-        )));
+    if should_validate {
+        if vfs.get_metadata(&path).await.is_err() {
+            return Err(AppError::Other(format!(
+                "Niepoprawna ścieżka lub brak dostępu: {}",
+                path
+            )));
+        }
+        let clean_path = path.replace("local://", "");
+        let disks = state.shared_disks.read().await;
+        if let Ok(abs_path) = std::fs::canonicalize(&clean_path) {
+            if is_path_within_mounted_drives(&abs_path, &disks) {
+                #[cfg(desktop)]
+                {
+                    let _ = app.asset_protocol_scope().allow_directory(&abs_path, false);
+                    let _ = app
+                        .asset_protocol_scope()
+                        .allow_directory(std::path::Path::new(&clean_path), false);
+                }
+            }
+        }
     }
 
     state
@@ -124,6 +140,12 @@ pub async fn set_panel_path(
         .await
         .map_err(|e| AppError::Other(e.to_string()))?;
 
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn unwatch_panel(panel_id: String, state: State<'_, AppState>) -> AppResult<()> {
+    state.watcher_manager.remove_watcher(&panel_id).await;
     Ok(())
 }
 

@@ -9,7 +9,7 @@ export const createNavigationSlice: StateCreator<AppState, [], [], NavigationSli
     thumbnailCacheOrder: [],
 
     setThumbnailCache: (path, thumb) => { set((state) => {
-        const MAX_CACHE_SIZE = 500;
+        const MAX_CACHE_SIZE = 200;
 
         // If already cached, just update (no order change needed)
         if (state.thumbnailCache[path]) {

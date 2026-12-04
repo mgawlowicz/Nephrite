@@ -4,7 +4,7 @@ use tauri::{AppHandle, Manager};
 use tokio::sync::{mpsc, Mutex};
 use tokio::time::sleep;
 
-use crate::core::fs::disk_manager::get_available_space;
+use crate::core::fs::disk_manager::get_available_space_from_disks;
 use crate::core::vfs::VfsRouter;
 use crate::events::emit_directory_changed;
 use crate::models::DirectoryChangedPayload;
@@ -53,6 +53,16 @@ impl FsWatcherManager {
                 (panel_id.clone(), state.path.clone(), seq)
             })
             .collect()
+    }
+
+    pub async fn remove_watcher(&self, panel_id: &str) {
+        {
+            let mut seq_guard = self.sequences.lock().await;
+            let seq = seq_guard.entry(panel_id.to_string()).or_insert(0);
+            *seq += 1;
+        }
+        let mut watchers_guard = self.watchers.lock().await;
+        watchers_guard.remove(panel_id);
     }
 
     pub async fn set_watcher(
@@ -129,7 +139,9 @@ impl FsWatcherManager {
                         if let Ok(mut rx) = vfs.list_dir(&path_for_task, &sort_key_for_task, &sort_dir_for_task, sort_grouped_for_task).await {
                             let available_space = if !path_for_task.contains("://") || path_for_task.starts_with("local://") {
                                 let clean_path = path_for_task.replace("local://", "");
-                                get_available_space(&clean_path)
+                                let state = app_handle.state::<crate::commands::fs::directory::AppState>();
+                                let disks = state.shared_disks.read().await;
+                                get_available_space_from_disks(&disks, &clean_path)
                             } else { None };
 
                             let mut is_first = true;
@@ -187,7 +199,9 @@ impl FsWatcherManager {
         if let Ok(mut rx) = vfs.list_dir(&path, &sort_key, &sort_dir, sort_grouped).await {
             let available_space = if !path.contains("://") || path.starts_with("local://") {
                 let clean_path = path.replace("local://", "");
-                get_available_space(&clean_path)
+                let state = self.app_handle.state::<crate::commands::fs::directory::AppState>();
+                let disks = state.shared_disks.read().await;
+                get_available_space_from_disks(&disks, &clean_path)
             } else { None };
 
             let mut is_first = true;

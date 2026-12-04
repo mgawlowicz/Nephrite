@@ -1,5 +1,6 @@
 import { StateCreator } from "zustand";
 import { AppState, TabSlice, Tab } from "../types";
+import { unwatchPanel } from "../../ipc/commands";
 
 export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) => ({
     addTab: (panelId, path, isTransient) =>
@@ -98,8 +99,9 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             };
         }); },
 
-    closeTab: (panelId, index) =>
-        { set((state) => {
+    closeTab: (panelId, index) => {
+        let closedPanel = false;
+        set((state) => {
             const panel = state.panels[panelId];
             if (!panel) return state;
 
@@ -121,6 +123,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             }
 
             if (panel.tabs.length <= 1 && !isLastPanel) {
+                closedPanel = true;
                 const newLayout = state.layout.filter((id: string) => id !== panelId);
 
                 const { [panelId]: _removed, ...remainingPanels } = state.panels;
@@ -154,7 +157,9 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                     }
                 }
             };
-        }); },
+        });
+        if (closedPanel) void unwatchPanel(panelId);
+    },
 
     switchTab: (panelId, index) =>
         { set((state) => {
@@ -207,8 +212,9 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 }
             };
         }); },
-    moveTabToPanel: (srcPanelId, destPanelId, srcIndex, destIndex) =>
-        { set((state) => {
+    moveTabToPanel: (srcPanelId, destPanelId, srcIndex, destIndex) => {
+        let closedSrcPanel = false;
+        set((state) => {
             const srcPanel = state.panels[srcPanelId];
             const destPanel = state.panels[destPanelId];
             if (!srcPanel || !destPanel) return state;
@@ -222,6 +228,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
             const isLastPanel = Object.keys(state.panels).length <= 1;
 
             if (newSrcTabs.length === 0 && !isLastPanel) {
+                closedSrcPanel = true;
                 // Remove source panel
                 const newLayout = state.layout.filter((id: string) => id !== srcPanelId);
                 const { [srcPanelId]: _removed, ...remainingPanels } = state.panels;
@@ -290,5 +297,7 @@ export const createTabSlice: StateCreator<AppState, [], [], TabSlice> = (set) =>
                 },
                 activePanel: destPanelId
             };
-        }); },
+        });
+        if (closedSrcPanel) void unwatchPanel(srcPanelId);
+    },
 });

@@ -10,7 +10,7 @@ use commands::collections::{
     add_collection, load_collections, remove_collection, save_collections, scan_collection,
 };
 use commands::fs::clipboard::{paste_clipboard, set_clipboard};
-use commands::fs::directory::{list_directory, open_directory, set_panel_path};
+use commands::fs::directory::{list_directory, open_directory, set_panel_path, unwatch_panel};
 use commands::fs::file_ops::{
     calculate_file_hash, calculate_folder_size, cancel_operation, create_file, create_folder,
     delete_file, get_extended_metadata, get_parent_path, open_terminal, rename_file,
@@ -32,6 +32,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             open_directory,
             set_panel_path,
+            unwatch_panel,
             list_directory,
             create_folder,
             create_file,

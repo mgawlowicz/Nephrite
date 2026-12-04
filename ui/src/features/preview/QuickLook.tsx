@@ -1,7 +1,10 @@
 import React, { useEffect } from 'react';
 import { useAppStore } from '../../store/useAppStore';
-import { FilePreviewer } from './FilePreviewer';
 import styles from './QuickLook.module.css';
+
+const FilePreviewer = React.lazy(() =>
+    import('./FilePreviewer').then((m) => ({ default: m.FilePreviewer }))
+);
 
 export const QuickLook: React.FC = () => {
     const entry = useAppStore(state => state.quickLookEntry);
@@ -32,7 +35,9 @@ export const QuickLook: React.FC = () => {
                     <span className={styles.closeHint}>Press Space or Esc to close</span>
                 </div>
                 <div className={styles.content}>
-                    <FilePreviewer entry={entry} />
+                    <React.Suspense fallback={<div style={{ padding: 24 }}>Loading preview...</div>}>
+                        <FilePreviewer entry={entry} />
+                    </React.Suspense>
                 </div>
             </div>
         </div>

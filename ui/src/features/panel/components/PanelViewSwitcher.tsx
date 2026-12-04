@@ -1,8 +1,11 @@
 import React from "react";
 import { ListView } from "../views/ListView";
 import { GridView } from "../views/GridView";
-import { FilePreviewer } from "../../preview/FilePreviewer";
 import Dashboard from "../../dashboard/Dashboard";
+
+const FilePreviewer = React.lazy(() =>
+    import("../../preview/FilePreviewer").then((m) => ({ default: m.FilePreviewer }))
+);
 import { SkeletonView } from "../views/skeleton/SkeletonView";
 import styles from "../panel.module.css";
 import { DirectoryEntry } from "../../../ipc/types";
@@ -85,7 +88,9 @@ export const PanelViewSwitcher: React.FC<PanelViewSwitcherProps> = ({
                             setActivePanel={setActivePanel}
                         />
                     ) : activeTab?.viewMode === "quick-view" ? (
-                        <FilePreviewer entry={previewEntry} />
+                        <React.Suspense fallback={<div style={{ padding: 24 }}>Loading preview...</div>}>
+                            <FilePreviewer entry={previewEntry} />
+                        </React.Suspense>
                     ) : (
                         <Dashboard />
                     )}
