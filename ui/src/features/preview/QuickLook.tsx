@@ -13,12 +13,13 @@ export const QuickLook: React.FC = () => {
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape' || e.key === ' ') {
                 e.preventDefault();
+                e.stopPropagation();
                 setQuickLookEntry(null);
             }
         };
 
-        window.addEventListener('keydown', handleKeyDown);
-        return () => { window.removeEventListener('keydown', handleKeyDown); };
+        window.addEventListener('keydown', handleKeyDown, true);
+        return () => { window.removeEventListener('keydown', handleKeyDown, true); };
     }, [entry, setQuickLookEntry]);
 
     if (!entry) return null;

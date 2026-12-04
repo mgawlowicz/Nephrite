@@ -34,25 +34,23 @@ pub async fn open_directory(
     state: State<'_, AppState>,
 ) -> AppResult<()> {
     validate_path(&path)?;
-    // Pobieranie wolnego miejsca na dysku (jeśli ścieżka lokalna)
+    // Pobieranie wolnego miejsca na dysku i rozszerzenie uprawnień assetProtocol (tylko dla ścieżek lokalnych)
     let available_space = if !path.contains("://") || path.starts_with("local://") {
         let clean_path = path.replace("local://", "");
         let disks = state.shared_disks.read().await;
+        if let Ok(abs_path) = std::fs::canonicalize(&clean_path) {
+            if is_path_within_mounted_drives(&abs_path, &disks) {
+                #[cfg(desktop)]
+                {
+                    let _ = app.asset_protocol_scope().allow_directory(&abs_path, false);
+                    let _ = app.asset_protocol_scope().allow_directory(std::path::Path::new(&clean_path), false);
+                }
+            }
+        }
         crate::core::fs::disk_manager::get_available_space_from_disks(&disks, &clean_path)
     } else {
         None
     };
-
-    // ✅ Dynamicznie rozszerzamy uprawnienia dla protokołu assetów tylko dla lokalnych ścieżek
-    if !path.contains("://") || path.starts_with("local://") {
-        let clean_path = path.replace("local://", "");
-        if let Ok(abs_path) = std::fs::canonicalize(&clean_path) {
-            if is_path_within_mounted_drives(&abs_path) {
-                #[cfg(desktop)]
-                let _ = app.asset_protocol_scope().allow_directory(&abs_path, true);
-            }
-        }
-    }
 
     let current_seq = state.watcher_manager.get_next_sequence(&panel_id).await;
 
@@ -153,18 +151,25 @@ pub async fn list_directory(
     sort_dir: Option<String>,
     sort_grouped: Option<bool>,
     vfs: State<'_, VfsRouter>,
+    state: State<'_, AppState>,
 ) -> AppResult<Vec<DirectoryEntry>> {
     validate_path(&path)?;
     // ✅ Dynamicznie pozwalamy na dostęp do plików w tym katalogu (np. dla SVG) dla ścieżek lokalnych
     // Security: walidujemy czy ścieżka mieści się w granicach zamontowanych dysków
     if !path.contains("://") || path.starts_with("local://") {
         let clean_path = path.replace("local://", "");
+        let disks = state.shared_disks.read().await;
         if let Ok(abs_path) = std::fs::canonicalize(&clean_path) {
-            if is_path_within_mounted_drives(&abs_path) {
+            if is_path_within_mounted_drives(&abs_path, &disks) {
                 #[cfg(desktop)]
-                let _ = app_handle
-                    .asset_protocol_scope()
-                    .allow_directory(&abs_path, true);
+                {
+                    let _ = app_handle
+                        .asset_protocol_scope()
+                        .allow_directory(&abs_path, false);
+                    let _ = app_handle
+                        .asset_protocol_scope()
+                        .allow_directory(std::path::Path::new(&clean_path), false);
+                }
             }
         }
     }
@@ -179,11 +184,27 @@ pub async fn list_directory(
 
 /// Security: sprawdza czy ścieżka mieści się w granicach zamontowanych dysków.
 /// Zapobiega path traversal (np. dostep do C:\Windows\System32 z frontendu).
-fn is_path_within_mounted_drives(path: &std::path::Path) -> bool {
-    let disks = sysinfo::Disks::new_with_refreshed_list();
+fn is_path_within_mounted_drives(path: &std::path::Path, disks: &sysinfo::Disks) -> bool {
+    let path_str = path.to_string_lossy();
+    let stripped = path_str.strip_prefix(r"\\?\").unwrap_or(&path_str);
+    #[cfg(windows)]
+    let check_lower = stripped.to_lowercase();
+    #[cfg(not(windows))]
+    let check_path = std::path::Path::new(stripped);
+
     for disk in disks.list() {
-        if path.starts_with(disk.mount_point()) {
-            return true;
+        #[cfg(windows)]
+        {
+            let mount = disk.mount_point().to_string_lossy().to_lowercase();
+            if check_lower.starts_with(&mount) {
+                return true;
+            }
+        }
+        #[cfg(not(windows))]
+        {
+            if check_path.starts_with(disk.mount_point()) {
+                return true;
+            }
         }
     }
     false

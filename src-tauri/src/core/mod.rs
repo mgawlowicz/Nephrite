@@ -1,3 +1,4 @@
+pub mod app_paths;
 pub mod cancellation;
 pub mod collections;
 pub mod fs;

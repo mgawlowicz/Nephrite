@@ -25,7 +25,7 @@ const getPreviewType = (entry: DirectoryEntry): 'image' | 'video' | 'text' | 'fo
   if (entry.is_dir) return 'folder';
 
   const ext = entry.name.split('.').pop()?.toLowerCase() || '';
-  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico', 'bmp', 'avif', 'heic', 'heif', 'raw', 'dng', 'nef'].includes(ext)) return 'image';
+  if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'ico', 'bmp', 'avif'].includes(ext)) return 'image';
   if (['mp4', 'webm', 'ogg', 'mov', 'mkv', 'avi'].includes(ext)) return 'video';
   if ([
     'txt', 'md', 'json', 'ts', 'tsx', 'js', 'jsx', 'css', 'html', 'rs', 'toml', 'yaml', 'yml', 
@@ -71,7 +71,10 @@ const getPrismLanguage = (ext: string): string => {
 
 export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
   const [textContent, setTextContent] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(() => {
+    const initialType = entry ? getPreviewType(entry) : 'unsupported';
+    return initialType === 'text' || initialType === 'image';
+  });
   const [error, setError] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -322,6 +325,7 @@ export const FilePreviewer: React.FC<FilePreviewerProps> = ({ entry }) => {
                     alt="Preview"
                     className={`${styles.imagePreview} ${viewState.zoom > 1 ? styles.pixelated : ''} ${isDragging ? styles.noTransition : ''}`}
                     onLoad={handleImageLoad}
+                    onError={() => { setError('Failed to load image preview'); }}
                     style={{
                       transform: `translate(${viewState.offset.x}px, ${viewState.offset.y}px) scale(${viewState.zoom}) rotate(${rotation}deg) scaleX(${isFlipped ? -1 : 1})`,
                     }}

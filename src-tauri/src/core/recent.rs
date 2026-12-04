@@ -1,8 +1,7 @@
-use lazy_static::lazy_static;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
@@ -13,24 +12,39 @@ pub struct RecentEntry {
     pub is_dir: bool,
 }
 
-lazy_static! {
-    static ref RECENT_STATE: Mutex<Vec<RecentEntry>> = Mutex::new(Vec::new());
-}
+static RECENT_STATE: LazyLock<Mutex<Vec<RecentEntry>>> = LazyLock::new(|| Mutex::new(Vec::new()));
 
 fn get_recent_file_path() -> PathBuf {
-    let mut path = dirs::data_local_dir().unwrap_or_else(|| PathBuf::from("."));
-    path.push("flux-commander");
-    fs::create_dir_all(&path).ok();
+    let mut path = crate::core::app_paths::data_dir().unwrap_or_else(|_| PathBuf::from("."));
     path.push("recent.json");
     path
 }
 
+fn legacy_recent_file_path() -> Option<PathBuf> {
+    dirs::data_local_dir().map(|mut p| {
+        p.push("flux-commander");
+        p.push("recent.json");
+        p
+    })
+}
+
 pub fn load_state() {
     let path = get_recent_file_path();
-    if let Ok(data) = fs::read_to_string(&path) {
-        if let Ok(entries) = serde_json::from_str::<Vec<RecentEntry>>(&data) {
-            if let Ok(mut state) = RECENT_STATE.lock() {
-                *state = entries;
+    let source_path = if path.exists() {
+        Some(path.clone())
+    } else {
+        legacy_recent_file_path().filter(|legacy| legacy.exists())
+    };
+
+    if let Some(src) = source_path {
+        if let Ok(data) = fs::read_to_string(&src) {
+            if let Ok(entries) = serde_json::from_str::<Vec<RecentEntry>>(&data) {
+                if let Ok(mut state) = RECENT_STATE.lock() {
+                    *state = entries;
+                }
+                if src != path {
+                    save_state();
+                }
             }
         }
     }

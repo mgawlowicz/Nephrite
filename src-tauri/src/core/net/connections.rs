@@ -7,22 +7,30 @@ pub struct ConnectionManager;
 
 impl ConnectionManager {
     fn get_config_path() -> Result<PathBuf, String> {
-        let mut path = dirs::config_dir().ok_or("Could not find config directory")?;
-        path.push("FluxCommander");
-        if !path.exists() {
-            let _ = fs::create_dir_all(&path);
-        }
+        let mut path = crate::core::app_paths::config_dir()?;
         path.push("connections.json");
         Ok(path)
     }
 
+    fn legacy_config_path() -> Option<PathBuf> {
+        dirs::config_dir().map(|mut p| {
+            p.push("FluxCommander");
+            p.push("connections.json");
+            p
+        })
+    }
+
     pub fn load_connections() -> Result<Vec<ConnectionProfile>, String> {
         let path = Self::get_config_path()?;
-        if !path.exists() {
+        let source_path = if path.exists() {
+            path
+        } else if let Some(legacy) = Self::legacy_config_path().filter(|p| p.exists()) {
+            legacy
+        } else {
             return Ok(Vec::new());
-        }
+        };
 
-        let content = fs::read_to_string(&path)
+        let content = fs::read_to_string(&source_path)
             .map_err(|e| format!("Failed to read connections file: {}", e))?;
 
         if content.trim().is_empty() {

@@ -3,6 +3,7 @@ import { commandRegistry } from "../../../commands/CommandRegistry";
 import { CommandContext } from "../../../commands/types";
 import { PanelState } from "../../../store/types";
 import { DirectoryEntry } from "../../../ipc/types";
+import { useAppStore } from "../../../store/useAppStore";
 
 export const usePanelShortcuts = (
     panelId: string,
@@ -14,6 +15,7 @@ export const usePanelShortcuts = (
         const handleKeyDown = (e: KeyboardEvent) => {
             // Reaguj tylko jeśli ten panel jest aktywny
             if (activePanel !== panelId) return;
+            if (useAppStore.getState().quickLookEntry) return;
 
             const isInput = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement;
             if (isInput) return;
@@ -61,7 +63,7 @@ export const usePanelShortcuts = (
             } else if (e.ctrlKey && e.key.toLowerCase() === "q") {
                 e.preventDefault();
                 commandRegistry.execute("ui.toggleQuickView", context);
-            } else if (e.key === " ") {
+            } else if (e.key === " " && !e.ctrlKey && !e.altKey && !e.metaKey) {
                 e.preventDefault();
                 commandRegistry.execute("core.quickLook", context);
             } else if (e.key === "Delete") {

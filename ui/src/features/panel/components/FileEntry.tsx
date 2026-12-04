@@ -69,11 +69,8 @@ export const FileEntry = React.memo(({
         if (e.key === "Enter") {
             e.preventDefault();
             onOpen(e);
-        } else if (e.key === " ") {
-            e.preventDefault();
-            onSelect(e);
         }
-    }, [isEditing, onOpen, onSelect]);
+    }, [isEditing, onOpen]);
 
     return (
         <div

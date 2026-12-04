@@ -26,7 +26,6 @@ use commands::ui::thumbnails::get_thumbnail;
 
 fn main() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init()) // ⬅️ TO JEST WAŻNE
         .plugin(tauri_plugin_os::init())
         // Rejestracja komend dostępnych dla frontendu

@@ -11,6 +11,9 @@ use crate::core::vfs::VfsRouter;
 use crate::events;
 
 pub fn init(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
+    // 0. Inicjalizacja ujednoliconych ścieżek aplikacji przed odczytem stanu
+    crate::core::app_paths::init(app);
+
     // 1. Ładowanie stanu "Recent"
     crate::core::recent::load_state();
 

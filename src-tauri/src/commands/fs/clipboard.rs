@@ -1,10 +1,9 @@
 use crate::core::sys::security::check_folder_security;
 use crate::core::vfs::VfsRouter;
 use crate::error::{AppError, AppResult};
-use lazy_static::lazy_static;
 use std::fs;
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{LazyLock, Mutex};
 use tauri::command;
 use tauri::State;
 
@@ -14,9 +13,7 @@ pub struct Clipboard {
     mode: String, // "copy" or "cut"
 }
 
-lazy_static! {
-    static ref CLIPBOARD: Mutex<Option<Clipboard>> = Mutex::new(None);
-}
+static CLIPBOARD: LazyLock<Mutex<Option<Clipboard>>> = LazyLock::new(|| Mutex::new(None));
 
 #[command]
 pub fn set_clipboard(paths: Vec<String>, mode: String) -> AppResult<()> {

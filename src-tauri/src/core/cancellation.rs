@@ -1,13 +1,11 @@
-use lazy_static::lazy_static;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, LazyLock, Mutex};
 
-lazy_static! {
-    /// Global registry of active cancellable operations.
-    /// Key: operation_id (String), Value: cancellation flag (Arc<AtomicBool>)
-    static ref ACTIVE_OPERATIONS: Mutex<HashMap<String, Arc<AtomicBool>>> = Mutex::new(HashMap::new());
-}
+/// Global registry of active cancellable operations.
+/// Key: operation_id (String), Value: cancellation flag (Arc<AtomicBool>)
+static ACTIVE_OPERATIONS: LazyLock<Mutex<HashMap<String, Arc<AtomicBool>>>> =
+    LazyLock::new(|| Mutex::new(HashMap::new()));
 
 /// Create a new cancellation token for an operation and register it globally.
 /// Returns the `Arc<AtomicBool>` flag that should be checked periodically in hot loops.

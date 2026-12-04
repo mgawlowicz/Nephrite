@@ -177,9 +177,9 @@ impl VfsProvider for LocalProvider {
                 return Ok(());
             }
 
-            lazy_static::lazy_static! {
-                static ref NAME_REGEX: Regex = Regex::new(r"^[a-zA-Z0-9 _.[\]()!@#%={}+,-]+$").expect("invalid name regex");
-            }
+            static NAME_REGEX: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+                Regex::new(r"^[a-zA-Z0-9 _.[\]()!@#%={}+,-]+$").expect("invalid name regex")
+            });
             if !NAME_REGEX.is_match(&new_name_str) {
                 return Err(AppError::Vfs("Invalid characters in new name.".to_string()));
             }
