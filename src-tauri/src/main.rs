@@ -7,7 +7,8 @@ pub mod events;
 mod models;
 
 use commands::collections::{
-    add_collection, load_collections, remove_collection, save_collections, scan_collection,
+    add_collection, add_collection_items, get_collection_items, list_locations, load_collections,
+    remove_collection, remove_collection_item, save_collections, scan_collection,
 };
 use commands::fs::clipboard::{paste_clipboard, set_clipboard};
 use commands::fs::directory::{list_directory, open_directory, set_panel_path, unwatch_panel};
@@ -50,6 +51,10 @@ fn main() {
             save_collections,
             add_collection,
             remove_collection,
+            add_collection_items,
+            remove_collection_item,
+            get_collection_items,
+            list_locations,
             get_extended_metadata,
             calculate_folder_size,
             calculate_file_hash,

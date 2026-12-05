@@ -110,6 +110,7 @@ pub fn parse_list_line(line: &str, parent_full_path: &str) -> Option<DirectoryEn
         permissions: permissions.to_string(),
         is_system: false,
         restricted: false,
+        offline: false,
         has_subdirs: is_dir,
     })
 }

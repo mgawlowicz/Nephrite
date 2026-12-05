@@ -82,7 +82,8 @@ export const FileEntry = React.memo(({
             tabIndex={0}
             role="gridcell"
             aria-selected={isSelected}
-            title={entry.name}
+            style={entry.offline ? { opacity: 0.55 } : undefined}
+            title={entry.offline ? `${entry.name} (Offline)` : entry.name}
         >
             {displayMode === "list" ? (
                 <>

@@ -1,6 +1,6 @@
-
 import { StateCreator } from "zustand";
 import { invoke } from "@tauri-apps/api/core";
+import { addCollectionItems, removeCollectionItem } from "../../ipc/commands";
 import { AppState, CollectionSlice, CollectionEntry } from "../types";
 
 export const createCollectionSlice: StateCreator<AppState, [], [], CollectionSlice> = (set) => ({
@@ -20,6 +20,16 @@ export const createCollectionSlice: StateCreator<AppState, [], [], CollectionSli
 
     removeFromCollections: async (id) => {
         const updated = await invoke<CollectionEntry[]>("remove_collection", { id });
+        set({ collections: updated });
+    },
+
+    addItemsToCollection: async (collectionId, items) => {
+        const updated = await addCollectionItems(collectionId, items);
+        set({ collections: updated });
+    },
+
+    removeItemFromCollection: async (collectionId, uri) => {
+        const updated = await removeCollectionItem(collectionId, uri);
         set({ collections: updated });
     },
 });

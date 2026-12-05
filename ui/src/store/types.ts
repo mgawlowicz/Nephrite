@@ -1,4 +1,4 @@
-import type { DirectoryEntry, DiskInfo, ConnectionProfile } from "../ipc/types";
+import type { AddCollectionItemInput, CollectionEntry, DirectoryEntry, DiskInfo, ConnectionProfile } from "../ipc/types";
 import type { MenuItem, CommandContext } from "../commands/types";
 
 // --- Base Types ---
@@ -29,15 +29,7 @@ export interface PanelState {
     lastSequenceId: number;
 }
 
-export interface CollectionEntry {
-    id: string;
-    paths: string[];
-    label: string;
-    icon?: string;
-    color?: string;
-    is_dir: boolean;
-    has_subdirs: boolean;
-}
+export type { CollectionEntry };
 
 export interface Toast {
     id: string;
@@ -134,6 +126,8 @@ export interface CollectionSlice {
     loadCollections: () => Promise<void>;
     addToCollections: (entry: CollectionEntry) => Promise<void>;
     removeFromCollections: (id: string) => Promise<void>;
+    addItemsToCollection: (collectionId: string, items: AddCollectionItemInput[]) => Promise<void>;
+    removeItemFromCollection: (collectionId: string, uri: string) => Promise<void>;
 }
 
 export interface RecentSlice {

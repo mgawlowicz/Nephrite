@@ -271,6 +271,7 @@ impl VfsProvider for FtpProvider {
                 permissions: "N/A".to_string(),
                 is_system: false,
                 restricted: false,
+                offline: false,
                 has_subdirs: true,
             });
         }
@@ -311,6 +312,7 @@ impl VfsProvider for FtpProvider {
             permissions: "N/A".to_string(),
             is_system: false,
             restricted: false,
+            offline: false,
             has_subdirs: true,
         })
     }

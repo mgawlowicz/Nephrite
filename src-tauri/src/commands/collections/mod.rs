@@ -1,33 +1,12 @@
-use std::fs;
-use std::path::PathBuf;
-use std::sync::{Mutex, OnceLock};
-use tauri::Manager;
+use std::sync::Arc;
+use tauri::{AppHandle, Manager, State};
 
-static COLLECTIONS_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
-
-fn get_collections_lock() -> &'static Mutex<()> {
-    COLLECTIONS_LOCK.get_or_init(|| Mutex::new(()))
-}
-
-use serde_json;
-use tauri::AppHandle;
-
+use crate::core::db::collections_repo::{AddCollectionItemInput, CollectionItemRecord, LocationRecord};
+use crate::core::db::Database;
 use crate::models::CollectionEntry;
 
-/// Nazwa pliku z ulubionymi
-const COLLECTIONS_FILE_NAME: &str = "collections.json";
-
-/// Ścieżka do pliku z ulubionymi w katalogu konfiguracyjnym aplikacji
-fn collections_file_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let config_dir = app.path().app_config_dir().map_err(|e| e.to_string())?;
-
-    fs::create_dir_all(&config_dir).map_err(|e| e.to_string())?;
-
-    Ok(config_dir.join(COLLECTIONS_FILE_NAME))
-}
-
-/// Domyślna lista ulubionych (jeśli plik jeszcze nie istnieje)
-fn default_collections(app: &AppHandle) -> Vec<CollectionEntry> {
+/// Domyślna lista ulubionych (gdy baza jeszcze nie zawiera kolekcji)
+pub(crate) fn default_collections(app: &AppHandle) -> Vec<CollectionEntry> {
     let mut defaults = Vec::new();
 
     let configs = [
@@ -75,159 +54,76 @@ fn default_collections(app: &AppHandle) -> Vec<CollectionEntry> {
     defaults
 }
 
-/// Wczytaj collections z pliku (używane wewnętrznie)
-pub(crate) fn read_collections_from_disk(app: &AppHandle) -> Result<Vec<CollectionEntry>, String> {
-    let path = collections_file_path(app)?;
-
-    if !path.exists() {
-        return Ok(default_collections(app));
-    }
-
-    let content = fs::read_to_string(&path).map_err(|e| e.to_string())?;
-
-    // Attempt to parse as the new struct with `paths`
-    // If it fails, we should handle migration from old format where `path` existed.
-    // Setting up a straightforward parser matching first.
-    let collections: Result<Vec<CollectionEntry>, _> = serde_json::from_str(&content);
-
-    match collections {
-        Ok(cols) => Ok(cols),
-        Err(_) => {
-            // Very simple hard-migration for existing files not compatible.
-            // Better strategy: we can parse as serde_json::Value and migrate if `path` is clear.
-            if let Ok(value) = serde_json::from_str::<serde_json::Value>(&content) {
-                if let Some(arr) = value.as_array() {
-                    let mut migrated = Vec::new();
-                    for item in arr {
-                        if let Some(obj) = item.as_object() {
-                            let id = obj
-                                .get("id")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or("")
-                                .to_string();
-                            let label = obj
-                                .get("label")
-                                .and_then(|v| v.as_str())
-                                .unwrap_or("")
-                                .to_string();
-                            let mut paths = Vec::new();
-                            if let Some(path_val) = obj.get("path") {
-                                if let Some(p) = path_val.as_str() {
-                                    paths.push(p.to_string());
-                                }
-                            } else if let Some(paths_val) = obj.get("paths") {
-                                if let Some(paths_arr) = paths_val.as_array() {
-                                    for p in paths_arr {
-                                        if let Some(ps) = p.as_str() {
-                                            paths.push(ps.to_string());
-                                        }
-                                    }
-                                }
-                            }
-                            let icon = obj
-                                .get("icon")
-                                .and_then(|v| v.as_str())
-                                .map(|s| s.to_string());
-                            let color = obj
-                                .get("color")
-                                .and_then(|v| v.as_str())
-                                .map(|s| s.to_string());
-                            let is_dir =
-                                obj.get("is_dir").and_then(|v| v.as_bool()).unwrap_or(true);
-                            let has_subdirs = obj
-                                .get("has_subdirs")
-                                .and_then(|v| v.as_bool())
-                                .unwrap_or(true);
-
-                            migrated.push(CollectionEntry {
-                                id,
-                                paths,
-                                label,
-                                icon,
-                                color,
-                                is_dir,
-                                has_subdirs,
-                            });
-                        }
-                    }
-                    // Write back migrated data
-                    let _ = write_collections_to_disk(app, &migrated);
-                    return Ok(migrated);
-                }
-            }
-            Ok(default_collections(app))
-        }
-    }
-}
-
-/// Zapisz collections do pliku (używane wewnętrznie)
-fn write_collections_to_disk(
-    app: &AppHandle,
-    collections: &[CollectionEntry],
-) -> Result<(), String> {
-    let path = collections_file_path(app)?;
-    let tmp_path = path.with_extension("json.tmp");
-    let data = serde_json::to_string_pretty(collections).map_err(|e| e.to_string())?;
-    fs::write(&tmp_path, data).map_err(|e| e.to_string())?;
-    fs::rename(&tmp_path, &path).map_err(|e| e.to_string())
-}
-
 /// 🔹 Komenda Tauri: załaduj collections (dla frontu)
 #[tauri::command]
-pub fn load_collections(app: AppHandle) -> Result<Vec<CollectionEntry>, String> {
-    read_collections_from_disk(&app)
+pub fn load_collections(db: State<'_, Arc<Database>>) -> Result<Vec<CollectionEntry>, String> {
+    db.list_collections().map_err(|e| e.to_string())
 }
 
 /// 🔹 Komenda Tauri: zapisz cały zestaw collections (dla frontu)
 #[tauri::command]
-pub fn save_collections(app: AppHandle, collections: Vec<CollectionEntry>) -> Result<(), String> {
-    let _guard = get_collections_lock()
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    if collections.len() > 10 {
-        return Err("Maximum collection limit reached (10).".to_string());
-    }
-    write_collections_to_disk(&app, &collections)
+pub fn save_collections(
+    db: State<'_, Arc<Database>>,
+    collections: Vec<CollectionEntry>,
+) -> Result<(), String> {
+    db.replace_all_collections(&collections)
+        .map_err(|e| e.to_string())
 }
 
-/// 🔹 Komenda Tauri: dodaj jeden collection (opcjonalnie)
+/// 🔹 Komenda Tauri: dodaj lub zaktualizuj kolekcję
 #[tauri::command]
 pub fn add_collection(
-    app: AppHandle,
+    db: State<'_, Arc<Database>>,
     entry: CollectionEntry,
 ) -> Result<Vec<CollectionEntry>, String> {
-    let _guard = get_collections_lock()
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    let mut collections = read_collections_from_disk(&app)?;
-
-    // Jeśli kolekcja ma to samo id, zaktualizuj ją zamiast dodawać jako nową.
-    if let Some(existing) = collections.iter_mut().find(|f| f.id == entry.id) {
-        *existing = entry;
-    } else {
-        if collections.len() >= 10 {
-            return Err(
-                "Maximum collection limit reached (10). Cannot add new collection.".to_string(),
-            );
-        }
-        collections.push(entry);
-    }
-
-    write_collections_to_disk(&app, &collections)?;
-
-    Ok(collections)
+    db.upsert_collection(&entry).map_err(|e| e.to_string())
 }
 
 /// 🔹 Komenda Tauri: usuń collection po id
 #[tauri::command]
-pub fn remove_collection(app: AppHandle, id: String) -> Result<Vec<CollectionEntry>, String> {
-    let _guard = get_collections_lock()
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    let mut collections = read_collections_from_disk(&app)?;
-    collections.retain(|f| f.id != id);
-    write_collections_to_disk(&app, &collections)?;
-    Ok(collections)
+pub fn remove_collection(
+    db: State<'_, Arc<Database>>,
+    id: String,
+) -> Result<Vec<CollectionEntry>, String> {
+    db.delete_collection(&id).map_err(|e| e.to_string())
+}
+
+/// 🔹 Komenda Tauri: dodaj elementy (lokalne/FTP) do kolekcji
+#[tauri::command]
+pub fn add_collection_items(
+    db: State<'_, Arc<Database>>,
+    collection_id: String,
+    items: Vec<AddCollectionItemInput>,
+) -> Result<Vec<CollectionEntry>, String> {
+    db.add_items_to_collection(&collection_id, &items)
+        .map_err(|e| e.to_string())
+}
+
+/// 🔹 Komenda Tauri: usuń element po URI z kolekcji
+#[tauri::command]
+pub fn remove_collection_item(
+    db: State<'_, Arc<Database>>,
+    collection_id: String,
+    uri: String,
+) -> Result<Vec<CollectionEntry>, String> {
+    db.remove_item_from_collection(&collection_id, &uri)
+        .map_err(|e| e.to_string())
+}
+
+/// 🔹 Komenda Tauri: pobierz szczegółowe rekordy elementów kolekcji (z lokalizacją i cache offline)
+#[tauri::command]
+pub fn get_collection_items(
+    db: State<'_, Arc<Database>>,
+    collection_id: String,
+) -> Result<Vec<CollectionItemRecord>, String> {
+    db.get_collection_items(&collection_id)
+        .map_err(|e| e.to_string())
+}
+
+/// 🔹 Komenda Tauri: lista zarejestrowanych lokalizacji (dyski, FTP, przyszłe urządzenia)
+#[tauri::command]
+pub fn list_locations(db: State<'_, Arc<Database>>) -> Result<Vec<LocationRecord>, String> {
+    db.list_locations().map_err(|e| e.to_string())
 }
 
 /// 🔹 Komenda Tauri: rejestruje kolekcje w WatcherManagerze (co aktywuje skan)
@@ -238,9 +134,6 @@ pub async fn scan_collection(
     paths: Vec<String>,
     state: tauri::State<'_, crate::commands::fs::directory::AppState>,
 ) -> Result<(), String> {
-    // Register the paths with root collection watcher.
-    // The watcher debouncer will automatically trigger an initial scan
-    // and emit the event after a few seconds of silence.
     state
         .collection_watcher
         .register_collection(id, paths)

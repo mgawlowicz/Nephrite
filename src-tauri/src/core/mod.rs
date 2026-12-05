@@ -1,6 +1,7 @@
 pub mod app_paths;
 pub mod cancellation;
 pub mod collections;
+pub mod db;
 pub mod fs;
 pub mod net;
 pub mod recent;

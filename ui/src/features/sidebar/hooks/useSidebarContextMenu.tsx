@@ -197,7 +197,7 @@ export const useSidebarContextMenu = (activePanelId: string) => {
 
     const showCollectionMenu = useCallback((
         e: React.MouseEvent, 
-        item: { id: string, label: string, paths: string[], color?: string, icon?: string },
+        item: { id: string, label: string, paths: string[], color?: string, icon?: string, is_dir?: boolean },
         onEdit: () => void,
         onDelete: () => void
     ) => {
@@ -205,7 +205,7 @@ export const useSidebarContextMenu = (activePanelId: string) => {
         e.stopPropagation();
 
         const vfsPath = `vfs://collection/${item.id}`;
-        const targetPath = item.paths.length === 1 ? item.paths[0] : vfsPath;
+        const targetPath = item.paths.length === 1 && item.is_dir !== false ? item.paths[0] : vfsPath;
 
         const items: MenuItem[] = [
             {

@@ -14,6 +14,10 @@ export function registerCoreCommands() {
         execute: async (ctx) => {
             const state = useAppStore.getState();
             if (!ctx.target) return;
+            if (ctx.target.offline) {
+                state.addToast("Location is currently offline or unavailable", "warning");
+                return;
+            }
             if (ctx.target.is_dir) {
                 const panel = state.panels[ctx.panelId];
                 state.setPanel(ctx.panelId, { loading: true });

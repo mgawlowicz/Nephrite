@@ -14,6 +14,19 @@ pub fn init(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     // 0. Inicjalizacja ujednoliconych ścieżek aplikacji przed odczytem stanu
     crate::core::app_paths::init(app);
 
+    // 0.5. Inicjalizacja bazy SQLite i jednorazowa migracja kolekcji
+    let db = Arc::new(crate::core::db::Database::open_default()?);
+    let legacy_json = app
+        .path()
+        .app_config_dir()
+        .ok()
+        .map(|d| d.join("collections.json"));
+    db.migrate_from_json_or_defaults(
+        legacy_json.as_deref(),
+        crate::commands::collections::default_collections(app.handle()),
+    )?;
+    app.manage(db.clone());
+
     // 1. Ładowanie stanu "Recent"
     crate::core::recent::load_state();
 
@@ -27,7 +40,7 @@ pub fn init(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     window.open_devtools();
 
     // 2. Rejestracja VfsRouter
-    let vfs_router = VfsRouter::new(app_handle.clone());
+    let vfs_router = VfsRouter::new(db.clone());
     app.manage(vfs_router);
 
     // 3. Rejestracja AppState z współdzielonymi dyskami

@@ -1,10 +1,14 @@
 import { safeInvoke } from "./safeInvoke";
 import { open } from "@tauri-apps/plugin-dialog";
 import {
-  DirectoryEntry,
+  AddCollectionItemInput,
+  CollectionEntry,
+  CollectionItemRecord,
   ConnectionProfile,
+  DirectoryEntry,
   ExtendedMetadata,
   FolderSizeResult,
+  LocationRecord,
   StorageScanResultWrapper
 } from "./types";
 
@@ -143,5 +147,21 @@ export async function logRecentActivity(path: string, isDir: boolean): Promise<v
 
 export async function cancelOperation(operationId: string): Promise<boolean> {
   return safeInvoke("cancel_operation", { operationId }, { silent: true });
+}
+
+export async function addCollectionItems(collectionId: string, items: AddCollectionItemInput[]): Promise<CollectionEntry[]> {
+  return safeInvoke("add_collection_items", { collectionId, items });
+}
+
+export async function removeCollectionItem(collectionId: string, uri: string): Promise<CollectionEntry[]> {
+  return safeInvoke("remove_collection_item", { collectionId, uri });
+}
+
+export async function getCollectionItems(collectionId: string): Promise<CollectionItemRecord[]> {
+  return safeInvoke("get_collection_items", { collectionId });
+}
+
+export async function listLocations(): Promise<LocationRecord[]> {
+  return safeInvoke("list_locations");
 }
 

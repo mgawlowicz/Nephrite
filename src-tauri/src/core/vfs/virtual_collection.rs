@@ -1,28 +1,86 @@
-use async_trait::async_trait;
-use std::path::PathBuf;
-use tauri::AppHandle;
+use std::path::Path;
+use std::sync::Arc;
 
-use crate::commands::collections::read_collections_from_disk;
+use async_trait::async_trait;
+
+use crate::core::db::collections_repo::CollectionItemRecord;
+use crate::core::db::Database;
 use crate::error::{AppError, AppResult};
 use crate::models::{DirectoryEntry, ExtendedMetadata, FolderSizeResult};
 
 use super::provider::VfsProvider;
 
 pub struct VirtualCollectionProvider {
-    app: AppHandle,
+    db: Arc<Database>,
 }
 
 impl VirtualCollectionProvider {
-    pub fn new(app: AppHandle) -> Self {
-        Self { app }
+    pub fn new(db: Arc<Database>) -> Self {
+        Self { db }
     }
 
     fn extract_id(&self, path: &str) -> Option<String> {
-        if path.starts_with("vfs://collection/") {
-            Some(path.replace("vfs://collection/", ""))
+        path.strip_prefix("vfs://collection/")
+            .map(|id| id.trim_end_matches('/').to_string())
+            .filter(|id| !id.is_empty())
+    }
+}
+
+fn build_cached_entry(
+    item: &CollectionItemRecord,
+    permissions: &str,
+    offline: bool,
+    restricted: bool,
+    has_subdirs: bool,
+) -> DirectoryEntry {
+    let name = item.cached_name.clone();
+    let ext = if item.is_dir {
+        String::new()
+    } else {
+        Path::new(&name)
+            .extension()
+            .map(|e| e.to_string_lossy().to_lowercase())
+            .unwrap_or_default()
+    };
+
+    let name_no_ext = if item.is_dir {
+        name.clone()
+    } else if let Some(pos) = name.rfind('.') {
+        if pos > 0 {
+            name[..pos].to_owned()
         } else {
-            None
+            name.clone()
         }
+    } else {
+        name.clone()
+    };
+
+    DirectoryEntry {
+        name,
+        name_no_ext,
+        ext,
+        path: item.uri.clone(),
+        is_dir: item.is_dir,
+        size: item.cached_size,
+        formatted_size: if item.is_dir {
+            String::new()
+        } else {
+            DirectoryEntry::format_size(item.cached_size)
+        },
+        modified: item.cached_mtime,
+        formatted_date: if item.cached_mtime > 0 {
+            DirectoryEntry::format_date(item.cached_mtime)
+        } else {
+            String::new()
+        },
+        created: 0,
+        formatted_created: "N/A".to_string(),
+        owner: item.location_label.clone(),
+        permissions: permissions.to_string(),
+        is_system: false,
+        restricted,
+        offline,
+        has_subdirs,
     }
 }
 
@@ -51,26 +109,66 @@ impl VfsProvider for VirtualCollectionProvider {
             }
         };
 
-        let collections = read_collections_from_disk(&self.app)?;
-        let col = collections
-            .iter()
-            .find(|c| c.id == target_id)
+        self.db
+            .get_collection(&target_id)?
             .ok_or_else(|| AppError::Vfs(format!("Collection not found: {}", target_id)))?;
+        let items = self.db.get_collection_items(&target_id)?;
 
-        let mut entries = Vec::new();
-        for p in &col.paths {
-            let path_buf = PathBuf::from(p);
-            if path_buf.exists() {
-                if let Ok(entry) = DirectoryEntry::from_path(&path_buf) {
-                    entries.push(entry);
-                }
-            }
-        }
-
+        let db = self.db.clone();
         let sort_key_owned = sort_key.to_string();
         let sort_dir_owned = sort_dir.to_string();
 
         tokio::spawn(async move {
+            let mut entries = tokio::task::spawn_blocking(move || {
+                let mut resolved = Vec::with_capacity(items.len());
+                for item in items {
+                    match item.location_kind.as_str() {
+                        "local" | "removable" => {
+                            let clean_path = item.uri.strip_prefix("local://").unwrap_or(&item.uri);
+                            match DirectoryEntry::from_path(Path::new(clean_path)) {
+                                Ok(entry) => {
+                                    if entry.name != item.cached_name
+                                        || entry.size != item.cached_size
+                                        || entry.modified != item.cached_mtime
+                                        || entry.is_dir != item.is_dir
+                                    {
+                                        let _ = db.refresh_item_cache(
+                                            &item.id,
+                                            &item.location_id,
+                                            &entry.name,
+                                            entry.is_dir,
+                                            entry.size,
+                                            entry.modified,
+                                        );
+                                    }
+                                    resolved.push(entry);
+                                }
+                                Err(_) => {
+                                    resolved.push(build_cached_entry(
+                                        &item, "Offline", true, true, false,
+                                    ));
+                                }
+                            }
+                        }
+                        "ftp" => {
+                            resolved.push(build_cached_entry(
+                                &item,
+                                "FTP",
+                                false,
+                                false,
+                                item.is_dir,
+                            ));
+                        }
+                        _ => {
+                            resolved.push(build_cached_entry(&item, "Offline", true, true, false));
+                        }
+                    }
+                }
+                resolved
+            })
+            .await
+            .unwrap_or_default();
+
             crate::models::sort_entries(
                 &mut entries,
                 &sort_key_owned,
@@ -114,7 +212,6 @@ impl VfsProvider for VirtualCollectionProvider {
     }
 
     async fn get_metadata(&self, _path: &str) -> AppResult<ExtendedMetadata> {
-        // Zwracamy puste dla głównego widoku
         Ok(ExtendedMetadata {
             created: None,
             accessed: None,
@@ -139,10 +236,9 @@ impl VfsProvider for VirtualCollectionProvider {
     async fn get_entry(&self, path: &str) -> AppResult<DirectoryEntry> {
         let id_opt = self.extract_id(path);
         if let Some(target_id) = id_opt {
-            let collections = read_collections_from_disk(&self.app)?;
-            let col = collections
-                .iter()
-                .find(|c| c.id == target_id)
+            let col = self
+                .db
+                .get_collection(&target_id)?
                 .ok_or_else(|| AppError::Vfs(format!("Collection not found: {}", target_id)))?;
 
             return Ok(DirectoryEntry {
@@ -161,6 +257,7 @@ impl VfsProvider for VirtualCollectionProvider {
                 permissions: "N/A".to_string(),
                 is_system: false,
                 restricted: false,
+                offline: false,
                 has_subdirs: true,
             });
         }
@@ -177,5 +274,103 @@ impl VfsProvider for VirtualCollectionProvider {
         Err(AppError::Vfs(
             "Cannot upload to a virtual collection.".to_string(),
         ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::core::db::collections_repo::AddCollectionItemInput;
+    use crate::models::CollectionEntry;
+
+    #[tokio::test]
+    async fn list_dir_handles_online_offline_and_ftp_entries() {
+        let temp_dir = std::env::temp_dir().join(format!("flux_vfs_col_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp_dir);
+        std::fs::create_dir_all(&temp_dir).expect("create temp dir");
+
+        let online_file = temp_dir.join("hello.txt");
+        std::fs::write(&online_file, b"flux-test").expect("write temp file");
+        let missing_file = temp_dir.join("unplugged_drive_note.md");
+
+        let db = Arc::new(Database::open_in_memory().expect("in-memory db"));
+        db.upsert_collection(&CollectionEntry {
+            id: "mixed".to_string(),
+            paths: vec![],
+            label: "Mixed".to_string(),
+            icon: None,
+            color: None,
+            is_dir: true,
+            has_subdirs: true,
+        })
+        .expect("create collection");
+
+        db.add_items_to_collection(
+            "mixed",
+            &[
+                AddCollectionItemInput {
+                    uri: online_file.to_string_lossy().into_owned(),
+                    cached_name: None,
+                    is_dir: None,
+                    cached_size: None,
+                    cached_mtime: None,
+                },
+                AddCollectionItemInput {
+                    uri: missing_file.to_string_lossy().into_owned(),
+                    cached_name: Some("unplugged_drive_note.md".to_string()),
+                    is_dir: Some(false),
+                    cached_size: Some(2048),
+                    cached_mtime: Some(1_700_000_000),
+                },
+                AddCollectionItemInput {
+                    uri: "ftp://conn-1/docs/spec.pdf".to_string(),
+                    cached_name: Some("spec.pdf".to_string()),
+                    is_dir: Some(false),
+                    cached_size: Some(8192),
+                    cached_mtime: Some(1_700_000_100),
+                },
+            ],
+        )
+        .expect("add items");
+
+        let provider = VirtualCollectionProvider::new(db);
+        let mut rx = provider
+            .list_dir("vfs://collection/mixed", "name", "asc", true)
+            .await
+            .expect("list_dir");
+
+        let mut collected = Vec::new();
+        while let Some(chunk_res) = rx.recv().await {
+            collected.extend(chunk_res.expect("chunk ok"));
+        }
+
+        assert_eq!(collected.len(), 3);
+
+        let online_entry = collected
+            .iter()
+            .find(|e| e.name == "hello.txt")
+            .expect("online file");
+        assert!(!online_entry.offline);
+        assert_eq!(online_entry.size, 9);
+
+        let offline_entry = collected
+            .iter()
+            .find(|e| e.name == "unplugged_drive_note.md")
+            .expect("offline fallback entry");
+        assert!(offline_entry.offline);
+        assert!(offline_entry.restricted);
+        assert_eq!(offline_entry.permissions, "Offline");
+        assert_eq!(offline_entry.size, 2048);
+
+        let ftp_entry = collected
+            .iter()
+            .find(|e| e.name == "spec.pdf")
+            .expect("ftp entry");
+        assert!(!ftp_entry.offline);
+        assert!(!ftp_entry.restricted);
+        assert_eq!(ftp_entry.permissions, "FTP");
+        assert_eq!(ftp_entry.size, 8192);
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
     }
 }

@@ -21,6 +21,9 @@ pub enum AppError {
     #[error("Security Error: {0}")]
     Security(String),
 
+    #[error("Database Error: {0}")]
+    Database(String),
+
     #[error("Other Error: {0}")]
     Other(String),
 }
@@ -43,6 +46,12 @@ impl From<String> for AppError {
 impl From<&str> for AppError {
     fn from(s: &str) -> Self {
         AppError::Other(s.to_string())
+    }
+}
+
+impl From<rusqlite::Error> for AppError {
+    fn from(err: rusqlite::Error) -> Self {
+        AppError::Database(err.to_string())
     }
 }
 

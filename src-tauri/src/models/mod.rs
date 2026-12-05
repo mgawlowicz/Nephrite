@@ -35,6 +35,7 @@ pub struct DirectoryEntry {
     pub permissions: String,
     pub is_system: bool,
     pub restricted: bool,
+    pub offline: bool,
     pub has_subdirs: bool,
 }
 
@@ -171,6 +172,7 @@ impl DirectoryEntry {
             permissions,
             is_system,
             restricted,
+            offline: false,
             has_subdirs,
         })
     }

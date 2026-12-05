@@ -91,10 +91,24 @@ impl CollectionWatcherManager {
                             let mut total_folders: u64 = 0;
 
                             for path in &paths_clone {
-                                if let Ok(res) = scan_directory(path) {
-                                    total_bytes += res.total_bytes_raw;
-                                    total_files += res.file_count;
-                                    total_folders += res.folder_count;
+                                if path.contains("://") && !path.starts_with("local://") {
+                                    continue;
+                                }
+                                let local_path = path.strip_prefix("local://").unwrap_or(path);
+                                let p = Path::new(local_path);
+                                match std::fs::metadata(p) {
+                                    Ok(meta) if meta.is_file() => {
+                                        total_files += 1;
+                                        total_bytes += meta.len() as u128;
+                                    }
+                                    Ok(meta) if meta.is_dir() => {
+                                        if let Ok(res) = scan_directory(local_path) {
+                                            total_bytes += res.total_bytes_raw;
+                                            total_files += res.file_count;
+                                            total_folders += res.folder_count;
+                                        }
+                                    }
+                                    _ => {}
                                 }
                             }
 

@@ -92,14 +92,18 @@ export const usePanelActions = (panelId: string) => {
         }
     }, [panelId, navigateTo, addToast]);
 
-    const openEntry = useCallback(async (entry: DirectoryEntry | { path: string, is_dir: boolean }) => {
+    const openEntry = useCallback(async (entry: DirectoryEntry | { path: string, is_dir: boolean, offline?: boolean }) => {
+        if (entry.offline) {
+            addToast("Location is currently offline or unavailable", "warning");
+            return;
+        }
         if (entry.is_dir) {
             await navigateTo(entry.path);
         } else {
             void useAppStore.getState().logRecentActivity?.(entry.path, false);
             await handleOpenFileDefault(entry.path);
         }
-    }, [navigateTo]);
+    }, [navigateTo, addToast]);
 
     const rename = useCallback(async (oldPath: string, newName: string) => {
         const trimmedName = newName.trim();

@@ -76,7 +76,7 @@ export default function CollectionsWidget(props: WrapperProps) {
         const collection = collections.find(c => c.id === collectionId);
         if (!collection) return;
 
-        const targetPath = collection.paths.length === 1
+        const targetPath = collection.paths.length === 1 && collection.is_dir
             ? collection.paths[0]
             : `vfs://collection/${collection.id}`;
 

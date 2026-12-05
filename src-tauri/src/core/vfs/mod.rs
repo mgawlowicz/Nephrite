@@ -4,7 +4,9 @@ pub mod provider;
 pub mod virtual_collection;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
+use crate::core::db::Database;
 use crate::error::{AppError, AppResult};
 use crate::models::{DirectoryEntry, ExtendedMetadata, FolderSizeResult};
 use local::LocalProvider;
@@ -16,7 +18,7 @@ pub struct VfsRouter {
 }
 
 impl VfsRouter {
-    pub fn new(app: tauri::AppHandle) -> Self {
+    pub fn new(db: Arc<Database>) -> Self {
         let mut router = Self {
             providers: HashMap::new(),
         };
@@ -26,7 +28,7 @@ impl VfsRouter {
         let ftp = ftp::FtpProvider::new();
         router.register(Box::new(ftp));
 
-        let virt = VirtualCollectionProvider::new(app);
+        let virt = VirtualCollectionProvider::new(db);
         router.register(Box::new(virt));
 
         router

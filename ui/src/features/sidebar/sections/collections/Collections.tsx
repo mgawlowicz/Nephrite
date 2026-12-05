@@ -37,7 +37,7 @@ const CollectionItem: React.FC<CollectionItemProps> = ({
     setModalOpen
 }) => {
     const vfsPath = `vfs://collection/${item.id}`;
-    const targetPath = item.paths.length === 1 ? item.paths[0] : vfsPath;
+    const targetPath = item.paths.length === 1 && item.is_dir ? item.paths[0] : vfsPath;
     const isExpanded = !!expandedPaths[targetPath];
     const canExpand = item.is_dir && item.has_subdirs;
     
